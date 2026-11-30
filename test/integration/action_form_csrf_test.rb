@@ -77,6 +77,65 @@ class ActionFormCsrfIntegrationTest < PanelTest
     assert_response :redirect
   end
 
+  def with_per_form_csrf_tokens
+    previous = ActionController::Base.per_form_csrf_tokens
+    ActionController::Base.per_form_csrf_tokens = true
+    yield
+  ensure
+    ActionController::Base.per_form_csrf_tokens = previous
+  end
+
+  def define_submit_action
+    klass = Class.new(Lucid::Backoffice::Action)
+    klass.define_singleton_method(:name) { "ChangeUserRole" }
+    klass.class_eval do
+      on :accounts
+      label "Corrigir papel"
+      field :role, :select, choices: -> { %w[teacher coordinator director] }
+      submit :screen, label: "Mostrar na tela"
+      submit :email, label: "Enviar por e-mail"
+      perform { record.update!(role: role) }
+    end
+  end
+
+  def test_post_with_the_form_token_is_accepted_when_the_app_uses_per_form_csrf_tokens
+    # arrange
+    configure_actions
+    define_role_action
+    account = Account.create!(role: "teacher", nickname: "Mia", level: 1)
+
+    # act
+    with_per_form_csrf_tokens do
+      with_forgery_protection do
+        open_preview(account)
+        post "#{ACTIONS}/change_user_role", params: execution(account, authenticity_token: form_token), headers: as(1)
+      end
+    end
+
+    # assert
+    refute_equal 422, response.status
+    assert_response :redirect
+  end
+
+  def test_post_with_submit_buttons_is_accepted_when_the_app_uses_per_form_csrf_tokens
+    # arrange
+    configure_actions
+    define_submit_action
+    account = Account.create!(role: "teacher", nickname: "Mia", level: 1)
+
+    # act
+    with_per_form_csrf_tokens do
+      with_forgery_protection do
+        open_preview(account)
+        post "#{ACTIONS}/change_user_role", params: execution(account, authenticity_token: form_token, submit: "screen"), headers: as(1)
+      end
+    end
+
+    # assert
+    refute_equal 422, response.status
+    assert_response :redirect
+  end
+
   def test_post_without_the_token_is_rejected_as_forgery
     # arrange
     configure_actions
