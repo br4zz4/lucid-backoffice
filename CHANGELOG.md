@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2
+
+- **Chore:** compatible with lucid-case 2.0. The activity observer keeps reading the complete `input` and `content` of each case (observers are unchanged in 2.0). The test Gemfile uses lucid-case `v2.0.1`.
+
 ## 0.6.1
 
 - **Fix:** the message of a failed action reads `Lucid::Case::Result::Error.messages` when the result is a `Lucid::Case::Result` (lucid-case 0.6.0 and 1.1.0), so an `ActiveModel::Errors` shows its first full message instead of an object dump. Other results keep the previous path.

@@ -8,7 +8,7 @@ module Accounts
 
     validates :role, inclusion: { in: %w[teacher coordinator] }
 
-    def call!
+    act do
       record.update!(role: role)
       success(account: record)
     end
@@ -19,7 +19,7 @@ module Accounts
 
     fail_if :last_owner?
 
-    def call!
+    act do
       record.update!(role: role)
       success(account: record)
     end
@@ -32,7 +32,7 @@ module Accounts
   class ChangeRoleTyped < Lucid::Case::Command
     attributes :role, :record
 
-    def call!
+    act do
       record.update!(role: role)
       failure(:no_seats)
     end
@@ -41,7 +41,7 @@ module Accounts
   class ChangeRoleWithTenant < Lucid::Case::Command
     attributes :role, :tenant
 
-    def call!
+    act do
       success(seen: tenant)
     end
   end
@@ -49,7 +49,7 @@ module Accounts
   class ChangeRoleWithoutRecord < Lucid::Case::Command
     attributes :role
 
-    def call!
+    act do
       success(seen: role)
     end
   end
@@ -59,7 +59,7 @@ module Accounts
   class Notify < Lucid::Case::Command
     attributes :role, :record, :submit
 
-    def call!
+    act do
       success(via: submit)
     end
   end
@@ -76,7 +76,6 @@ class LucidCaseActionTest < ActionTest
 
   def teardown
     Lucid::Case.configuration.events.observers.replace(@observers_before)
-    Lucid::Case.configuration.events.recording = :disabled
     Lucid::Backoffice::Action.reset!
     I18n.backend.reload!
     super

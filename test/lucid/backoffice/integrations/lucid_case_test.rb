@@ -6,7 +6,7 @@ module Widgets
   class Create < Lucid::Case::Command
     attributes :label
 
-    def call!
+    act do
       success(widget: Widget.create!(label: label, quantity: 1))
     end
   end
@@ -14,7 +14,7 @@ module Widgets
   class Update < Lucid::Case::Command
     attributes :widget, :label
 
-    def call!
+    act do
       widget.update!(label: label)
       success(widget: widget)
     end
@@ -27,7 +27,7 @@ module Widgets
       { name: name }
     end
 
-    def call!
+    act do
       success(widget: Widget.create!(label: label))
     end
   end
@@ -39,7 +39,7 @@ module Widgets
       { plan_id: 7 }
     end
 
-    def call!
+    act do
       success(widget: Widget.create!(label: label))
     end
   end
@@ -47,7 +47,7 @@ module Widgets
   class CreateThenFail < Lucid::Case::Command
     attributes :label
 
-    def call!
+    act do
       Widget.create!(label: label)
       failure(:last_owner)
     end
@@ -58,7 +58,7 @@ module Widgets
 
     fail_if :blocked?
 
-    def call!
+    act do
       success(widget: Widget.create!(label: label))
     end
 
@@ -70,25 +70,16 @@ module Widgets
   class CreateThenRaise < Lucid::Case::Command
     attributes :label
 
-    def call!
+    act do
       Widget.create!(label: label)
       raise ArgumentError, "boom"
-    end
-  end
-
-  class Silent < Lucid::Case::Command
-    events :disabled
-    attributes :label
-
-    def call!
-      success(widget: Widget.create!(label: label))
     end
   end
 
   class Outer < Lucid::Case::Command
     attributes :label
 
-    def call!
+    act do
       inner = Widgets::Create.call(label: label)
       success(widget: inner[:widget])
     end
@@ -97,7 +88,7 @@ module Widgets
   class Find < Lucid::Case::Query
     attributes :label
 
-    def call!
+    act do
       success(widget: Widget.find_by(label: label))
     end
   end
@@ -234,22 +225,9 @@ class LucidCaseIntegrationTest < IntegrationTest
     assert_equal ["req-nested"], events.map(&:request_id).uniq
   end
 
-  def test_command_with_events_disabled_records_nothing
+  def test_records_without_any_case_event_subscriber
     # arrange
     Lucid::Backoffice::Integrations::LucidCase.install!
-
-    # act
-    Widgets::Silent.call(label: "a")
-
-    # assert
-    assert_equal 1, Widget.count
-    assert_equal 0, events.size
-  end
-
-  def test_records_even_with_case_events_recording_disabled
-    # arrange
-    Lucid::Backoffice::Integrations::LucidCase.install!
-    Lucid::Case.configuration.events.recording = :disabled
 
     # act
     Widgets::Create.call(label: "a")
@@ -287,7 +265,7 @@ class LucidCaseIntegrationTest < IntegrationTest
     anonymous = Class.new(Lucid::Case::Command) do
       attributes :label
 
-      def call!
+      act do
         success(widget: Widget.create!(label: label))
       end
     end
