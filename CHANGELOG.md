@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.6
+
+- **Feature:** a column backed by an ActiveRecord `enum` shows its symbol (`:active`) instead of the stored number, in the list and on the record. Masked values stay masked.
+
 ## 0.5.5
 
 - **Fix:** the Action execute no longer answers "This action was already run or the form expired" right after a preview on apps that store the session with `activerecord-session_store`. The panel changed session hashes in place (`lb_action_nonces`, `lb_queries`), and that store does not save an in-place change to a key that already exists; the controllers now assign a new hash.

@@ -31,7 +31,7 @@ module Lucid
           "SELECT #{select_list(columns)} FROM #{qualified(schema, table)}#{where(conditions)}#{order(columns, query, revealed)} " \
           "LIMIT #{per} OFFSET #{(page - 1) * per}"
         ).to_a
-        Page.new(columns: columns, rows: rows.map { |row| cells(row, columns, revealed, references) }, page: page,
+        Page.new(columns: columns, rows: rows.map { |row| cells(row, columns, revealed, references, table: table) }, page: page,
                  pages: [(total / per.to_f).ceil, 1].max, total: total, ignored_filters: ignored)
       end
 
@@ -43,7 +43,7 @@ module Lucid
         row = connection.select_all("SELECT #{select_list(columns)} FROM #{qualified(schema, table)} WHERE id = #{Integer(id)} LIMIT 1").first
         raise NotFound, "no such record" unless row
 
-        cells(row, columns, revealed, Catalog.references(schema, table))
+        cells(row, columns, revealed, Catalog.references(schema, table), table: table)
       end
 
       # @return [Array<Related>] tables that point at the record, with how many rows do
@@ -94,11 +94,21 @@ module Lucid
         "(" + searchable.map { |column| "CAST(#{connection.quote_column_name(column.name)} AS text) ILIKE #{pattern}" }.join(" OR ") + ")"
       end
 
-      def cells(row, columns, revealed, references = {})
+      def enum_labels(table)
+        model = ActiveRecord::Base.descendants.find { |klass| !klass.abstract_class? && klass.table_name == table.to_s }
+        return {} unless model
+
+        model.defined_enums.transform_values { |mapping| mapping.invert.transform_keys(&:to_s) }
+      end
+
+      def cells(row, columns, revealed, references = {}, table: nil)
+        enums = table ? enum_labels(table) : {}
         columns.map do |column|
           open = revealed.include?(column.category)
           value = Mask.call(value: row[column.name], category: column.category, column_type: column.type, revealed: open)
           masked = !open && column.category != Classification::PUBLIC
+          label = enums.dig(column.name, row[column.name].to_s)
+          value = ":#{label}" if label && !masked
           target = references[column.name]
           link = { table: target, id: row[column.name] } if target && !masked && !row[column.name].nil?
           Cell.new(column: column, value: value, masked: masked, link: link, revealed: open && column.category != Classification::PUBLIC)

@@ -739,6 +739,81 @@ class RecordsTest < DataTest
     assert_empty related
   end
 
+  class EnumStudent < ActiveRecord::Base
+    self.table_name = "students"
+    enum :score, { low: 1, high: 2 }
+  end
+
+  def test_public_enum_column_shows_the_label_in_list_and_find
+    # arrange
+    write_classification("students:\n  score: public\n")
+    insert_student(score: 2)
+
+    # act
+    listed = cell(list.rows.first, "score")
+    found = cell(find(1), "score")
+
+    # assert
+    assert_equal ":high", listed.value
+    assert_equal ":high", found.value
+    refute listed.masked
+    refute found.masked
+  end
+
+  def test_public_enum_column_with_an_unmapped_value_keeps_the_raw_value
+    # arrange
+    write_classification("students:\n  score: public\n")
+    insert_student(score: 9)
+
+    # act
+    row = list.rows.first
+
+    # assert
+    assert_equal 9, cell(row, "score").value
+  end
+
+  def test_masked_enum_column_does_not_show_the_label
+    # arrange
+    configure_minimal
+    insert_student(score: 2)
+
+    # act
+    listed = cell(list.rows.first, "score")
+    found = cell(find(1), "score")
+
+    # assert
+    assert listed.masked
+    assert found.masked
+    assert_equal "•••", listed.value
+    assert_equal "•••", found.value
+  end
+
+  def test_revealed_enum_column_shows_the_label
+    # arrange
+    write_classification("students:\n  score: contact\n")
+    insert_student(score: 1)
+
+    # act
+    row = list(revealed: ["contact"]).rows.first
+
+    # assert
+    assert_equal ":low", cell(row, "score").value
+  end
+
+  def test_table_without_a_model_keeps_the_raw_value
+    # arrange
+    write_classification("guardians:\n  status: public\n")
+    connection.execute("INSERT INTO public.guardians (id, status) VALUES (1, 'low')")
+
+    # act
+    page = Records.list(schema: "public", table: "guardians")
+    record = Records.find(schema: "public", table: "guardians", id: 1)
+
+    # assert
+    assert_equal "low", cell(page.rows.first, "status").value
+    assert_equal "low", cell(record, "status").value
+  end
+
   def test_related_with_a_non_numeric_id_is_empty
     # arrange
     configure_minimal
