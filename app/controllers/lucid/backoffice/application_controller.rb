@@ -6,6 +6,7 @@ module Lucid
       include Lucid::Backoffice::Context
 
       protect_from_forgery with: :exception
+      self.per_form_csrf_tokens = false
       layout -> { Lucid::Backoffice.configuration.layout || "lucid/backoffice/application" }
 
       before_action :lucid_backoffice_authenticate

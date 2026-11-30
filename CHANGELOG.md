@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.4
+
+- **Fix:** an Action form no longer answers 422 (`InvalidAuthenticityToken`) when the app uses `per_form_csrf_tokens` (the Rails 8 default). The Execute buttons post to another path (`formaction`) than the preview the form was built for, so the per-form token never matched; the panel controllers now use the session token (`per_form_csrf_tokens = false` on `Lucid::Backoffice::ApplicationController`).
+
 ## 0.5.3
 
 - **Feature:** an Action field takes `label:` (a String or a callable, so it can be translated); without it the label is still the humanized name.
