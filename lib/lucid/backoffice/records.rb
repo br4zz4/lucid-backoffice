@@ -4,8 +4,9 @@ module Lucid
     # from a parameter, and values leave already masked.
     module Records
       Page = Data.define(:columns, :rows, :page, :pages, :total, :ignored_filters)
-      Cell = Data.define(:column, :value, :masked, :link, :revealed) do
-        def initialize(column:, value:, masked:, link: nil, revealed: false) = super
+      SignalState = Data.define(:key, :tone, :pulse, :label)
+      Cell = Data.define(:column, :value, :masked, :link, :revealed, :signal) do
+        def initialize(column:, value:, masked:, link: nil, revealed: false, signal: nil) = super
       end
       Related = Data.define(:table, :column, :count)
 
@@ -31,7 +32,7 @@ module Lucid
           "SELECT #{select_list(columns)} FROM #{qualified(schema, table)}#{where(conditions)}#{order(columns, query, revealed)} " \
           "LIMIT #{per} OFFSET #{(page - 1) * per}"
         ).to_a
-        Page.new(columns: columns, rows: rows.map { |row| cells(row, columns, revealed, references, table: table) }, page: page,
+        Page.new(columns: columns, rows: rows.map { |row| cells(row, columns, revealed, references, table: table, resource: resource) }, page: page,
                  pages: [(total / per.to_f).ceil, 1].max, total: total, ignored_filters: ignored)
       end
 
@@ -43,7 +44,7 @@ module Lucid
         row = connection.select_all("SELECT #{select_list(columns)} FROM #{qualified(schema, table)} WHERE id = #{Integer(id)} LIMIT 1").first
         raise NotFound, "no such record" unless row
 
-        cells(row, columns, revealed, Catalog.references(schema, table), table: table)
+        cells(row, columns, revealed, Catalog.references(schema, table), table: table, resource: resource)
       end
 
       # @return [Array<Related>] tables that point at the record, with how many rows do
@@ -101,7 +102,7 @@ module Lucid
         model.defined_enums.transform_values { |mapping| mapping.invert.transform_keys(&:to_s) }
       end
 
-      def cells(row, columns, revealed, references = {}, table: nil)
+      def cells(row, columns, revealed, references = {}, table: nil, resource: nil)
         enums = table ? enum_labels(table) : {}
         columns.map do |column|
           open = revealed.include?(column.category)
@@ -111,8 +112,20 @@ module Lucid
           value = ":#{label}" if label && !masked
           target = references[column.name]
           link = { table: target, id: row[column.name] } if target && !masked && !row[column.name].nil?
-          Cell.new(column: column, value: value, masked: masked, link: link, revealed: open && column.category != Classification::PUBLIC)
+          signal = signal_state(resource, table, column.name, row[column.name]) unless masked
+          Cell.new(column: column, value: value, masked: masked, link: link, revealed: open && column.category != Classification::PUBLIC, signal: signal)
         end
+      end
+
+      def signal_state(resource, table, name, raw)
+        declaration = resource&.signal(name)
+        return nil if declaration.nil? || raw.nil?
+
+        key = declaration[:values].find { |stored, _key| stored.to_s == raw.to_s }&.last
+        return nil unless key
+
+        label = declaration[:label] ? declaration[:label].call(key).to_s : I18n.t("lucid_backoffice.values.#{table}.#{name}.#{key}", default: ":#{key}")
+        SignalState.new(key: key, tone: declaration[:tones].fetch(key.to_sym), pulse: declaration[:pulse].include?(key), label: label)
       end
 
       def qualified(schema, table)

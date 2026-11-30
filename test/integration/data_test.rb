@@ -1347,4 +1347,177 @@ class DataIntegrationTest < PanelTest
     # assert
     assert_equal ids.uniq, ids
   end
+
+  def teardown
+    I18n.backend.reload!
+    super
+  end
+
+  SIGNAL_TONES = { low: :warn, high: :ok }.freeze
+  SIGNAL_VALUES = { 1 => "low", 2 => "high" }.freeze
+
+  def declare_signal(**options)
+    path = write_yaml("students:\n  score: public\n")
+    configure_panel(permissions: { 1 => %i[browse reveal] }) { |config| config.classification_path = path }
+    Class.new(Lucid::Backoffice::Resource) do
+      table :students
+      column :score, :signal, tones: SIGNAL_TONES, values: SIGNAL_VALUES, **options
+    end
+  end
+
+  def signals = dom.css("tbody .lb-signal")
+
+  def test_list_renders_the_signal_markup_for_a_signal_column
+    # arrange
+    declare_signal
+    insert_student(score: 2)
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+    node = dom.at_css("tbody span.lb-signal")
+
+    # assert
+    assert_response :ok
+    assert_equal "high", node["data-lb-signal"]
+    assert_equal %w[lb-signal lb-signal-ok], node["class"].split
+    assert_equal "true", node.at_css("span.lb-signal-dot")["aria-hidden"]
+    assert_equal ":high", node.at_css("span.lb-signal-label").text.strip
+  end
+
+  def test_signal_pulses_only_for_the_declared_values
+    # arrange
+    declare_signal(pulse: %i[low])
+    insert_student(score: 1)
+    insert_student(score: 2)
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+    by_key = signals.to_h { |node| [node["data-lb-signal"], node["class"].split] }
+
+    # assert
+    assert_equal %w[lb-signal lb-signal-warn lb-signal-pulse], by_key["low"]
+    assert_equal %w[lb-signal lb-signal-ok], by_key["high"]
+  end
+
+  def test_signal_label_uses_the_label_callable
+    # arrange
+    declare_signal(label: ->(key) { "Estado #{key}" })
+    insert_student(score: 2)
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+
+    # assert
+    assert_equal "Estado high", dom.at_css("tbody .lb-signal-label").text.strip
+  end
+
+  def test_signal_label_uses_the_translation_when_present
+    # arrange
+    declare_signal
+    insert_student(score: 2)
+    I18n.backend.store_translations(:en, lucid_backoffice: { values: { students: { score: { high: "Alta" } } } })
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+
+    # assert
+    assert_equal "Alta", dom.at_css("tbody .lb-signal-label").text.strip
+  end
+
+  def test_detail_renders_the_signal_too
+    # arrange
+    declare_signal(pulse: %i[high])
+    insert_student(score: 2)
+
+    # act
+    get "/backoffice/data/students/1", headers: as(1)
+    node = dom.at_css("span.lb-signal")
+
+    # assert
+    assert_response :ok
+    assert_equal "high", node["data-lb-signal"]
+    assert_includes node["class"].split, "lb-signal-pulse"
+  end
+
+  def test_masked_signal_column_shows_the_mask_without_circle_or_label
+    # arrange
+    configure_panel(permissions: { 1 => %i[browse] })
+    Class.new(Lucid::Backoffice::Resource) do
+      table :students
+      column :score, :signal, tones: SIGNAL_TONES, values: SIGNAL_VALUES
+    end
+    insert_student(score: 2)
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+    get "/backoffice/data/students/1", headers: as(1)
+
+    # assert
+    assert_empty dom.css(".lb-signal")
+    assert_empty dom.css(".lb-signal-dot")
+    assert_includes dom.css("dd").map { |node| node.text.strip }, MASKED[0, 3]
+  end
+
+  def test_signal_with_an_unknown_value_shows_the_raw_value
+    # arrange
+    declare_signal
+    insert_student(score: 9)
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+
+    # assert
+    assert_empty signals
+    assert_includes dom.css("tbody td").map { |td| td.text.strip }, "9"
+  end
+
+  def test_filter_by_the_raw_value_lists_only_the_matching_rows
+    # arrange
+    declare_signal
+    insert_student(score: 1)
+    insert_student(score: 2)
+
+    # act
+    get "/backoffice/data/students?filter[score]=2", headers: as(1)
+
+    # assert
+    assert_equal %w[high], signals.map { |node| node["data-lb-signal"] }
+  end
+
+  def test_stylesheet_defines_the_signal_dot_and_the_tone_colors
+    # arrange
+    source = File.read(File.expand_path("../../app/assets/lucid_backoffice.css", __dir__))
+
+    # act
+    missing = %w[.lb-signal-dot .lb-signal-ok .lb-signal-warn .lb-signal-danger .lb-signal-neutral .lb-signal-pulse].reject { |token| source.include?(token) }
+
+    # assert
+    assert_empty missing
+  end
+
+  def test_stylesheet_turns_the_pulse_off_under_reduced_motion
+    # arrange
+    source = File.read(File.expand_path("../../app/assets/lucid_backoffice.css", __dir__)).gsub(%r{/\*.*?\*/}m, "")
+
+    # act
+    block = source[/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{(.*?\})\s*\}/m, 1].to_s
+    rule = block[/[^{}]*\.lb-signal-pulse[^{}]*\{[^}]*\}/m].to_s
+
+    # assert
+    assert_includes rule, "animation"
+    assert_match(/animation:\s*none/, rule)
+  end
+
+  def test_served_stylesheet_carries_the_signal_rules
+    # arrange
+    declare_signal
+
+    # act
+    get "/backoffice/assets/lucid_backoffice.css", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_includes response.body, ".lb-signal-dot"
+    assert_includes response.body, "prefers-reduced-motion"
+  end
 end

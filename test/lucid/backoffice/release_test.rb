@@ -13,16 +13,28 @@ class BackofficeReleaseTest < Minitest::Test
     assert_operator Gem::Version.new(version), :>=, Gem::Version.new("0.4.0")
   end
 
-  def test_version_is_0_5_6
+  def test_version_is_0_6_0
     # arrange
     # act
     version = Lucid::Backoffice::VERSION
 
     # assert
-    assert_equal "0.5.6", version
+    assert_equal "0.6.0", version
   end
 
-  def test_changelog_has_a_0_5_6_section_mentioning_enum
+  def test_changelog_has_a_0_6_0_section_mentioning_signal
+    # arrange
+    changelog = File.read(File.join(ROOT, "CHANGELOG.md"))
+
+    # act
+    section = changelog[/^## 0\.6\.0\n(.*?)(?=^## |\z)/m, 1]
+
+    # assert
+    assert section, "CHANGELOG.md has no section for 0.6.0"
+    assert_includes section, ":signal"
+  end
+
+  def test_changelog_keeps_the_0_5_6_section_mentioning_enum
     # arrange
     changelog = File.read(File.join(ROOT, "CHANGELOG.md"))
 

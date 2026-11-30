@@ -56,8 +56,37 @@ module Lucid
           @hidden ||= []
         end
 
-        def column(name, type = nil, render: nil, from: nil)
+        def column(name, type = nil, render: nil, from: nil, **options)
+          return signal_column(name, **options) if type == :signal
+
+          raise ArgumentError, "unknown keywords: #{options.keys.map(&:inspect).join(", ")}" if options.any?
+
           display[name.to_s] = { type: type, render: render, from: from&.to_s }
+        end
+
+        SIGNAL_TONES = %i[ok warn danger neutral].freeze
+
+        # A status shown as a colored dot and a label. +tones+ maps each value key to :ok, :warn, :danger or :neutral;
+        # +pulse+ lists the keys that blink (work in progress). The keys come from the model's enum (Rails or enumerize)
+        # unless +values+ maps the stored value to a key. +label+ is a callable (+key+) overriding the I18n lookup
+        # lucid_backoffice.values.<table>.<column>.<key>, which falls back to ":key".
+        def signal_column(name, tones:, pulse: [], values: nil, label: nil)
+          mapping = (values || derive_signal_values(name)).transform_values(&:to_s)
+          raise Error::ConfigurationConflict, "#{self.name || self}: signal #{name.inspect} needs an enum or values:" if mapping.empty?
+
+          tones = tones.to_h { |key, tone| [key.to_sym, tone.to_sym] }
+          pulse = Array(pulse).map(&:to_s)
+          verify_signal!(name, mapping.values, tones.transform_keys(&:to_s), pulse)
+          display[name.to_s] = { type: :signal, render: nil, from: nil, values: mapping, tones: tones, pulse: pulse, label: label }
+        end
+
+        def signal_values(name)
+          display.dig(name.to_s, :values)
+        end
+
+        def signal(name)
+          declaration = display[name.to_s]
+          declaration if declaration && declaration[:type] == :signal
         end
 
         def display
@@ -177,6 +206,30 @@ module Lucid
           klass.define_singleton_method(:key) { key }
           klass.define_singleton_method(:name) { "Lucid::Backoffice::#{prefix}#{resource_table.to_s.camelize}" }
           klass
+        end
+
+        def derive_signal_values(name)
+          model = table.to_s.classify.safe_constantize
+          return {} unless model
+
+          enum = model.respond_to?(:defined_enums) ? model.defined_enums[name.to_s] : nil
+          return enum.to_h { |key, value| [value, key.to_s] } if enum
+
+          attributes = model.respond_to?(:enumerized_attributes) ? model.enumerized_attributes : nil
+          attribute = attributes && (attributes[name.to_s] || attributes[name.to_sym])
+          attribute ? attribute.values.to_h { |value| [value.value, value.to_s] } : {}
+        end
+
+        def verify_signal!(name, keys, tones, pulse)
+          label = "#{self.name || self}: signal #{name.inspect}"
+          unknown = (tones.keys + pulse) - keys
+          raise Error::ConfigurationConflict, "#{label} cites #{unknown.first.inspect}, which is not a value" if unknown.any?
+
+          missing = keys - tones.keys
+          raise Error::ConfigurationConflict, "#{label} has no tone for #{missing.first.inspect}" if missing.any?
+
+          invalid = tones.values - SIGNAL_TONES
+          raise Error::ConfigurationConflict, "#{label} tone #{invalid.first.inspect} must be one of #{SIGNAL_TONES.inspect}" if invalid.any?
         end
 
         def record_model!(kind)

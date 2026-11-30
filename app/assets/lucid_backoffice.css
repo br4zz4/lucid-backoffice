@@ -288,6 +288,16 @@
   .lb-detail dd { margin-bottom: .6rem; }
 }
 
+.lb-signal { display: inline-flex; align-items: center; gap: .5rem; }
+.lb-signal-dot { width: .5rem; height: .5rem; border-radius: 999px; background: var(--lb-muted); }
+.lb-signal-ok .lb-signal-dot { background: var(--lb-ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lb-ok) 25%, transparent); }
+.lb-signal-warn .lb-signal-dot { background: var(--lb-warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lb-warn) 25%, transparent); }
+.lb-signal-danger .lb-signal-dot { background: var(--lb-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lb-danger) 25%, transparent); }
+.lb-signal-neutral .lb-signal-dot { background: var(--lb-muted); }
+.lb-signal-pulse .lb-signal-dot { animation: lb-signal-pulse 1.4s ease-in-out infinite; }
+@keyframes lb-signal-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .lb-signal-pulse .lb-signal-dot { animation: none; }
   .lb *, .lb *::before, .lb *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }

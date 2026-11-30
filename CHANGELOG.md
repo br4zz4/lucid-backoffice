@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- **Feature:** `column :status, :signal, tones: { ... }, pulse: [...]` shows a column as a colored dot (green `ok`, amber `warn`, red `danger`, gray `neutral`) and a label, blinking for the keys in `pulse` (and still under `prefers-reduced-motion`). The keys come from the model's enum (Rails `enum` or enumerize) with no `values:`; `values:` maps the stored value to a key for any other column. The label is `label:` (a callable), or the I18n key `lucid_backoffice.values.<table>.<column>.<key>`, or `:key`. A `tones` or `pulse` key that is not a value, a value without a tone, or an unknown tone fails the boot with `ConfigurationConflict`. Masked cells show no signal. Filter and search keep working on the stored value. Override the `lucid/backoffice/ui/_signal` partial to change the markup.
+
 ## 0.5.6
 
 - **Feature:** a column backed by an ActiveRecord `enum` shows its symbol (`:active`) instead of the stored number, in the list and on the record. Masked values stay masked.
