@@ -3,6 +3,11 @@ require "data_helper"
 class RecordsTest < DataTest
   Records = Lucid::Backoffice::Records
 
+  def teardown
+    I18n.backend.reload!
+    super
+  end
+
   def list(**options)
     Records.list(schema: "public", table: "students", **options)
   end
@@ -823,5 +828,154 @@ class RecordsTest < DataTest
 
     # assert
     assert_empty related
+  end
+
+  SIGNAL_TONES = { low: :warn, high: :ok }.freeze
+  SIGNAL_VALUES = { 1 => "low", 2 => "high" }.freeze
+
+  def signal_resource(**options)
+    tones = options.delete(:tones) { SIGNAL_TONES }
+    Class.new(Lucid::Backoffice::Resource) do
+      table :students
+      column :score, :signal, tones: tones, values: SIGNAL_VALUES, **options
+    end
+  end
+
+  def test_signal_cell_carries_key_tone_pulse_and_label
+    # arrange
+    write_classification("students:\n  score: public\n")
+    insert_student(score: 2)
+    resource = signal_resource(pulse: %i[high], label: ->(key) { "Rotulo #{key}" })
+
+    # act
+    listed = cell(list(resource: resource).rows.first, "score")
+    found = cell(find(1, resource: resource), "score")
+
+    # assert
+    expected = { key: "high", tone: :ok, pulse: true, label: "Rotulo high" }
+    assert_equal expected, listed.signal.to_h
+    assert_equal expected, found.signal.to_h
+  end
+
+  def test_signal_cell_without_pulse_does_not_pulse
+    # arrange
+    write_classification("students:\n  score: public\n")
+    insert_student(score: 1)
+    resource = signal_resource(pulse: %i[high])
+
+    # act
+    signal = cell(list(resource: resource).rows.first, "score").signal
+
+    # assert
+    assert_equal "low", signal.to_h[:key]
+    assert_equal :warn, signal.to_h[:tone]
+    assert_equal false, signal.to_h[:pulse]
+  end
+
+  def test_signal_label_comes_from_i18n_by_table_column_and_key
+    # arrange
+    write_classification("students:\n  score: public\n")
+    insert_student(score: 2)
+    I18n.backend.store_translations(:en, lucid_backoffice: { values: { students: { score: { high: "Alta" } } } })
+
+    # act
+    signal = cell(list(resource: signal_resource).rows.first, "score").signal
+
+    # assert
+    assert_equal "Alta", signal.to_h[:label]
+  end
+
+  def test_signal_label_without_translation_and_without_label_is_the_colon_key
+    # arrange
+    write_classification("students:\n  score: public\n")
+    insert_student(score: 1)
+
+    # act
+    signal = cell(list(resource: signal_resource).rows.first, "score").signal
+
+    # assert
+    assert_equal ":low", signal.to_h[:label]
+  end
+
+  def test_signal_cell_is_nil_when_masked
+    # arrange
+    configure_minimal
+    insert_student(score: 2)
+    resource = signal_resource
+
+    # act
+    listed = cell(list(resource: resource).rows.first, "score")
+    found = cell(find(1, resource: resource), "score")
+
+    # assert
+    assert listed.masked
+    assert_nil listed.signal
+    assert_nil found.signal
+    assert_equal "•••", listed.value
+  end
+
+  def test_signal_cell_is_present_once_the_category_is_revealed
+    # arrange
+    write_classification("students:\n  score: contact\n")
+    insert_student(score: 2)
+
+    # act
+    signal = cell(list(resource: signal_resource, revealed: ["contact"]).rows.first, "score").signal
+
+    # assert
+    assert_equal "high", signal.to_h[:key]
+  end
+
+  def test_signal_cell_is_nil_for_an_unknown_value
+    # arrange
+    write_classification("students:\n  score: public\n")
+    insert_student(score: 9)
+
+    # act
+    row = cell(list(resource: signal_resource).rows.first, "score")
+
+    # assert
+    assert_nil row.signal
+    assert_equal 9, row.value
+  end
+
+  def test_signal_cell_is_nil_for_a_null_value
+    # arrange
+    write_classification("students:\n  score: public\n")
+    insert_student(score: nil)
+
+    # act
+    row = cell(list(resource: signal_resource).rows.first, "score")
+
+    # assert
+    assert_nil row.signal
+  end
+
+  def test_cells_without_a_signal_declaration_have_no_signal
+    # arrange
+    write_classification("students:\n  score: public\n")
+    insert_student(score: 2)
+
+    # act
+    row = list.rows.first
+
+    # assert
+    assert row.all? { |entry| entry.signal.nil? }
+  end
+
+  def test_filter_by_the_raw_value_still_works_on_a_signal_column
+    # arrange
+    write_classification("students:\n  score: public\n")
+    insert_student(score: 1)
+    insert_student(score: 2)
+    insert_student(score: 2)
+
+    # act
+    page = list(resource: signal_resource, query: query(filters: { "score" => "2" }))
+
+    # assert
+    assert_equal 2, page.total
+    assert_equal %w[high high], page.rows.map { |row| cell(row, "score").signal.to_h[:key] }
+    assert_empty page.ignored_filters
   end
 end

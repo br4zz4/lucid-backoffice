@@ -1,5 +1,24 @@
 require "data_helper"
 
+class SignalOrder < ActiveRecord::Base
+  self.table_name = "signal_orders"
+  enum :status, { pending: 1, succeeded: 2, failed: 3 }
+end
+
+class SignalAttribute
+  Value = Struct.new(:value, :text) do
+    def to_s = text
+  end
+
+  def values = [Value.new(1, "pending"), Value.new(2, "succeeded")]
+end
+
+class SignalDuck
+  def self.enumerized_attributes
+    { "status" => SignalAttribute.new }.tap { |all| all.default_proc = ->(hash, key) { hash[key.to_s] if key.is_a?(Symbol) } }
+  end
+end
+
 class ResourceTest < DataTest
   Resource = Lucid::Backoffice::Resource
 
@@ -350,5 +369,129 @@ class ResourceTest < DataTest
 
     # assert
     assert_includes error.message, "ghosts"
+  end
+
+  SIGNAL_TONES = { pending: :neutral, succeeded: :ok, failed: :danger }.freeze
+
+  def signal_resource(table, **options, &block)
+    Class.new(Resource) do
+      self.table(table)
+      class_eval(&block) if block
+      column :status, :signal, **options
+    end
+  end
+
+  def test_signal_column_stores_its_declaration_in_display
+    # arrange
+    label = ->(key) { key.to_s.upcase }
+
+    # act
+    resource = signal_resource(:signal_orders, tones: SIGNAL_TONES, pulse: %i[pending], label: label)
+    display = resource.display["status"]
+
+    # assert
+    assert_equal :signal, display[:type]
+    assert_equal SIGNAL_TONES, display[:tones]
+    assert_equal %w[pending], display[:pulse].map(&:to_s)
+    assert_same label, display[:label]
+  end
+
+  def test_signal_values_come_from_the_rails_enum_without_values
+    # arrange
+    resource = signal_resource(:signal_orders, tones: SIGNAL_TONES)
+
+    # act
+    values = resource.signal_values("status")
+
+    # assert
+    assert_equal({ 1 => "pending", 2 => "succeeded", 3 => "failed" }, values)
+  end
+
+  def test_signal_values_come_from_a_model_that_responds_to_enumerized_attributes
+    # arrange
+    resource = signal_resource(:signal_ducks, tones: { pending: :neutral, succeeded: :ok })
+
+    # act
+    values = resource.signal_values("status")
+
+    # assert
+    assert_equal({ 1 => "pending", 2 => "succeeded" }, values)
+  end
+
+  def test_signal_values_prefer_the_explicit_values
+    # arrange
+    resource = signal_resource(:ghosts, tones: { off: :neutral, on: :ok }, values: { 0 => "off", 1 => "on" })
+
+    # act
+    values = resource.signal_values("status")
+
+    # assert
+    assert_equal({ 0 => "off", 1 => "on" }, values)
+  end
+
+  def test_signal_on_a_column_without_enum_and_without_values_is_a_configuration_conflict
+    # arrange
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { signal_resource(:ghosts, tones: { on: :ok }) }
+
+    # assert
+    assert_match(/status/, error.message)
+    assert_match(/enum or values/, error.message)
+  end
+
+  def test_signal_tone_naming_a_missing_key_is_a_configuration_conflict
+    # arrange
+    tones = SIGNAL_TONES.merge(ghost: :ok)
+
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { signal_resource(:signal_orders, tones: tones) }
+
+    # assert
+    assert_match(/ghost/, error.message)
+  end
+
+  def test_signal_value_without_a_tone_is_a_configuration_conflict
+    # arrange
+    tones = SIGNAL_TONES.except(:failed)
+
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { signal_resource(:signal_orders, tones: tones) }
+
+    # assert
+    assert_match(/failed/, error.message)
+  end
+
+  def test_signal_tone_outside_the_accepted_ones_is_a_configuration_conflict
+    # arrange
+    tones = SIGNAL_TONES.merge(failed: :purple)
+
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { signal_resource(:signal_orders, tones: tones) }
+
+    # assert
+    assert_match(/purple/, error.message)
+  end
+
+  def test_signal_pulse_naming_a_missing_key_is_a_configuration_conflict
+    # arrange
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) do
+      signal_resource(:signal_orders, tones: SIGNAL_TONES, pulse: %i[ghost])
+    end
+
+    # assert
+    assert_match(/ghost/, error.message)
+  end
+
+  def test_signal_accepts_the_four_tones
+    # arrange
+    tones = { a: :ok, b: :warn, c: :danger, d: :neutral }
+    values = { 1 => "a", 2 => "b", 3 => "c", 4 => "d" }
+
+    # act
+    resource = signal_resource(:ghosts, tones: tones, values: values)
+
+    # assert
+    assert_equal tones, resource.display["status"][:tones]
   end
 end
