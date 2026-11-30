@@ -192,7 +192,6 @@ class IntegrationTest < ActivityTest
   def teardown
     if defined?(Lucid::Case)
       Lucid::Case.configuration.events.observers.replace(@observers_before)
-      Lucid::Case.configuration.events.recording = :disabled
     end
     super
   end

@@ -7,6 +7,6 @@ gem "pg", "~> 1.5"
 gem "rake", "~> 13.2"
 
 group :test do
-  gem "lucid-case", github: "br4zz4/lucid-case", tag: "v0.6.0"
+  gem "lucid-case", github: "br4zz4/lucid-case", tag: "v2.0.1"
   gem "lucid-tenancy", github: "br4zz4/lucid-tenancy", tag: "v0.4.0"
 end

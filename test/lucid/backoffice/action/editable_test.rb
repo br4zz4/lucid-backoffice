@@ -25,7 +25,7 @@ module Profiles
 
     fail_if :frozen_name?
 
-    def call!
+    act do
       record.update!(name: name, city: city)
       success(profile: record)
     end
@@ -60,7 +60,6 @@ class EditableTest < ActionTest
 
   def teardown
     Lucid::Case.configuration.events.observers.replace(@observers_before)
-    Lucid::Case.configuration.events.recording = :disabled
     Lucid::Backoffice::Action.reset!
     Lucid::Backoffice::Resource.reset!
     I18n.backend.reload!
@@ -361,7 +360,7 @@ class EditableTest < ActionTest
       def self.name = "Gadgets::Create"
       attributes :name, :kind
 
-      def call!
+      act do
         success(resource: Gadget.create!(name: name, kind: kind))
       end
     end
