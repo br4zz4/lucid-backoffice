@@ -57,6 +57,9 @@ module Lucid
         end
 
         def failure_message(action_class, value, type)
+          messages = result_messages(value)
+          return messages.first.to_s if messages.any?
+
           errors = begin
             value[:errors]
           rescue NameError, KeyError, NoMethodError, TypeError
@@ -65,6 +68,12 @@ module Lucid
           return Array(errors).first.to_s if errors.present?
 
           I18n.t("lucid_backoffice.actions.#{action_class.key}.failures.#{type}", default: type.humanize)
+        end
+
+        def result_messages(value)
+          return [] unless defined?(Lucid::Case::Result::Error) && value.is_a?(Lucid::Case::Result)
+
+          Lucid::Case::Result::Error.messages(value)
         end
 
         def failure_of(value)
