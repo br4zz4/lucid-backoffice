@@ -85,18 +85,21 @@ module Lucid
       MAX_NONCES = 20
 
       def issue_nonce
-        store = (session[:lb_action_nonces] ||= {})
+        store = (session[:lb_action_nonces] || {}).dup
         nonce = SecureRandom.urlsafe_base64(16)
         store[nonce] = @action_class.key
         store.delete(store.keys.first) while store.size > MAX_NONCES
+        session[:lb_action_nonces] = store
         nonce
       end
 
       def nonce_valid?
         return true unless @action_class.secret
 
-        store = session[:lb_action_nonces] || {}
-        store.delete(params[:nonce].to_s) == @action_class.key
+        store = (session[:lb_action_nonces] || {}).dup
+        issued_for = store.delete(params[:nonce].to_s)
+        session[:lb_action_nonces] = store
+        issued_for == @action_class.key
       end
 
       def replay_path

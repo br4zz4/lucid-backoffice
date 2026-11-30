@@ -47,13 +47,14 @@ module Lucid
       MAX_FILTERS = 4
 
       def store_query(token, criteria)
-        store = (session[:lb_queries] ||= {})
+        store = (session[:lb_queries] || {}).dup
         filters = criteria.fetch("filters", {}).reject { |_name, value| value.to_s.strip.empty? }.first(MAX_FILTERS)
                           .to_h { |name, value| [name.to_s[0, MAX_TEXT_LENGTH], value.to_s[0, MAX_TEXT_LENGTH]] }
         store[token] = { "table" => params[:table], "tenant" => Current.tenant_identifier.to_s, "filters" => filters,
                          "search" => criteria["search"].to_s[0, MAX_TEXT_LENGTH], "sort" => criteria["sort"].to_s[0, MAX_TEXT_LENGTH],
                          "dir" => criteria["dir"].to_s[0, 4] }
         store.delete(store.keys.first) while store.size > 1 && (store.size > MAX_STORED_QUERIES || store.to_json.bytesize > MAX_STORED_BYTES)
+        session[:lb_queries] = store
       end
 
       def stored_query
