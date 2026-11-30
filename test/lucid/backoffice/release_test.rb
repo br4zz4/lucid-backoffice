@@ -13,13 +13,25 @@ class BackofficeReleaseTest < Minitest::Test
     assert_operator Gem::Version.new(version), :>=, Gem::Version.new("0.4.0")
   end
 
-  def test_version_is_0_5_4
+  def test_version_is_0_5_5
     # arrange
     # act
     version = Lucid::Backoffice::VERSION
 
     # assert
-    assert_equal "0.5.4", version
+    assert_equal "0.5.5", version
+  end
+
+  def test_changelog_has_a_0_5_5_section_mentioning_activerecord_session_store
+    # arrange
+    changelog = File.read(File.join(ROOT, "CHANGELOG.md"))
+
+    # act
+    section = changelog[/^## 0\.5\.5\n(.*?)(?=^## |\z)/m, 1]
+
+    # assert
+    assert section, "CHANGELOG.md has no section for 0.5.5"
+    assert_includes section, "activerecord-session_store"
   end
 
   def test_changelog_has_a_0_5_4_section_mentioning_per_form_csrf_tokens
