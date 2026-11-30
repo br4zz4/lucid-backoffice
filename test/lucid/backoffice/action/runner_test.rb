@@ -1,4 +1,5 @@
 require "action_helper"
+require "lucid/case"
 
 class ActionRunnerTest < ActionTest
   def connection
@@ -665,6 +666,86 @@ class ActionRunnerTest < ActionTest
 
     # assert
     assert_equal [:failed, "Last owner", "teacher", "last_owner"], [result.status, result.message, account.reload.role, action_events.sole.outcome]
+  end
+
+  PlainFailure = Struct.new(:type, :errors) do
+    def failure? = true
+  end
+
+  def test_failure_message_comes_from_the_result_errors_array
+    # arrange
+    configure_actions
+    failure = Lucid::Case::Result.new(success: false, type: :invalid_attributes, content: { errors: ["Nome não pode ficar em branco"] })
+    action_class = role_action { perform { failure } }
+    account = create_account
+
+    # act
+    result = run_action(action_class, record: account, params: { role: "coordinator" })
+
+    # assert
+    assert_equal [:failed, "Nome não pode ficar em branco"], [result.status, result.message]
+  end
+
+  def test_failure_message_is_readable_with_real_active_model_errors_in_a_result
+    # arrange
+    configure_actions
+    errors = Account.new.errors
+    errors.add(:role, "não pode ficar em branco")
+    failure = Lucid::Case::Result.new(success: false, type: :invalid_attributes, content: { errors: errors })
+    action_class = role_action { perform { failure } }
+    account = create_account
+
+    # act
+    result = run_action(action_class, record: account, params: { role: "coordinator" })
+
+    # assert
+    assert_equal "Role não pode ficar em branco", result.message
+    refute_includes result.message, "#<ActiveModel::Errors"
+  end
+
+  def test_failure_message_of_a_non_result_object_reads_the_errors_entry
+    # arrange
+    configure_actions
+    failure = PlainFailure.new(:invalid_name, ["falhou"])
+    action_class = role_action { perform { failure } }
+    account = create_account
+
+    # act
+    result = run_action(action_class, record: account, params: { role: "coordinator" })
+
+    # assert
+    assert_equal [:failed, "falhou"], [result.status, result.message]
+  end
+
+  def test_failure_message_of_a_result_without_errors_falls_back_to_humanized_type
+    # arrange
+    configure_actions
+    failure = Lucid::Case::Result.new(success: false, type: :last_owner, content: {})
+    action_class = role_action { perform { failure } }
+    account = create_account
+
+    # act
+    result = run_action(action_class, record: account, params: { role: "coordinator" })
+
+    # assert
+    assert_equal [:failed, "Last owner"], [result.status, result.message]
+  end
+
+  def test_failure_message_of_a_result_without_errors_uses_the_i18n_translation
+    # arrange
+    configure_actions
+    I18n.backend.store_translations(:en, lucid_backoffice: { actions: { change_user_role: { failures: { last_owner: "Precisa de um dono" } } } })
+    failure = Lucid::Case::Result.new(success: false, type: :last_owner, content: {})
+    action_class = role_action { perform { failure } }
+    account = create_account
+
+    # act
+    result = run_action(action_class, record: account, params: { role: "coordinator" })
+
+    # assert
+    assert_equal "Precisa de um dono", result.message
+  ensure
+    I18n.backend.reload!
   end
 
   def test_failure_result_keeps_the_reason_in_the_event

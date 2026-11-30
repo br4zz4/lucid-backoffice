@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- **Fix:** the message of a failed action reads `Lucid::Case::Result::Error.messages` when the result is a `Lucid::Case::Result` (lucid-case 0.6.0 and 1.1.0), so an `ActiveModel::Errors` shows its first full message instead of an object dump. Other results keep the previous path.
+
 ## 0.6.0
 
 - **Feature:** `column :status, :signal, tones: { ... }, pulse: [...]` shows a column as a colored dot (green `ok`, amber `warn`, red `danger`, gray `neutral`) and a label, blinking for the keys in `pulse` (and still under `prefers-reduced-motion`). The keys come from the model's enum (Rails `enum` or enumerize) with no `values:`; `values:` maps the stored value to a key for any other column. The label is `label:` (a callable), or the I18n key `lucid_backoffice.values.<table>.<column>.<key>`, or `:key`. A `tones` or `pulse` key that is not a value, a value without a tone, or an unknown tone fails the boot with `ConfigurationConflict`. Masked cells show no signal. Filter and search keep working on the stored value. Override the `lucid/backoffice/ui/_signal` partial to change the markup.
