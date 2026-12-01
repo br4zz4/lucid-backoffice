@@ -9,6 +9,12 @@ module Lucid
           days = key.to_s == "month" ? 30 : 7
           new(key: days == 30 ? "month" : "week", range: (Time.current - days.days)..Time.current)
         end
+
+        # @return [Period] the same length, ending where this one starts
+        def previous
+          length = range.end - range.begin
+          Period.new(key: key, range: (range.begin - length)..range.begin)
+        end
       end
 
       # Collects the declarations of one +register+ block.
@@ -65,6 +71,12 @@ module Lucid
         Card::PLACES.each do |place|
           duplicate = cards(on: place).group_by(&:key).find { |_key, found| found.size > 1 }
           raise Error::ConfigurationConflict, "card #{duplicate.first.inspect} is declared twice on #{place.inspect}" if duplicate
+        end
+        known = Lucid::Backoffice.configuration.categories
+        entries.values.flat_map(&:cards).each do |card|
+          next if card.category.nil? || known.include?(card.category)
+
+          raise Error::ConfigurationConflict, "card #{card.key.inspect} category #{card.category.inspect} is not in config.categories"
         end
         self
       end

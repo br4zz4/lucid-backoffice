@@ -1,8 +1,10 @@
-<div class="lb-card<%= " lb-card-error" if result.error %>">
+<% href = lb_card_href(result) %>
+<% classes = ["lb-card", ("lb-card-link" if href), ("lb-card-error" if result.error), ("lb-tone-#{result.tone}" if result.tone)].compact.join(" ") %>
+<%= content_tag(href ? :a : :div, class: classes, href: href) do %>
   <p class="lb-card-label"><%= result.card.label %></p>
   <% if result.card.partial %>
     <div class="lb-card-body"><%= render result.card.partial, card: result.card, ctx: ctx %></div>
   <% else %>
-    <p class="lb-card-value"><%= result.display %></p>
+    <p class="lb-card-value"><%= result.display %><% if result.trend %> <span class="lb-card-trend"><%= result.trend %></span><% end %></p>
   <% end %>
-</div>
+<% end %>

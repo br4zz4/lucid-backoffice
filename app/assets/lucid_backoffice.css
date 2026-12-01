@@ -108,7 +108,19 @@
 .lb-card:nth-child(5n+4) { --lb-tone: var(--lb-lime); }
 .lb-card:nth-child(5n+5) { --lb-tone: var(--lb-magenta); }
 .lb-card-label { margin: 0; color: var(--lb-muted); font-size: .78rem; font-weight: 500; }
-.lb-card-error { --lb-tone: var(--lb-danger); }
+.lb-card.lb-tone-ok:nth-child(n) { --lb-tone: var(--lb-ok); }
+.lb-card.lb-tone-warn:nth-child(n) { --lb-tone: var(--lb-warn); }
+.lb-card.lb-tone-danger:nth-child(n) { --lb-tone: var(--lb-danger); }
+.lb-card.lb-tone-neutral:nth-child(n) { --lb-tone: var(--lb-muted); }
+.lb-card.lb-tone-indigo:nth-child(n) { --lb-tone: var(--lb-indigo); }
+.lb-card.lb-tone-orange:nth-child(n) { --lb-tone: var(--lb-orange); }
+.lb-card.lb-tone-yellow:nth-child(n) { --lb-tone: var(--lb-yellow); }
+.lb-card.lb-tone-lime:nth-child(n) { --lb-tone: var(--lb-lime); }
+.lb-card.lb-tone-magenta:nth-child(n) { --lb-tone: var(--lb-magenta); }
+.lb-card-link { display: block; color: inherit; text-decoration: none; }
+.lb-card-link:hover { background: color-mix(in srgb, var(--lb-tone) 16%, var(--lb-surface)); }
+.lb-card-trend { margin-left: .4rem; font-size: .85rem; font-weight: 500; color: var(--lb-muted); }
+.lb-card.lb-card-error:nth-child(n) { --lb-tone: var(--lb-danger); }
 .lb-card-body { margin-top: .35rem; }
 .lb-card-value { margin: .35rem 0 0; font-size: 1.9rem; font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 
