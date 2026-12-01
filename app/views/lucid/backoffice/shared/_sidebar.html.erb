@@ -2,6 +2,7 @@
 <aside class="lb-sidebar">
   <a class="lb-brand" href="<%= lb_root_path %>"><%= Lucid::Backoffice.configuration.title %></a>
   <%= render "lucid/backoffice/shared/context" %>
+  <div class="lb-sidebar-scroll">
   <nav class="lb-nav-main">
     <% if current_tenant %>
       <% overview = lb_routes.tenant_path(tenant_id: tenant_id) %>
@@ -41,6 +42,7 @@
       <% end %>
     </nav>
   <% end %>
+  </div>
   <% if Lucid::Backoffice.configuration.color_schemes.size > 1 %>
     <div class="lb-sidebar-foot">
       <button class="lb-scheme" type="button" data-lb-scheme-toggle hidden aria-label="<%= t("lucid_backoffice.toggle_scheme") %>" title="<%= t("lucid_backoffice.toggle_scheme") %>">

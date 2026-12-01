@@ -14,7 +14,7 @@
 .lb-tone-lime { --lb-tone: var(--lb-lime); }
 .lb-tone-magenta { --lb-tone: var(--lb-magenta); }
 
-.lb-sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: 16rem; display: flex; flex-direction: column; overflow-y: auto; padding: 1rem .75rem; background: var(--lb-surface); border-right: 1px solid var(--lb-border); z-index: 15; scrollbar-width: thin; }
+.lb-sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: 16rem; display: flex; flex-direction: column; overflow: hidden; padding: 1rem .75rem; background: var(--lb-surface); border-right: 1px solid var(--lb-border); z-index: 15; scrollbar-width: thin; }
 .lb-sidebar a { color: var(--lb-muted); text-decoration: none; font-size: .88rem; transition: color .2s, background .2s; }
 .lb-sidebar a:hover { color: var(--lb-text); }
 .lb-brand { display: flex; align-items: center; gap: .55rem; padding: .3rem .5rem; font-weight: 650; font-size: 1.05rem !important; letter-spacing: -.03em; color: var(--lb-text) !important; }
@@ -26,7 +26,8 @@
 .lb .lb-nav-main h3, .lb .lb-nav-data h3 { display: flex; align-items: center; gap: .45rem; margin: 1rem .5rem .35rem; padding: 0; border: 0; font-family: var(--lb-font-sans); font-size: .68rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--lb-muted); }
 .lb .lb-nav-main h3::before, .lb .lb-nav-data h3::before { content: ""; width: .45rem; height: .45rem; border-radius: 2px; background: var(--lb-tone, var(--lb-muted)); }
 .lb-nav-table { font-family: var(--lb-font-mono); font-size: .78rem !important; }
-.lb-sidebar-foot { margin-top: auto; padding-top: .75rem; display: flex; align-items: center; justify-content: flex-end; border-top: 1px solid var(--lb-border); }
+.lb-sidebar-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.lb-sidebar-foot { flex: none; margin-top: .5rem; padding-top: .75rem; display: flex; align-items: center; justify-content: flex-end; border-top: 1px solid var(--lb-border); }
 .lb-scheme { display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; padding: 0; border: 1px solid var(--lb-border); border-radius: 10px; background: var(--lb-raised); color: var(--lb-text); cursor: pointer; }
 .lb-scheme:hover { border-color: var(--lb-border-strong); }
 .lb-scheme[hidden] { display: none; }
