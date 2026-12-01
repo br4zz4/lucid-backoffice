@@ -1,0 +1,13 @@
+<% html = begin
+     render(section.partial, tenant: tenant, ctx: ctx)
+   rescue StandardError => e
+     Rails.error.report(e, context: { section: section.key })
+     raise if Lucid::Backoffice.configuration.raise_render_errors
+
+     nil
+   end %>
+<% if html.nil? %>
+  <section class="lb-section lb-section-error"><p class="lb-muted">—</p></section>
+<% else %>
+  <%= html %>
+<% end %>

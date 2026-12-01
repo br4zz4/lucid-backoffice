@@ -1534,3 +1534,283 @@ class CardsIntegrationTest < PanelTest
     assert_empty dom.css(".lb-period")
   end
 end
+
+class SectionsAndActivityIntegrationTest < PanelTest
+  ALL_PERMISSIONS = %i[view_dashboard view_tenant view_activity].freeze
+
+  class ErrorSink
+    attr_reader :reports
+
+    def initialize = @reports = []
+
+    def report(error, handled:, severity:, context:, source: nil)
+      @reports << { error: error, context: context }
+    end
+  end
+
+  def setup
+    super
+    configure_panel(permissions: { 1 => ALL_PERMISSIONS, 2 => %i[view_dashboard] }, tenancy: FakeTenancy.new)
+    create_tenant_schemas
+  end
+
+  def capture_reports
+    sink = ErrorSink.new
+    Rails.error.subscribe(sink)
+    yield
+    sink.reports
+  ensure
+    Rails.error.unsubscribe(sink)
+  end
+
+  def create_event(name, occurred_at)
+    Lucid::Backoffice::Activity::Event.create!(name: name, actor_type: "System", occurred_at: occurred_at)
+  end
+
+  def index_of(selector, doc = dom) = doc.css("*").to_a.index(doc.at_css(selector))
+
+  def test_section_defaults_to_the_dashboard_and_receives_ctx_and_nil_tenant
+    # arrange
+    Lucid::Backoffice.register(:app) { |panel| panel.section(:stats, partial: "backoffice/sections/stats") }
+
+    # act
+    get "/backoffice", headers: as(1)
+    dashboard = dom.at_css("#stats-section")
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    assert_equal "none", dashboard["data-tenant"]
+    assert_equal "week", dashboard["data-ctx"]
+    assert_nil dom.at_css("#stats-section")
+  end
+
+  def test_section_on_tenant_renders_only_in_the_tenant_view_with_tenant_and_ctx
+    # arrange
+    Lucid::Backoffice.register(:app) do |panel|
+      panel.section(:stats, partial: "backoffice/sections/stats", on: :tenant)
+    end
+
+    # act
+    get "/backoffice", headers: as(1)
+    on_dashboard = dom.at_css("#stats-section")
+    get "/backoffice/tenants/alfa", headers: as(1)
+    node = dom.at_css("#stats-section")
+
+    # assert
+    assert_nil on_dashboard
+    assert_equal "alfa", node["data-tenant"]
+    assert_equal "week", node["data-ctx"]
+  end
+
+  def test_tenant_section_is_an_alias_for_a_tenant_located_section
+    # arrange
+    Lucid::Backoffice.register(:app) do |panel|
+      panel.tenant_section(:stats, partial: "backoffice/sections/stats")
+    end
+
+    # act
+    get "/backoffice", headers: as(1)
+    on_dashboard = dom.at_css("#stats-section")
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    assert_nil on_dashboard
+    assert_equal "alfa", dom.at_css("#stats-section")["data-tenant"]
+  end
+
+  def test_registry_sections_filters_by_location_and_defaults_to_tenant
+    # arrange
+    Lucid::Backoffice.register(:app) do |panel|
+      panel.section(:home, partial: "backoffice/sections/stats")
+      panel.section(:detail, partial: "backoffice/sections/stats", on: :tenant)
+      panel.tenant_section(:legacy, partial: "backoffice/sections/stats")
+    end
+
+    # act
+    dashboard = Lucid::Backoffice::Registry.sections(on: :dashboard).map(&:key)
+    tenant = Lucid::Backoffice::Registry.sections(on: :tenant).map(&:key)
+    default = Lucid::Backoffice::Registry.sections.map(&:key)
+
+    # assert
+    assert_equal [:home], dashboard
+    assert_equal %i[detail legacy], tenant
+    assert_equal tenant, default
+  end
+
+  def test_section_with_an_unknown_location_is_a_configuration_conflict
+    # arrange
+    # act
+    assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) do
+      Lucid::Backoffice.register(:app) { |panel| panel.section(:stats, partial: "backoffice/sections/stats", on: :page) }
+    end
+  end
+
+  def test_dashboard_section_is_hidden_without_its_permission
+    # arrange
+    Lucid::Backoffice.register(:app) do |panel|
+      panel.section(:stats, partial: "backoffice/sections/stats", permission: :view_stats)
+    end
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_nil dom.at_css("#stats-section")
+  end
+
+  def test_dashboard_section_is_shown_with_its_permission
+    # arrange
+    configure_panel(permissions: { 1 => %i[view_dashboard view_stats] })
+    Lucid::Backoffice.register(:app) do |panel|
+      panel.section(:stats, partial: "backoffice/sections/stats", permission: :view_stats)
+    end
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert dom.at_css("#stats-section")
+  end
+
+  def test_dashboard_section_defaults_to_the_view_dashboard_permission
+    # arrange
+    configure_panel(permissions: { 1 => %i[view_activity] })
+    Lucid::Backoffice.register(:app) { |panel| panel.section(:stats, partial: "backoffice/sections/stats") }
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_nil dom.at_css("#stats-section")
+  end
+
+  def test_tenant_section_defaults_to_the_view_tenant_permission
+    # arrange
+    Lucid::Backoffice.register(:app) { |panel| panel.section(:stats, partial: "backoffice/sections/stats", on: :tenant) }
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(2)
+
+    # assert
+    assert_response :forbidden
+  end
+
+  def test_failing_section_raises_when_raising_is_on
+    # arrange
+    Lucid::Backoffice.register(:app) { |panel| panel.section(:flaky, partial: "backoffice/sections/boom") }
+    Lucid::Backoffice.configuration.raise_render_errors = true
+
+    # act
+    error = assert_raises(StandardError) { get "/backoffice", headers: as(1) }
+
+    # assert
+    assert_includes error.message, "boom-section"
+  end
+
+  def test_failing_section_degrades_to_an_error_section_when_raising_is_off
+    # arrange
+    Lucid::Backoffice.register(:app) do |panel|
+      panel.section(:flaky, partial: "backoffice/sections/boom")
+      panel.section(:stats, partial: "backoffice/sections/stats")
+    end
+    Lucid::Backoffice.configuration.raise_render_errors = false
+
+    # act
+    reports = capture_reports { get "/backoffice", headers: as(1) }
+    failed = dom.at_css("section.lb-section.lb-section-error")
+
+    # assert
+    assert_response :ok
+    assert_equal "—", failed.text.strip
+    assert dom.at_css("#stats-section")
+    assert_equal ["boom-section"], reports.map { _1[:error].message }
+    assert_equal [:flaky], reports.map { _1[:context][:section] }
+  end
+
+  def test_failing_tenant_section_degrades_when_raising_is_off
+    # arrange
+    Lucid::Backoffice.register(:app) { |panel| panel.tenant_section(:flaky, partial: "backoffice/sections/boom") }
+    Lucid::Backoffice.configuration.raise_render_errors = false
+
+    # act
+    reports = capture_reports { get "/backoffice/tenants/alfa", headers: as(1) }
+
+    # assert
+    assert_response :ok
+    assert_equal "—", dom.at_css("section.lb-section.lb-section-error").text.strip
+    assert_equal [:flaky], reports.map { _1[:context][:section] }
+  end
+
+  def test_dashboard_shows_the_ten_most_recent_events_newest_first_with_a_link_to_all
+    # arrange
+    base = Time.current.change(usec: 0)
+    12.times { |i| create_event("evt.n#{i}", base - i.minutes) }
+
+    # act
+    get "/backoffice", headers: as(1)
+    rows = dom.css("section.lb-recent-activity .lb-recent-event")
+    link = dom.css("section.lb-recent-activity a").find { _1["href"] == "/backoffice/activity" }
+
+    # assert
+    assert_equal (0..9).map { "evt.n#{_1}" }, rows.map { |row| row.text[/evt\.n\d+/] }
+    assert link
+  end
+
+  def test_recent_activity_breaks_ties_by_id_descending
+    # arrange
+    moment = Time.current.change(usec: 0)
+    create_event("evt.first", moment)
+    create_event("evt.second", moment)
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal %w[evt.second evt.first], dom.css(".lb-recent-event").map { _1.text[/evt\.\w+/] }
+  end
+
+  def test_recent_activity_is_hidden_without_view_activity
+    # arrange
+    configure_panel(permissions: { 1 => %i[view_dashboard] })
+    create_event("evt.one", Time.current)
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_nil dom.at_css("section.lb-recent-activity")
+  end
+
+  def test_recent_activity_is_hidden_when_dashboard_activity_is_off
+    # arrange
+    Lucid::Backoffice.configuration.dashboard_activity = false
+    create_event("evt.one", Time.current)
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_nil dom.at_css("section.lb-recent-activity")
+  end
+
+  def test_home_orders_period_cards_sections_activity_and_tenants
+    # arrange
+    Lucid::Backoffice.register(:app) do |panel|
+      panel.card(:total, label: "Total", value: ->(_ctx) { 1 })
+      panel.section(:stats, partial: "backoffice/sections/stats")
+    end
+    create_event("evt.one", Time.current)
+
+    # act
+    get "/backoffice", headers: as(1)
+    doc = dom
+    order = ["p.lb-period", ".lb-cards", "#stats-section", "section.lb-recent-activity", "table.lb-table"].map { index_of(_1, doc) }
+
+    # assert
+    refute_includes order, nil
+    assert_equal order.sort, order
+  end
+end

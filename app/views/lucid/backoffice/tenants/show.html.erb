@@ -20,4 +20,4 @@
     <% end %>
   </section>
 <% end %>
-<% @sections.each do |section| %><%= render section.partial, tenant: @tenant %><% end %>
+<% @sections.each do |section| %><%= render "lucid/backoffice/ui/section", section: section, tenant: @tenant, ctx: @ctx %><% end %>

@@ -20,6 +20,9 @@ module Lucid
       # Whether a card or section that fails to render raises (default in test) or shows a dash and is reported.
       attr_writer :raise_render_errors
 
+      # Whether the dashboard lists the latest activity events (to operators who may view activity).
+      attr_accessor :dashboard_activity
+
       # Whether the app can send email: a callable, or nil to read the ActionMailer settings.
       attr_writer :email_available
 
@@ -56,6 +59,7 @@ module Lucid
         @hidden_tables = []
         @secret_columns = DEFAULT_SECRET_COLUMNS
         @page_size = 25
+        @dashboard_activity = true
         @reveal_duration = 15 * 60
         @reveal_reason_min = 10
         @require_reason = REASON_KINDS.to_h { |kind| [kind, true] }

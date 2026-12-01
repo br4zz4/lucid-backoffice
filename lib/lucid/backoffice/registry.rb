@@ -3,7 +3,7 @@ module Lucid
     # What the app and plugins add to the panel: menu items, dashboard cards, tenant sections, permissions.
     module Registry
       MenuItem = Data.define(:label, :path, :permission, :group)
-      Section = Data.define(:name, :partial, :permission)
+      Section = Data.define(:key, :partial, :permission, :on, :location)
       Period = Data.define(:key, :range) do
         def self.for(key)
           days = key.to_s == "month" ? 30 : 7
@@ -38,8 +38,18 @@ module Lucid
           @cards << Lucid::Backoffice::Card.build(key, label: label, on: on, **options)
         end
 
+        SECTION_PERMISSIONS = { dashboard: :view_dashboard, tenant: :view_tenant }.freeze
+
+        def section(name, partial:, on: :dashboard, permission: nil)
+          raise Error::ConfigurationConflict, "section #{name.inspect} on: #{on.inspect} must be one of #{SECTION_PERMISSIONS.keys.inspect}" unless SECTION_PERMISSIONS.key?(on)
+
+          site = caller_locations(1, 1).first
+          @sections << Section.new(key: name.to_sym, partial: partial, permission: permission || SECTION_PERMISSIONS.fetch(on), on: on,
+                                   location: "#{site.path}:#{site.lineno}")
+        end
+
         def tenant_section(name, partial:, permission: :view_tenant)
-          @sections << Section.new(name: name.to_sym, partial: partial, permission: permission)
+          section(name, partial: partial, on: :tenant, permission: permission)
         end
 
         def permission(name)
@@ -61,7 +71,7 @@ module Lucid
 
       def menu_items = entries.values.flat_map(&:menu_items)
       def cards(on: :dashboard) = entries.values.flat_map(&:cards).select { |card| card.on == on }
-      def sections = entries.values.flat_map(&:sections)
+      def sections(on: :tenant) = entries.values.flat_map(&:sections).select { |section| section.on == on }
       def permissions = entries.values.flat_map(&:permissions)
 
       def reset!
