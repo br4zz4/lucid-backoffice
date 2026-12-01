@@ -38,6 +38,8 @@ module Lucid
           raise Error::ConfigurationConflict, "#{name} on: #{on.inspect} must be one of #{PLACES.inspect}" unless (PLACES + RESOURCE_PLACES).include?(on)
           raise Error::ConfigurationConflict, "#{name} has unknown options #{options.keys.inspect}" if options.any?
 
+          raise Error::ConfigurationConflict, "#{name} category needs value:, a partial renders HTML the panel cannot mask" if category && partial
+
           verify_tone!(name, tone)
           verify_link!(name, link)
           verify_trend!(name, trend, partial, format)

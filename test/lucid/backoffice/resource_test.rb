@@ -684,8 +684,8 @@ class ResourceTest < DataTest
     # arrange
     resource = Class.new(Resource) do
       table :widgets
-      card :risk, label: "Risk", partial: "backoffice/cards/risk", category: :contact
-      card :rate, label: "Rate", value: ->(_ctx) { 1 }, format: :percent, tone: :ok, link: { path: "/x" }
+      card :risk, label: "Risk", partial: "backoffice/cards/risk"
+      card :rate, label: "Rate", value: ->(_ctx) { 1 }, format: :percent, tone: :ok, link: { path: "/x" }, category: :contact
     end
 
     # act
@@ -693,8 +693,37 @@ class ResourceTest < DataTest
 
     # assert
     assert_equal "backoffice/cards/risk", risk.partial
+    assert_nil risk.category
     assert_equal :percent, rate.format
     assert_equal :ok, rate.tone
+    assert_equal "contact", rate.category
+  end
+
+  def test_card_with_a_partial_and_a_category_is_a_configuration_conflict
+    # arrange
+    resource = Class.new(Resource) { table :widgets }
+
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) do
+      resource.card :risk, label: "Risk", partial: "backoffice/cards/risk", category: :contact
+    end
+
+    # assert
+    assert_includes error.message, "risk"
+    assert_includes error.message, "category needs value:"
+  end
+
+  def test_record_card_with_a_partial_and_a_category_is_a_configuration_conflict
+    # arrange
+    resource = Class.new(Resource) { table :widgets }
+
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) do
+      resource.record_card :risk, label: "Risk", partial: "backoffice/cards/risk", category: :contact
+    end
+
+    # assert
+    assert_includes error.message, "category needs value:"
   end
 
   def test_cards_default_to_empty_and_are_per_resource

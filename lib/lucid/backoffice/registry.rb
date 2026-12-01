@@ -108,7 +108,8 @@ module Lucid
         duplicate = pages.group_by(&:key).find { |_key, found| found.size > 1 }
         raise Error::ConfigurationConflict, "page #{duplicate.first.inspect} is declared twice" if duplicate
         known = Lucid::Backoffice.configuration.categories
-        entries.values.flat_map(&:cards).each do |card|
+        resource_cards = Resource.registry.flat_map { |resource| resource.cards + resource.record_cards }
+        (entries.values.flat_map(&:cards) + pages.flat_map(&:cards) + resource_cards).each do |card|
           next if card.category.nil? || known.include?(card.category)
 
           raise Error::ConfigurationConflict, "card #{card.key.inspect} category #{card.category.inspect} is not in config.categories"

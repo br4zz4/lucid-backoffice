@@ -161,6 +161,25 @@ class RequestDiagnosticsDevelopmentTest < RequestDiagnosticsIntegrationTest
     assert dialog.at_css("#lb-diagnostic-card-flaky")
   end
 
+  def test_card_whose_partial_raises_links_to_its_dialog_item
+    # arrange
+    Lucid::Backoffice.register(:app) do |panel|
+      panel.card(:boom, label: "Boom", partial: "backoffice/cards/boom")
+      panel.card(:fine, label: "Fine", value: ->(_ctx) { 5 })
+    end
+
+    # act
+    fetch_dashboard(env: development)
+
+    # assert
+    assert_response :ok
+    failing = dom.at_css(".lb-card[data-lb-diagnostic='card-boom']")
+    assert failing
+    assert_includes failing["class"].split, "lb-card-error"
+    assert_nil dom.at_css(".lb-card[data-lb-diagnostic='card-fine']")
+    assert dialog.at_css("#lb-diagnostic-card-boom")
+  end
+
   def test_failing_section_links_to_its_dialog_item
     # arrange
     Lucid::Backoffice.register(:app) do |panel|

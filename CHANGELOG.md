@@ -7,6 +7,7 @@
 - **Feature:** `r.page(:key, label:, context:, permission:) { |p| p.card ...; p.section ... }` declares a read-only screen at `/backoffice/pages/:key` without a controller.
 - **Feature:** `r.menu` takes `table:`, `page:` or `path:` (string or `->(tenant)`), `icon:` (inline SVG set or an app partial), `group:` and `context:`; items sit at the top of the sidebar in every context. The icons are from Lucide (ISC, see `NOTICE`).
 - **Feature:** diagnostics. `bin/rails lucid:backoffice:check` and `assert_backoffice_config_valid` list names that do not exist (with suggestions), missing indexes on filters and foreign keys, and missing partials. A dialog in development (and where `config.diagnostics` and the `:view_diagnostics` permission allow, redacted) shows slow, repeated and too many queries and failing cards per page; `config.diagnostic_events` emits `diagnostic.lucid_backoffice`. See `docs/diagnostics.md` and ADR 0003.
+- **Note:** `ui/_stat_card` receives `result` and `ctx` (plus `label` and the formatted `value`); rendering it with only `label` and `value` still works. `Registry::Section#name` is now `#key`.
 - **Note:** the dashboard now shows recent activity by default; set `config.dashboard_activity = false` to keep it as before.
 
 ## 0.9.0

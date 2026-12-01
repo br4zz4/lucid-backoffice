@@ -486,6 +486,100 @@ class CardTest < BackofficeTest
     assert_equal 2, cards.size
   end
 
+  def test_build_rejects_a_partial_with_a_category_citing_the_card_and_the_reason
+    # arrange
+    # act
+    error = assert_raises(conflict) { Card.build(:risk, label: "Risk", partial: "backoffice/cards/risk", category: :contact) }
+
+    # assert
+    assert_includes error.message, "risk"
+    assert_includes error.message, "category needs value:"
+  end
+
+  def test_build_accepts_a_partial_without_a_category
+    # arrange
+    # act
+    card = Card.build(:risk, label: "Risk", partial: "backoffice/cards/risk")
+
+    # assert
+    assert_nil card.category
+  end
+
+  def test_collector_card_rejects_a_partial_with_a_category
+    # arrange
+    # act
+    error = assert_raises(conflict) do
+      Lucid::Backoffice.register(:app) { |panel| panel.card(:risk, label: "Risk", partial: "backoffice/cards/risk", category: :contact) }
+    end
+
+    # assert
+    assert_includes error.message, "category needs value:"
+  end
+
+  def with_isolated_resources
+    saved = Lucid::Backoffice::Resource.registry.dup
+    Lucid::Backoffice::Resource.registry.clear
+    yield
+  ensure
+    Lucid::Backoffice::Resource.registry.replace(saved)
+  end
+
+  def test_validate_rejects_a_resource_card_with_an_unknown_category
+    # arrange
+    with_isolated_resources do
+      Class.new(Lucid::Backoffice::Resource) { table :widgets; card :total, label: "Total", category: :desconhecida, value: ->(_ctx) { 1 } }
+
+      # act
+      error = assert_raises(conflict) { Lucid::Backoffice::Registry.validate! }
+
+      # assert
+      assert_includes error.message, "total"
+      assert_includes error.message, "desconhecida"
+    end
+  end
+
+  def test_validate_rejects_a_resource_record_card_with_an_unknown_category
+    # arrange
+    with_isolated_resources do
+      Class.new(Lucid::Backoffice::Resource) { table :widgets; record_card :age, label: "Age", category: :desconhecida, value: ->(_ctx) { 1 } }
+
+      # act
+      error = assert_raises(conflict) { Lucid::Backoffice::Registry.validate! }
+
+      # assert
+      assert_includes error.message, "age"
+      assert_includes error.message, "desconhecida"
+    end
+  end
+
+  def test_validate_rejects_a_page_card_with_an_unknown_category
+    # arrange
+    Lucid::Backoffice.register(:app) do |panel|
+      panel.page(:billing, label: "Billing") { |page| page.card(:mrr, label: "MRR", category: :desconhecida, value: ->(_ctx) { 1 }) }
+    end
+
+    # act
+    error = assert_raises(conflict) { Lucid::Backoffice::Registry.validate! }
+
+    # assert
+    assert_includes error.message, "mrr"
+    assert_includes error.message, "desconhecida"
+  end
+
+  def test_validate_accepts_resource_and_page_cards_with_a_configured_category
+    # arrange
+    Lucid::Backoffice.register(:app) do |panel|
+      panel.page(:billing, label: "Billing") { |page| page.card(:mrr, label: "MRR", category: :contact, value: ->(_ctx) { 1 }) }
+    end
+
+    # act
+    # assert
+    with_isolated_resources do
+      Class.new(Lucid::Backoffice::Resource) { table :widgets; card :total, label: "Total", category: :contact, value: ->(_ctx) { 1 }; record_card :age, label: "Age", category: :contact, value: ->(_ctx) { 1 } }
+      Lucid::Backoffice::Registry.validate!
+    end
+  end
+
   def test_validate_rejects_a_card_with_an_unknown_category_citing_the_card_and_the_category
     # arrange
     Lucid::Backoffice.register(:app) { |panel| panel.card(:mrr, label: "MRR", category: :desconhecida, value: ->(_ctx) { 1 }) }

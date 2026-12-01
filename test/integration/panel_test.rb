@@ -1211,6 +1211,74 @@ class CardsIntegrationTest < PanelTest
     assert_includes body.text, "Risco Risk week"
   end
 
+  def test_dashboard_survives_a_card_whose_partial_raises_when_raising_is_off
+    # arrange
+    Lucid::Backoffice.register(:app) do |panel|
+      panel.card(:boom, label: "Boom", partial: "backoffice/cards/boom")
+      panel.card(:fine, label: "Fine", value: ->(_ctx) { 5 })
+    end
+    Lucid::Backoffice.configuration.raise_render_errors = false
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_equal 2, card_nodes.size
+    assert_includes card_nodes[0]["class"].split, "lb-card-error"
+    assert_equal "—", card_nodes[0].at_css(".lb-card-body").text.squish
+    assert_equal "5", card_value(1)
+    refute_includes card_nodes[1]["class"].split, "lb-card-error"
+  end
+
+  def test_dashboard_reports_the_card_whose_partial_raises_to_rails_error
+    # arrange
+    Lucid::Backoffice.register(:app) { |panel| panel.card(:boom, label: "Boom", partial: "backoffice/cards/boom") }
+    Lucid::Backoffice.configuration.raise_render_errors = false
+
+    # act
+    reports = capture_reports { get "/backoffice", headers: as(1) }
+
+    # assert
+    assert_equal ["boom partial"], reports.map { _1[:error].message }.uniq
+    assert_equal [:boom], reports.map { _1[:context][:card] }.uniq
+  end
+
+  def test_dashboard_raises_when_a_card_partial_raises_and_raising_is_on
+    # arrange
+    Lucid::Backoffice.register(:app) { |panel| panel.card(:boom, label: "Boom", partial: "backoffice/cards/boom") }
+    Lucid::Backoffice.configuration.raise_render_errors = true
+
+    # act
+    error = assert_raises(StandardError) { get "/backoffice", headers: as(1) }
+
+    # assert
+    assert_includes error.message, "boom partial"
+  end
+
+  def test_stat_card_partial_without_a_result_renders_a_simple_card_with_a_delimited_number
+    # arrange
+    # act
+    html = I18n.with_locale(:en) do
+      ActionController::Base.render(partial: "lucid/backoffice/ui/stat_card", locals: { label: "Students", value: 12_345 })
+    end
+    node = Nokogiri::HTML5.fragment(html)
+
+    # assert
+    assert_equal "Students", node.at_css(".lb-card .lb-card-label").text.squish
+    assert_equal "12,345", node.at_css(".lb-card .lb-card-value").text.squish
+  end
+
+  def test_stat_card_partial_without_a_result_shows_a_dash_for_nil
+    # arrange
+    # act
+    html = ActionController::Base.render(partial: "lucid/backoffice/ui/stat_card", locals: { label: "Students", value: nil })
+    node = Nokogiri::HTML5.fragment(html)
+
+    # assert
+    assert_equal "—", node.at_css(".lb-card .lb-card-value").text.squish
+  end
+
   def test_dashboard_survives_a_failing_card_when_raising_is_off
     # arrange
     Lucid::Backoffice.register(:app) do |panel|
@@ -1755,6 +1823,23 @@ class SectionsAndActivityIntegrationTest < PanelTest
     # assert
     assert_equal (0..9).map { "evt.n#{_1}" }, rows.map { |row| row.text[/evt\.n\d+/] }
     assert link
+  end
+
+  def test_recent_activity_shows_the_outcome_of_each_event
+    # arrange
+    now = Time.current.change(usec: 0)
+    Lucid::Backoffice::Activity::Event.create!(name: "evt.paid", actor_type: "System", outcome: "ok", occurred_at: now)
+    Lucid::Backoffice::Activity::Event.create!(name: "evt.denied", actor_type: "System", outcome: "forbidden", occurred_at: now - 1.minute)
+
+    # act
+    get "/backoffice", headers: as(1)
+    rows = dom.css("section.lb-recent-activity .lb-recent-event")
+    paid = rows.find { _1.text.include?("evt.paid") }
+    denied = rows.find { _1.text.include?("evt.denied") }
+
+    # assert
+    assert_match(/System\s*·\s*ok/, paid.text.squish)
+    assert_match(/System\s*·\s*forbidden/, denied.text.squish)
   end
 
   def test_recent_activity_breaks_ties_by_id_descending

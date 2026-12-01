@@ -236,7 +236,7 @@ module Lucid
       end
 
       def lb_page_path(page)
-        return lb_routes.page_path(page_key: page.key) unless current_tenant
+        return lb_routes.page_path(page_key: page.key) unless current_tenant && page.tenant?
 
         lb_routes.tenant_page_path(tenant_id: tenancy.identifier(current_tenant), page_key: page.key)
       end

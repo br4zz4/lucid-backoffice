@@ -6,7 +6,7 @@ Lucid::Backoffice.configure do |config|
   # config.current_actor = ->(controller) { controller.current_user }
 
   # Which permission an operator has. Denies everything until you answer. The permissions asked are
-  # :view_dashboard, :view_tenant, :browse, :reveal and :view_activity, plus those of plugins and screens.
+  # :view_dashboard, :view_tenant, :browse, :reveal, :view_activity and :view_diagnostics, plus those of plugins and screens.
   #
   # Plain Ruby:
   #   config.authorize = ->(operator, permission, context) { operator.superadmin? || %i[view_dashboard browse].include?(permission) }
