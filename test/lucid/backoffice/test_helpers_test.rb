@@ -174,4 +174,41 @@ class TestHelpersTest < BackofficeTest
     # assert
     assert_equal "leaked", error.message
   end
+
+
+  def test_assert_backoffice_config_valid_passes_for_a_clean_configuration
+    # arrange
+    configure_minimal
+    Lucid::Backoffice::Diagnostics.reset!
+
+    # act
+    # assert
+    assert_backoffice_config_valid
+  end
+
+  def test_assert_backoffice_config_valid_fails_listing_the_problems
+    # arrange
+    configure_minimal
+    Lucid::Backoffice::Diagnostics.reset!
+    Lucid::Backoffice.register(:app) { |panel| panel.menu(label: "Fantasmas", table: :ghosts_for_helper) }
+
+    # act
+    error = assert_raises(Minitest::Assertion) { assert_backoffice_config_valid }
+
+    # assert
+    assert_includes error.message, "ghosts_for_helper"
+    assert_includes error.message, "table not found"
+  end
+
+  def test_assert_backoffice_config_valid_validates_the_registry
+    # arrange
+    configure_minimal
+    Lucid::Backoffice::Diagnostics.reset!
+    Lucid::Backoffice.register(:app) { |panel| panel.page(:billing, label: "Billing") { |page| page.card(:mrr, label: "MRR", value: -> { 1 }) } }
+    Lucid::Backoffice.register(:other) { |panel| panel.page(:billing, label: "Billing again") { |page| page.card(:mrr, label: "MRR", value: -> { 1 }) } }
+
+    # act
+    # assert
+    assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { assert_backoffice_config_valid }
+  end
 end

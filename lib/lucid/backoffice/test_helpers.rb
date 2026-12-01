@@ -21,6 +21,13 @@ module Lucid
                        expires_at: Time.current + Lucid::Backoffice.configuration.reveal_duration)
       end
 
+      # Asserts the app's declarations (Resources, cards, menu, pages) are consistent and point to names that exist.
+      def assert_backoffice_config_valid
+        Registry.validate!
+        problems = Diagnostics.check
+        assert_empty problems, "back office configuration problems:\n#{problems.map { |problem| Diagnostics.format(problem) }.join("\n")}"
+      end
+
       # Asserts +value+ is what the back office shows instead of real data.
       def assert_masked(value, message = nil)
         masks = [Mask::EMPTY, Mask::TEXT, Mask::TIME, Mask::NUMBER]

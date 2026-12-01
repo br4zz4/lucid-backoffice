@@ -353,4 +353,81 @@ class CatalogTest < DataTest
     assert_equal 20, referenced.size
     assert_equal Catalog::MAX_RELATED, referenced.size
   end
+
+
+  def test_column_names_include_the_secret_columns
+    # arrange
+    configure_minimal
+
+    # act
+    names = Catalog.column_names("public", "students")
+
+    # assert
+    assert_includes names, "password_digest"
+    assert_includes names, "api_token"
+    assert_includes names, "email"
+    refute_includes Catalog.columns("public", "students").map(&:name), "password_digest"
+  end
+
+  def test_column_names_of_a_missing_table_is_empty
+    # arrange
+    configure_minimal
+
+    # act
+    names = Catalog.column_names("public", "ghosts")
+
+    # assert
+    assert_empty names
+  end
+
+  def test_indexed_columns_include_the_primary_key
+    # arrange
+    configure_minimal
+
+    # act
+    indexed = Catalog.indexed_columns("public", "students")
+
+    # assert
+    assert_equal ["id"], indexed
+  end
+
+  def test_indexed_columns_include_the_first_column_of_each_index
+    # arrange
+    configure_minimal
+    connection.execute("CREATE INDEX idx_students_status_name ON public.students (status, name)")
+    connection.execute("CREATE INDEX idx_students_email ON public.students (email)")
+
+    # act
+    indexed = Catalog.indexed_columns("public", "students")
+
+    # assert
+    assert_equal %w[email id status], indexed.sort
+    refute_includes indexed, "name"
+  end
+
+  def test_indexed_columns_are_scoped_to_the_schema
+    # arrange
+    configure_minimal
+    connection.execute("DROP SCHEMA IF EXISTS bo_limit CASCADE")
+    connection.execute("CREATE SCHEMA bo_limit")
+    connection.execute("CREATE TABLE bo_limit.students (id bigserial PRIMARY KEY, status varchar)")
+    connection.execute("CREATE INDEX idx_students_status ON public.students (status)")
+
+    # act
+    indexed = Catalog.indexed_columns("bo_limit", "students")
+
+    # assert
+    assert_equal ["id"], indexed
+  end
+
+  def test_indexed_columns_of_a_missing_table_is_empty
+    # arrange
+    configure_minimal
+
+    # act
+    indexed = Catalog.indexed_columns("public", "ghosts")
+
+    # assert
+    assert_empty indexed
+  end
 end

@@ -40,6 +40,25 @@ module Lucid
         end
       end
 
+      # @return [Array<String>] every column of +table+ in the database, secret ones included
+      def column_names(schema, table)
+        connection.select_values(
+          "SELECT column_name FROM information_schema.columns WHERE table_schema = #{connection.quote(schema)} " \
+          "AND table_name = #{connection.quote(table.to_s)} ORDER BY ordinal_position"
+        )
+      end
+
+      # @return [Array<String>] columns that open an index of +table+ (the first column of each), the primary key included
+      def indexed_columns(schema, table)
+        connection.select_values(<<~SQL.squish).uniq
+          SELECT a.attname FROM pg_index i
+          JOIN pg_class c ON c.oid = i.indrelid
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+          JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = i.indkey[0]
+          WHERE n.nspname = #{connection.quote(schema)} AND c.relname = #{connection.quote(table.to_s)}
+        SQL
+      end
+
       MAX_RELATED = 20
 
       # @return [Hash{String => String}] column of +table+ => table it points to: the database foreign keys,

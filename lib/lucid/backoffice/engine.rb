@@ -6,6 +6,7 @@ module Lucid
 
       config.to_prepare do
         Lucid::Backoffice::Action.reset!
+        Lucid::Backoffice::Diagnostics.reset!
         Lucid::Backoffice::Resource.reset!
         dir = Rails.root.join("app/backoffice")
         Rails.autoloaders.main.eager_load_dir(dir.to_s) if dir.exist? && Rails.autoloaders.main.respond_to?(:eager_load_dir)
