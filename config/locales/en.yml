@@ -31,6 +31,7 @@ en:
     recent_tenants: Recent
     all_tenants: See all
     search_failed: Search failed
+    reason_disabled: Reason disabled
     toggle_scheme: Toggle light/dark theme
     tenants: Tenants
     week: Week

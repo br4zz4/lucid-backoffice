@@ -19,6 +19,7 @@ Lucid::Backoffice.configure do |config|
   # config.hidden_tables = %w[]
   # config.reveal_duration = 15.minutes
   # config.reveal_reason_min = 10
+  # config.require_reason = Rails.env.production?   # false waives the reason (recorded as "reason disabled"); or { action: false }
   # config.activity_retention = 6.months
   # config.page_size = 25
   # config.title = "Back office"
