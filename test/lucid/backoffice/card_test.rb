@@ -356,4 +356,431 @@ class CardTest < BackofficeTest
     # assert
     assert_includes error.message, "on"
   end
+
+  def trend_card(format: :number, &block) = Card.build(:mrr, label: "MRR", value: block, format: format, trend: true)
+
+  def trend_for(current, previous, format: :number)
+    ctx = context
+    card = trend_card(format: format) { |c| c.period.range.end > ctx.period.range.begin ? current : previous }
+    I18n.with_locale(:en) { Card.evaluate(card, ctx) }
+  end
+
+  def test_build_accepts_a_symbol_tone_from_the_theme
+    # arrange
+    # act
+    card = build(tone: :danger)
+
+    # assert
+    assert_equal :danger, card.tone
+  end
+
+  def test_build_accepts_a_callable_tone
+    # arrange
+    tone = ->(value) { value.zero? ? :neutral : :danger }
+
+    # act
+    card = build(tone: tone)
+
+    # assert
+    assert_same tone, card.tone
+  end
+
+  def test_build_rejects_an_unknown_tone_citing_the_card_and_the_option
+    # arrange
+    # act
+    error = assert_raises(conflict) { build(tone: :sepia) }
+
+    # assert
+    assert_includes error.message, "mrr"
+    assert_includes error.message, "tone"
+    assert_includes error.message, "sepia"
+  end
+
+  def test_build_accepts_a_table_link_and_a_path_link
+    # arrange
+    path = ->(_ctx) { "/backoffice/pages/billing" }
+
+    # act
+    table = build(link: { table: :jobs, filter: { status: "failed" } })
+    callable = build(link: { path: path })
+    plain = build(link: { path: "/backoffice/pages/billing" })
+
+    # assert
+    assert_equal({ table: :jobs, filter: { status: "failed" } }, table.link)
+    assert_same path, callable.link[:path]
+    assert_equal "/backoffice/pages/billing", plain.link[:path]
+  end
+
+  def test_build_rejects_a_link_with_unknown_keys_citing_the_card_and_the_option
+    # arrange
+    # act
+    error = assert_raises(conflict) { build(link: { url: "/x" }) }
+
+    # assert
+    assert_includes error.message, "mrr"
+    assert_includes error.message, "link"
+  end
+
+  def test_build_rejects_a_link_that_is_not_a_hash
+    # arrange
+    # act
+    error = assert_raises(conflict) { build(link: "/backoffice/pages/billing") }
+
+    # assert
+    assert_includes error.message, "link"
+  end
+
+  def test_build_rejects_a_link_mixing_table_and_path
+    # arrange
+    # act
+    error = assert_raises(conflict) { build(link: { table: :jobs, path: "/x" }) }
+
+    # assert
+    assert_includes error.message, "link"
+  end
+
+  def test_build_rejects_a_link_path_that_is_neither_string_nor_callable
+    # arrange
+    # act
+    error = assert_raises(conflict) { build(link: { path: 12 }) }
+
+    # assert
+    assert_includes error.message, "link"
+  end
+
+  def test_build_rejects_a_trend_with_a_partial_citing_the_card_and_the_option
+    # arrange
+    # act
+    error = assert_raises(conflict) { Card.build(:risk, label: "Risk", partial: "backoffice/cards/risk", trend: true) }
+
+    # assert
+    assert_includes error.message, "risk"
+    assert_includes error.message, "trend"
+  end
+
+  def test_build_rejects_a_trend_with_the_text_format
+    # arrange
+    # act
+    error = assert_raises(conflict) { build(trend: true, format: :text) }
+
+    # assert
+    assert_includes error.message, "mrr"
+    assert_includes error.message, "trend"
+  end
+
+  def test_build_accepts_a_trend_with_a_value_and_a_numeric_format
+    # arrange
+    # act
+    cards = %i[number currency percent].map { build(trend: true, format: _1) }
+
+    # assert
+    assert(cards.all?(&:trend))
+  end
+
+  def test_build_accepts_a_category_as_symbol_or_string
+    # arrange
+    # act
+    cards = [build(category: :contact), build(category: "contact")]
+
+    # assert
+    assert_equal 2, cards.size
+  end
+
+  def test_validate_rejects_a_card_with_an_unknown_category_citing_the_card_and_the_category
+    # arrange
+    Lucid::Backoffice.register(:app) { |panel| panel.card(:mrr, label: "MRR", category: :desconhecida, value: ->(_ctx) { 1 }) }
+
+    # act
+    error = assert_raises(conflict) { Lucid::Backoffice::Registry.validate! }
+
+    # assert
+    assert_includes error.message, "mrr"
+    assert_includes error.message, "desconhecida"
+  end
+
+  def test_validate_accepts_a_card_with_a_configured_category
+    # arrange
+    Lucid::Backoffice.register(:app) { |panel| panel.card(:mrr, label: "MRR", category: :contact, value: ->(_ctx) { 1 }) }
+
+    # act
+    # assert
+    Lucid::Backoffice::Registry.validate!
+  end
+
+  def test_collector_card_rejects_an_invalid_tone_link_and_trend
+    # arrange
+    # act
+    errors = [
+      { tone: :sepia },
+      { link: { url: "/x" } },
+      { trend: true, format: :text }
+    ].map do |options|
+      assert_raises(conflict) do
+        Lucid::Backoffice.register(:app) { |panel| panel.card(:mrr, label: "MRR", value: ->(_ctx) { 1 }, **options) }
+      end
+    end
+
+    # assert
+    assert_equal %w[tone link trend], errors.map { |error| %w[tone link trend].find { error.message.include?(_1) } }
+  end
+
+  def test_period_previous_keeps_the_key_and_ends_where_the_current_starts
+    # arrange
+    current = period
+
+    # act
+    previous = current.previous
+
+    # assert
+    assert_equal current.key, previous.key
+    assert_equal current.range.begin, previous.range.end
+  end
+
+  def test_period_previous_has_the_same_duration
+    # arrange
+    current = Period.new(key: "month", range: Time.utc(2026, 11, 1)..Time.utc(2026, 11, 30))
+
+    # act
+    previous = current.previous
+
+    # assert
+    assert_equal Time.utc(2026, 11, 1), previous.range.end
+    assert_equal Time.utc(2026, 10, 3), previous.range.begin
+  end
+
+  def test_context_with_period_returns_a_copy_with_the_new_period
+    # arrange
+    ctx = context(tenant: :acme, table: "jobs", record: :row)
+    other = Period.new(key: "month", range: 30.days.ago..Time.current)
+
+    # act
+    copy = ctx.with_period(other)
+
+    # assert
+    refute_same ctx, copy
+    assert_same other, copy.period
+    assert_equal [:acme, "jobs", :row], [copy.tenant, copy.table, copy.record]
+    assert_same ctx.period.range, ctx.range
+  end
+
+  def test_evaluate_resolves_a_symbol_tone
+    # arrange
+    card = build(tone: :danger)
+
+    # act
+    result = Card.evaluate(card, context)
+
+    # assert
+    assert_equal :danger, result.tone
+  end
+
+  def test_evaluate_resolves_a_callable_tone_from_the_raw_value
+    # arrange
+    card = Card.build(:mrr, label: "MRR", value: ->(_ctx) { 3 }, tone: ->(value) { value.zero? ? :neutral : :danger })
+    zero = Card.build(:mrr, label: "MRR", value: ->(_ctx) { 0 }, tone: ->(value) { value.zero? ? :neutral : :danger })
+
+    # act
+    results = [Card.evaluate(card, context), Card.evaluate(zero, context)]
+
+    # assert
+    assert_equal %i[danger neutral], results.map(&:tone)
+  end
+
+  def test_evaluate_drops_a_callable_tone_outside_the_theme
+    # arrange
+    card = Card.build(:mrr, label: "MRR", value: ->(_ctx) { 3 }, tone: ->(_value) { :sepia })
+
+    # act
+    result = Card.evaluate(card, context)
+
+    # assert
+    assert_nil result.tone
+    assert_equal "3", result.display
+  end
+
+  def test_evaluate_without_tone_has_no_tone
+    # arrange
+    # act
+    result = Card.evaluate(build, context)
+
+    # assert
+    assert_nil result.tone
+  end
+
+  def test_evaluate_resolves_a_table_link_as_a_hash
+    # arrange
+    card = build(link: { table: :jobs, filter: { status: "failed" } })
+
+    # act
+    result = Card.evaluate(card, context)
+
+    # assert
+    assert_equal({ table: :jobs, filter: { status: "failed" } }, result.href)
+  end
+
+  def test_evaluate_resolves_a_string_path_link
+    # arrange
+    card = build(link: { path: "/backoffice/pages/billing" })
+
+    # act
+    result = Card.evaluate(card, context)
+
+    # assert
+    assert_equal "/backoffice/pages/billing", result.href
+  end
+
+  def test_evaluate_resolves_a_callable_path_link_with_the_context
+    # arrange
+    card = build(link: { path: ->(ctx) { "/backoffice/pages/#{ctx.key}" } })
+
+    # act
+    result = Card.evaluate(card, context)
+
+    # assert
+    assert_equal "/backoffice/pages/week", result.href
+  end
+
+  def test_evaluate_without_link_has_no_href
+    # arrange
+    # act
+    result = Card.evaluate(build, context)
+
+    # assert
+    assert_nil result.href
+  end
+
+  def test_evaluate_calls_the_lambda_twice_the_second_time_with_the_previous_period
+    # arrange
+    periods = []
+    card = Card.build(:mrr, label: "MRR", value: ->(ctx) { periods << ctx.period && 1 }, trend: true)
+    ctx = context
+
+    # act
+    Card.evaluate(card, ctx)
+
+    # assert
+    assert_equal 2, periods.size
+    assert_same ctx.period, periods.first
+    assert_equal ctx.period.previous, periods.last
+    assert_equal ctx.period.range.begin, periods.last.range.end
+  end
+
+  def test_evaluate_does_not_call_the_lambda_twice_without_trend
+    # arrange
+    calls = 0
+    card = Card.build(:mrr, label: "MRR", value: ->(_ctx) { calls += 1 })
+
+    # act
+    Card.evaluate(card, context)
+
+    # assert
+    assert_equal 1, calls
+  end
+
+  def test_evaluate_trend_is_positive_with_a_plus_sign
+    # arrange
+    # act
+    result = trend_for(40, 28)
+
+    # assert
+    assert_equal "40", result.display
+    assert_equal "+12", result.trend
+  end
+
+  def test_evaluate_trend_is_negative_with_the_unicode_minus
+    # arrange
+    # act
+    result = trend_for(23, 28)
+
+    # assert
+    assert_equal "−5", result.trend
+  end
+
+  def test_evaluate_trend_is_a_plain_zero_on_a_tie
+    # arrange
+    # act
+    result = trend_for(28, 28)
+
+    # assert
+    assert_equal "0", result.trend
+  end
+
+  def test_evaluate_trend_uses_the_card_format
+    # arrange
+    # act
+    result = trend_for(1500.5, 1000, format: :currency)
+
+    # assert
+    assert_equal "+$500.50", result.trend
+  end
+
+  def test_evaluate_without_trend_has_no_trend
+    # arrange
+    # act
+    result = Card.evaluate(build, context)
+
+    # assert
+    assert_nil result.trend
+  end
+
+  def test_evaluate_masks_a_card_with_a_category_not_revealed
+    # arrange
+    card = Card.build(:email, label: "Email", value: ->(_ctx) { "zef@x.test" }, category: :contact, tone: :danger, format: :text)
+    expected = Lucid::Backoffice::Mask.call(value: "zef@x.test", category: "contact", column_type: :string, revealed: false)
+
+    # act
+    result = Card.evaluate(card, context)
+
+    # assert
+    assert result.masked
+    assert_equal expected, result.display
+    refute_includes result.display, "zef@x.test"
+    assert_nil result.tone
+    assert_nil result.trend
+  end
+
+  def test_evaluate_masks_a_numeric_card_without_trend
+    # arrange
+    card = Card.build(:mrr, label: "MRR", value: ->(_ctx) { 40 }, category: :financial, trend: true)
+
+    # act
+    result = Card.evaluate(card, context)
+
+    # assert
+    assert result.masked
+    assert_nil result.trend
+    assert_nil result.tone
+  end
+
+  def test_evaluate_shows_the_value_when_the_category_is_revealed
+    # arrange
+    card = Card.build(:email, label: "Email", value: ->(_ctx) { "zef@x.test" }, category: :contact, format: :text)
+
+    # act
+    result = Card.evaluate(card, context, revealed: ["contact"])
+
+    # assert
+    refute result.masked
+    assert_equal "zef@x.test", result.display
+  end
+
+  def test_evaluate_keeps_masking_when_another_category_is_revealed
+    # arrange
+    card = Card.build(:email, label: "Email", value: ->(_ctx) { "zef@x.test" }, category: :contact, format: :text)
+
+    # act
+    result = Card.evaluate(card, context, revealed: ["financial"])
+
+    # assert
+    assert result.masked
+  end
+
+  def test_evaluate_without_category_is_never_masked
+    # arrange
+    # act
+    result = Card.evaluate(build, context)
+
+    # assert
+    refute result.masked
+  end
 end

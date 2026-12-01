@@ -1255,4 +1255,183 @@ class CardsIntegrationTest < PanelTest
     # assert
     assert_equal "boom", error.message
   end
+
+  def tone_classes(node) = node["class"].split.grep(/\Alb-tone-/)
+
+  def test_dashboard_card_with_a_declared_tone_gets_the_tone_class
+    # arrange
+    Lucid::Backoffice.register(:app) do |panel|
+      panel.card(:failed, label: "Failed", value: ->(_ctx) { 3 }, tone: ->(value) { value.zero? ? :neutral : :danger })
+      panel.card(:plain, label: "Plain", value: ->(_ctx) { 3 })
+    end
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal ["lb-tone-danger"], tone_classes(card_nodes[0])
+    assert_empty tone_classes(card_nodes[1])
+  end
+
+  def test_dashboard_card_with_a_symbol_tone_gets_the_tone_class
+    # arrange
+    register_card(value: ->(_ctx) { 3 }, tone: :ok)
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal ["lb-tone-ok"], tone_classes(card_nodes.first)
+  end
+
+  def test_dashboard_card_with_a_tone_outside_the_theme_has_no_tone_class
+    # arrange
+    register_card(value: ->(_ctx) { 3 }, tone: ->(_value) { :sepia })
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_empty tone_classes(card_nodes.first)
+    assert_equal "3", card_value
+  end
+
+  def test_dashboard_card_with_a_table_link_goes_to_the_filtered_list
+    # arrange
+    register_card(value: ->(_ctx) { 3 }, link: { table: :students, filter: { status: "failed" } })
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    link = dom.at_css("a.lb-card.lb-card-link")
+    assert link
+    assert_equal "/backoffice/data/students?filter[status]=failed", CGI.unescape(link["href"])
+  end
+
+  def test_dashboard_card_with_a_callable_path_link_goes_to_that_path
+    # arrange
+    register_card(value: ->(_ctx) { 3 }, link: { path: ->(_ctx) { "/backoffice/pages/billing" } })
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal "/backoffice/pages/billing", dom.at_css("a.lb-card.lb-card-link")["href"]
+  end
+
+  def test_dashboard_card_with_a_string_path_link_goes_to_that_path
+    # arrange
+    register_card(value: ->(_ctx) { 3 }, link: { path: "/backoffice/pages/billing" })
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal "/backoffice/pages/billing", dom.at_css("a.lb-card.lb-card-link")["href"]
+  end
+
+  def test_dashboard_card_without_link_is_not_an_anchor
+    # arrange
+    register_card(value: ->(_ctx) { 3 })
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_empty dom.css("a.lb-card-link")
+    assert_equal 1, card_nodes.size
+  end
+
+  def test_dashboard_card_shows_the_trend_against_the_previous_period
+    # arrange
+    current_start = nil
+    register_card(trend: true, value: lambda { |ctx|
+      current_start ||= ctx.range.begin
+      ctx.range.begin == current_start ? 40 : 28
+    })
+
+    # act
+    get "/backoffice", params: { period: "week" }, headers: as(1)
+
+    # assert
+    assert card_value.start_with?("40"), card_value
+    assert_equal "+12", card_nodes.first.at_css("span.lb-card-trend").text.squish
+  end
+
+  def test_dashboard_card_shows_a_drop_with_the_unicode_minus_and_a_tie_as_zero
+    # arrange
+    Lucid::Backoffice.register(:app) do |panel|
+      %i[drop tie].each do |key|
+        seen = nil
+        panel.card(key, label: key.to_s, trend: true, value: lambda { |ctx|
+          seen ||= ctx.range.begin
+          current = ctx.range.begin == seen
+          key == :drop ? (current ? 20 : 28) : 28
+        })
+      end
+    end
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal "−8", card_nodes[0].at_css(".lb-card-trend").text.squish
+    assert_equal "0", card_nodes[1].at_css(".lb-card-trend").text.squish
+  end
+
+  def test_dashboard_card_without_trend_has_no_trend_element
+    # arrange
+    register_card(value: ->(_ctx) { 3 })
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_empty dom.css(".lb-card-trend")
+  end
+
+  def test_dashboard_masks_a_card_with_a_category_until_the_operator_reveals_it
+    # arrange
+    register_card(:email, category: :contact, format: :text, tone: :danger, value: ->(_ctx) { "zef@secreto-exemplo.test" })
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_response :ok
+    refute_includes response.body, "zef@secreto-exemplo.test"
+    assert_equal Lucid::Backoffice::Mask.call(value: "zef@secreto-exemplo.test", category: "contact", column_type: :string, revealed: false), card_value
+    assert_empty tone_classes(card_nodes.first)
+    assert_empty dom.css(".lb-card-trend")
+  end
+
+  def test_dashboard_shows_a_category_card_after_the_operator_reveals_it
+    # arrange
+    register_card(:email, category: :contact, format: :text, value: ->(_ctx) { "zef@secreto-exemplo.test" })
+    Lucid::Backoffice::Reveal.create!(operator_type: PanelOperator.name, operator_id: 1,
+                                      tenant_identifier: Lucid::Backoffice::Reveal.tenant_identifier(nil), category: "contact",
+                                      reason: "test reveal reason", expires_at: 1.hour.from_now)
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal "zef@secreto-exemplo.test", card_value
+  end
+
+  def test_dashboard_keeps_masking_a_category_card_when_another_category_was_revealed
+    # arrange
+    register_card(:email, category: :contact, format: :text, value: ->(_ctx) { "zef@secreto-exemplo.test" })
+    Lucid::Backoffice::Reveal.create!(operator_type: PanelOperator.name, operator_id: 1,
+                                      tenant_identifier: Lucid::Backoffice::Reveal.tenant_identifier(nil), category: "financial",
+                                      reason: "test reveal reason", expires_at: 1.hour.from_now)
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    refute_includes response.body, "zef@secreto-exemplo.test"
+  end
 end

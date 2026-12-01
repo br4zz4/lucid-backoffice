@@ -6,7 +6,7 @@ module Lucid
         @period = Registry::Period.for(params[:period])
         ctx = Card::Context.new(period: @period, tenant: nil, table: nil, record: nil)
         @ctx = ctx
-        @cards = Registry.cards(on: :dashboard).select { |card| allowed?(card.permission) }.map { |card| Card.evaluate(card, ctx) }
+        @cards = Registry.cards(on: :dashboard).select { |card| allowed?(card.permission) }.map { |card| Card.evaluate(card, ctx, revealed: lb_revealed_categories) }
         @tenants = []
         @tenant_total = 0
         return unless allowed?(:view_tenant)

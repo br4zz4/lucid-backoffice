@@ -20,7 +20,7 @@ module Lucid
       end
 
       helper_method :current_operator, :allowed?, :lucid_backoffice_menu, :tenancy, :current_tenant, :lb_routes,
-                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :context_table_groups, :lb_group_tone, :recent_tenants
+                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_card_href, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :context_table_groups, :lb_group_tone, :recent_tenants
 
       private
 
@@ -158,6 +158,18 @@ module Lucid
         return lb_routes.table_path(table: table) unless current_tenant
 
         lb_routes.tenant_table_path(tenant_id: tenancy.identifier(current_tenant), table: table)
+      end
+
+      def lb_card_href(result)
+        href = result.href
+        return href unless href.is_a?(Hash)
+
+        base = table_link(href[:table].to_s)
+        href[:filter].present? ? "#{base}?#{{ filter: href[:filter] }.to_query}" : base
+      end
+
+      def lb_revealed_categories
+        Reveal.categories_for(operator: current_operator, tenant: current_tenant)
       end
 
       def lb_current?(path, prefix: false)
