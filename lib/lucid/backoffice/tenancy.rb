@@ -4,7 +4,8 @@ module Lucid
   module Backoffice
     # What the back office needs to know about tenants. An adapter answers: +tenants+, +find(identifier)+,
     # +identifier(tenant)+, +label(tenant)+, +schema_for(tenant)+ (nil means the shared schema),
-    # +shared_schema+, +health(tenant)+ (nil hides the schema health section).
+    # +shared_schema+, +health(tenant)+ (nil hides the schema health section). An adapter may also answer
+    # +search(query, limit:, offset:)+ and +count(query)+ (both or none) so the panel searches tenants on the server.
     module Tenancy
       module_function
 
@@ -20,6 +21,11 @@ module Lucid
           @lucid_tenancy ||= Adapters::LucidTenancy.new
         else setting
         end
+      end
+
+      # @return [Boolean] whether the adapter offers the optional +search(query, limit:, offset:)+ and +count(query)+
+      def searchable?(candidate = adapter)
+        candidate.respond_to?(:search) && candidate.respond_to?(:count)
       end
 
       def reset!

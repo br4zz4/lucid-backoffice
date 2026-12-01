@@ -11,6 +11,16 @@ module Lucid
           Lucid::Tenancy.tenant_class.all.sort_by { |tenant| identifier(tenant).to_s }
         end
 
+        # @return [Array] the tenants whose name or identifier contains +query+ (case-insensitive), ordered by identifier
+        def search(query, limit:, offset: 0)
+          matching(query).order(tenant_class.tenant_identifier).limit(limit).offset(offset).to_a
+        end
+
+        # @return [Integer] how many tenants +search+ walks for +query+
+        def count(query)
+          matching(query).count
+        end
+
         def find(identifier)
           Lucid::Tenancy.tenant_class.find_by_tenancy_identifier(identifier)
         end
@@ -39,6 +49,24 @@ module Lucid
 
         def schema_for(tenant)
           tenant ? tenant.schema_name : shared_schema
+        end
+
+        private
+
+        def tenant_class
+          Lucid::Tenancy.tenant_class
+        end
+
+        def matching(query)
+          scope = tenant_class.all
+          term = query.to_s.strip
+          return scope if term.empty?
+
+          pattern = "%#{tenant_class.sanitize_sql_like(term)}%"
+          table = tenant_class.arel_table
+          condition = table[tenant_class.tenant_identifier].matches(pattern)
+          condition = condition.or(table[:name].matches(pattern)) if tenant_class.column_names.include?("name")
+          scope.where(condition)
         end
       end
     end

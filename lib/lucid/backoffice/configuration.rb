@@ -132,12 +132,22 @@ module Lucid
         if classification_path && !File.file?(classification_path.to_s)
           raise Error::ConfigurationConflict, "config.classification_path #{classification_path.inspect} does not exist"
         end
+        validate_tenancy_search!
         raise Error::ConfigurationConflict, "config.categories must include public and unclassified" unless (%w[public unclassified] - categories).empty?
 
         self
       end
 
       private
+
+      def validate_tenancy_search!
+        return if [:none, nil, :lucid_tenancy].include?(tenancy)
+
+        offered = %i[search count].select { |method| tenancy.respond_to?(method) }
+        return if offered.empty? || offered.size == 2
+
+        raise Error::ConfigurationConflict, "config.tenancy adapter must implement both search and count (only #{offered.first} found)"
+      end
 
       def scheme_tokens(scheme, value)
         raise Error::ConfigurationConflict, "config.theme[#{scheme.inspect}] must be a Hash of tokens" unless value.respond_to?(:to_h)

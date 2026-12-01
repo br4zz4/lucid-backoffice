@@ -10,6 +10,7 @@ module Lucid
       layout -> { Lucid::Backoffice.configuration.layout || "lucid/backoffice/application" }
 
       before_action :lucid_backoffice_authenticate
+      before_action :lb_remember_tenant
 
       rescue_from Lucid::Backoffice::Error::Forbidden do
         render plain: "Forbidden", status: :forbidden
@@ -19,7 +20,7 @@ module Lucid
       end
 
       helper_method :current_operator, :allowed?, :lucid_backoffice_menu, :tenancy, :current_tenant, :lb_routes,
-                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :context_table_groups, :lb_group_tone
+                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :context_table_groups, :lb_group_tone, :recent_tenants
 
       private
 
@@ -41,6 +42,19 @@ module Lucid
 
       def lb_group_tone(group)
         Resource.group_color(group) || Theme.tone_for(group)
+      end
+
+      def lb_remember_tenant
+        return unless params[:tenant_id].present? && current_tenant
+
+        session[:lb_recent_tenants] = ([tenancy.identifier(current_tenant)] + Array(session[:lb_recent_tenants])).uniq.first(5)
+      end
+
+      def recent_tenants
+        Array(session[:lb_recent_tenants]).filter_map do |identifier|
+          tenant = tenancy.find(identifier)
+          tenant if tenant && allowed?(:view_tenant, { tenant: tenant })
+        end
       end
 
       def lb_back_url
