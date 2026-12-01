@@ -11,15 +11,12 @@ module Lucid
         Rails.autoloaders.main.eager_load_dir(dir.to_s) if dir.exist? && Rails.autoloaders.main.respond_to?(:eager_load_dir)
       end
 
-      config.after_initialize do
-        Lucid::Backoffice::Registry.validate!
-      end
-
       initializer "lucid_backoffice.filter_parameters" do |app|
         app.config.filter_parameters |= %i[criteria filter_value filter fields]
       end
 
       config.after_initialize do
+        Lucid::Backoffice::Registry.validate!
         disabled = Lucid::Backoffice.configuration.reasons_disabled
         Rails.logger.warn("[lucid-backoffice] reason disabled for: #{disabled.join(", ")}") if Rails.env.production? && disabled.any?
       end
