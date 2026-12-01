@@ -39,6 +39,7 @@ pt-BR:
     recent_tenants: Recentes
     all_tenants: Ver todos
     search_failed: Não foi possível buscar
+    reason_disabled: Motivo desligado
     toggle_scheme: Alternar tema claro/escuro
     tenants: Tenants
     week: Semana
