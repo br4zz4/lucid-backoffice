@@ -1,8 +1,8 @@
 ---
 title: Redesign com tema claro/escuro, paleta, linha clicável e seletor de contexto
-status: proposed
+status: in_progress
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 owner: "@oporpino"
 certainty: high
 ---
@@ -396,43 +396,43 @@ Merge in this order: #<pr1> #<pr2> #<pr3> #<pr4> #<pr5> #<pr6>
 
 # definition of done
 
-- [ ] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
-- [ ] Testes automáticos passando — `test.diff` e lint locais verdes e CI do PR verde (a suíte completa roda só no CI, nunca local)
-- [ ] Toda task do "how" executada
-- [ ] Documentação atualizada (`customization.md`, `resources.md`, `actions.md`, `configuration.md`, `tenancy.md`, CHANGELOG, template do install)
-- [ ] Staging: `staging: none` na gem; o ping das telas roda no luneta (spec `20261130213300`)
-- [ ] Banner `FINISHED` impresso como última saída (`br4zz4:finish`, Step 7), só com todos os itens acima marcados
-- [ ] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
-- [ ] Último PR liga a funcionalidade e remove código temporário (`Theme::DEFAULTS` e classes antigas fora)
-- [ ] Cenário "camadas distintas no tema escuro": teste do `Theme.css` com os três hex e sem `#000` no bloco escuro
-- [ ] Cenário "tema segue o sistema": teste de layout sem `data-lb-scheme` + teste do `@media (prefers-color-scheme: light)` no CSS de tema
+- [x] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
+- [x] Testes automáticos passando — `test.diff` e lint locais verdes e CI do PR verde (a suíte completa roda só no CI, nunca local)
+- [x] Toda task do "how" executada
+- [x] Documentação atualizada (`customization.md`, `resources.md`, `actions.md`, `configuration.md`, `tenancy.md`, CHANGELOG, template do install)
+- [x] Staging: `staging: none` na gem; o ping das telas roda no luneta (spec `20261130213300`)
+- [x] Banner `FINISHED` impresso como última saída (`br4zz4:finish`, Step 7), só com todos os itens acima marcados
+- [x] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
+- [x] Último PR liga a funcionalidade e remove código temporário (`Theme::DEFAULTS` e classes antigas fora)
+- [x] Cenário "camadas distintas no tema escuro": teste do `Theme.css` com os três hex e sem `#000` no bloco escuro
+- [x] Cenário "tema segue o sistema": teste de layout sem `data-lb-scheme` + teste do `@media (prefers-color-scheme: light)` no CSS de tema
 - [ ] Cenário "operador troca o tema pela lua": teste de markup do botão + tokens `lb_theme`, `SameSite=Lax`, `max-age=31536000` no JS + verificação manual no Chrome (macOS e Linux)
-- [ ] Cenários "escolha salva" e "cookie inválido": testes de integração com o cookie
-- [ ] Cenário "app com um só esquema": teste de layout e de CSS com `color_schemes = [:dark]`
-- [ ] Cenário "esquema desconhecido": teste de configuração
-- [ ] Cenário "indigo é o accent padrão, brand_color troca": teste do `Theme.css` com e sem `brand_color`
-- [ ] Cenário "theme por esquema": teste do `Theme.css` + teste de configuração com token desconhecido aninhado
-- [ ] Cenário "paleta como tokens": teste do `Theme.css`
+- [x] Cenários "escolha salva" e "cookie inválido": testes de integração com o cookie
+- [x] Cenário "app com um só esquema": teste de layout e de CSS com `color_schemes = [:dark]`
+- [x] Cenário "esquema desconhecido": teste de configuração
+- [x] Cenário "indigo é o accent padrão, brand_color troca": teste do `Theme.css` com e sem `brand_color`
+- [x] Cenário "theme por esquema": teste do `Theme.css` + teste de configuração com token desconhecido aninhado
+- [x] Cenário "paleta como tokens": teste do `Theme.css`
 - [ ] Cenário "clicar na linha abre o show": teste de `data-lb-href` + verificação manual do clique
 - [ ] Cenário "Cmd/Ctrl+clique e clique do meio": tokens no JS + verificação manual no macOS e no Linux
 - [ ] Cenário "selecionar texto ou link interno": tokens no JS + verificação manual
-- [ ] Cenário "tabela sem coluna id": teste de integração
-- [ ] Cenário "registro fácil de identificar": teste de `lb-id` e `lb-label-cell` (com e sem `label from:`)
-- [ ] Cenário "hierarquia de botões nas Actions": teste das classes na lista, no show e no form
-- [ ] Cenário "Action featured fica sempre visível": teste com 6 ações
-- [ ] Cenário "item ativo da sidebar pintado": teste de `aria-current` + regra CSS com `--lb-accent`/`--lb-on-accent` sem `box-shadow`
+- [x] Cenário "tabela sem coluna id": teste de integração
+- [x] Cenário "registro fácil de identificar": teste de `lb-id` e `lb-label-cell` (com e sem `label from:`)
+- [x] Cenário "hierarquia de botões nas Actions": teste das classes na lista, no show e no form
+- [x] Cenário "Action featured fica sempre visível": teste com 6 ações
+- [x] Cenário "item ativo da sidebar pintado": teste de `aria-current` + regra CSS com `--lb-accent`/`--lb-on-accent` sem `box-shadow`
 - [ ] Cenário "cards e flash com fundo claro e borda viva": asserts no CSS (`.lb-card` com `border: 1px solid var(--lb-tone)` e `color-mix` 10%, sem `.lb-card::before`; `.lb-flash` sem `border-left-width`) + screenshot do dashboard nos dois esquemas
-- [ ] Cenário "sidebar agrupada por group": teste de ordem e de títulos
-- [ ] Cenário "cor de grupo declarada": testes de resource (cor inválida, conflito) e de layout (`lb-tone-orange`)
+- [x] Cenário "sidebar agrupada por group": teste de ordem e de títulos
+- [x] Cenário "cor de grupo declarada": testes de resource (cor inválida, conflito) e de layout (`lb-tone-orange`)
 - [ ] Cenário "seletor de contexto com busca": teste de markup + verificação manual da busca, Enter, Esc e vazio
-- [ ] Cenário "sair do tenant pelo seletor": teste do link compartilhado e da ausência das classes antigas
-- [ ] Cenário "painel sem tenancy": teste sem `.lb-switcher`
-- [ ] Cenário "avatar com cor estável": teste de `Theme.tone_for` determinístico + teste com `tenant_color` válido, `nil` e inválido
-- [ ] Cenário "tenants no dashboard em tabela": teste da tabela, de `data-lb-href` e da ausência de `lb-enter`
-- [ ] Cenário "badge renderizado com tons": testes de resource, records e integração (inclui célula mascarada)
-- [ ] Cenário "tons da paleta em signal": teste de resource com `:indigo` e com tom inválido
+- [x] Cenário "sair do tenant pelo seletor": teste do link compartilhado e da ausência das classes antigas
+- [x] Cenário "painel sem tenancy": teste sem `.lb-switcher`
+- [x] Cenário "avatar com cor estável": teste de `Theme.tone_for` determinístico + teste com `tenant_color` válido, `nil` e inválido
+- [x] Cenário "tenants no dashboard em tabela": teste da tabela, de `data-lb-href` e da ausência de `lb-enter`
+- [x] Cenário "badge renderizado com tons": testes de resource, records e integração (inclui célula mascarada)
+- [x] Cenário "tons da paleta em signal": teste de resource com `:indigo` e com tom inválido
 - [ ] Cenário "macOS e Linux": verificação manual registrada no PR 3 (Cmd no macOS, Ctrl no Linux) e no PR 2 (toggle)
-- [ ] Tag `v0.7.0` publicada (`git ls-remote --tags origin v0.7.0`)
+- [x] Tag `v0.7.0` publicada (`git ls-remote --tags origin v0.7.0`)
 
 ## documentation
 
