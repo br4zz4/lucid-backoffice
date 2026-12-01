@@ -1282,6 +1282,39 @@ class LayoutIntegrationTest < PanelTest
     refute_includes main_links.map(&:first), "Billing"
   end
 
+  def test_any_context_menu_item_pointing_to_a_shared_page_links_to_the_shared_route_inside_a_tenant
+    # arrange
+    configure_multi
+    declare_menu_page(:billing, :shared)
+    declare_menu { |panel| panel.menu(label: "Billing", page: :billing, context: :any) }
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+    in_tenant = main_links
+    get "/backoffice/pages/billing", headers: as(1)
+
+    # assert
+    assert_includes in_tenant, ["Billing", "/backoffice/pages/billing"]
+    assert_response :ok
+  end
+
+  def test_menu_item_with_a_callable_path_returning_nil_is_omitted_without_error
+    # arrange
+    configure_multi
+    declare_menu do |panel|
+      panel.menu(label: "Vazio", path: ->(_tenant) { nil }, context: :tenant)
+      panel.menu(label: "Painel", path: ->(tenant) { "/backoffice/ext/#{tenant.code}" }, context: :tenant)
+    end
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    assert_response :ok
+    refute_includes main_links.map(&:first), "Vazio"
+    assert_includes main_links, ["Painel", "/backoffice/ext/alfa"]
+  end
+
   def test_menu_item_pointing_to_a_tenant_page_shows_only_inside_a_tenant
     # arrange
     configure_multi

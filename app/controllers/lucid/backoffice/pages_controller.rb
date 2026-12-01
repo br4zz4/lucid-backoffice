@@ -5,7 +5,7 @@ module Lucid
         page = Registry.page(params[:page_key])
         raise Records::NotFound, "no page" unless page
 
-        authorize!(page.permission, { tenant: params[:tenant_id].present? ? tenancy.find(params[:tenant_id]) : nil })
+        authorize!(page.permission, { tenant: current_tenant })
         raise Records::NotFound, "no page" unless current_tenant ? page.tenant? : page.shared?
 
         @page = page

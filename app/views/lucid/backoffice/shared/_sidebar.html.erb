@@ -25,6 +25,7 @@
       <% if group %><h3 class="lb-tone-<%= lb_group_tone(group) %>"><%= title %></h3><% end %>
       <% items.each do |item| %>
         <% href = lb_menu_href(item) %>
+        <% next if href.blank? %>
         <a href="<%= href %>"<%= raw ' aria-current="page"' if lb_current?(href) %>><% if item.icon.is_a?(Symbol) %><%= Lucid::Backoffice::Icons.svg(item.icon) %><% elsif item.icon %><%= render item.icon %><% end %><%= item.label %></a>
       <% end %>
     <% end %>

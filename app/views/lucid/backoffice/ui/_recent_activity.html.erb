@@ -3,7 +3,7 @@
     <h2><%= t("lucid_backoffice.recent_activity") %></h2>
     <ul class="lb-list">
       <% events.each do |event| %>
-        <li class="lb-recent-event"><span class="lb-muted"><%= l(event.occurred_at, format: :short) %></span> <%= event.name %> <small class="lb-muted"><%= event.actor_type %></small></li>
+        <li class="lb-recent-event"><span class="lb-muted"><%= l(event.occurred_at, format: :short) %></span> <%= event.name %> <small class="lb-muted"><%= event.actor_type %> · <%= event.outcome %></small></li>
       <% end %>
     </ul>
     <p><a href="<%= activity_path %>"><%= t("lucid_backoffice.see_all_activity") %></a></p>

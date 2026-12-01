@@ -39,7 +39,6 @@ module Lucid
           if rest.empty? && first.respond_to?(:payload)
             observe(first.payload, first.duration)
           else
-            _start, _finish = rest[0], rest[1]
             observe(rest[3], (rest[1] - rest[0]) * 1000.0)
           end
         end

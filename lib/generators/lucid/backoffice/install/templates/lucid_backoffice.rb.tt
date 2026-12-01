@@ -6,7 +6,7 @@ Lucid::Backoffice.configure do |config|
   # config.current_actor = ->(controller) { controller.current_user }
 
   # Which permission an operator has. Denies everything until you answer. The permissions asked are
-  # :view_dashboard, :view_tenant, :browse, :reveal and :view_activity, plus those of plugins and screens.
+  # :view_dashboard, :view_tenant, :browse, :reveal, :view_activity and :view_diagnostics, plus those of plugins and screens.
   #
   # Plain Ruby:
   #   config.authorize = ->(operator, permission, context) { operator.superadmin? || %i[view_dashboard browse].include?(permission) }
@@ -32,9 +32,21 @@ Lucid::Backoffice.configure do |config|
   # config.stylesheet = ["/my-backoffice.css"]          # replaces the default CSS entirely (nil serves none)
   # config.layout = "backoffice"                        # replaces the layout; render "lucid/backoffice/shared/head" in it
 
+  # config.dashboard_activity = false                   # hide the latest activity on the dashboard
+  # config.diagnostics = -> { Rails.env.development? || Rails.env.staging? } # who sees diagnostics; outside development needs :view_diagnostics
+
   config.classification_path = Rails.root.join("config/data_classification.yml").to_s
 end
 
 # Optional integrations, loaded only when you require them:
 # require "lucid/backoffice/integrations/lucid_case"  # one activity event per Lucid::Case Command
 # require "lucid/backoffice/integrations/active_job"  # actor and request id carried into jobs
+
+# Cards, sections, pages and menu items:
+# Lucid::Backoffice.register(:app) do |r|
+#   r.card :users, label: "Users", trend: true, value: ->(ctx) { User.where(created_at: ctx.range).count }, link: { table: :users }
+#   r.page :billing, label: "Billing", permission: :view_billing do |p|
+#     p.card :mrr, label: "MRR", format: :currency, value: ->(ctx) { Invoice.paid.sum(:amount) }
+#   end
+#   r.menu label: "Billing", page: :billing, icon: :wallet
+# end

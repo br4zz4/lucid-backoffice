@@ -3,7 +3,7 @@ module Lucid
     # Asks the host app whether an operator may do something. The back office defines no roles: only
     # the permissions it asks about, answered by +config.authorize+, which denies everything by default.
     module Authorization
-      PERMISSIONS = %i[view_dashboard view_tenant browse reveal view_activity].freeze
+      PERMISSIONS = %i[view_dashboard view_tenant browse reveal view_activity view_diagnostics].freeze
 
       module_function
 

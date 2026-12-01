@@ -8,6 +8,8 @@ module Lucid
     module Diagnostics
       Problem = Data.define(:kind, :subject, :message, :location, :suggestion)
 
+      LOCK = Monitor.new
+
       module_function
 
       # @return [Array<Problem>]
@@ -17,20 +19,27 @@ module Lucid
 
       # @return [Array<Problem>] the result of {check}, kept until {reset!}
       def cached
-        @cached ||= check
+        LOCK.synchronize { @cached ||= check }
       end
 
       def reset!
-        @cached = nil
-        @warned = false
+        LOCK.synchronize do
+          @cached = nil
+          @warned = false
+        end
       end
 
       # Logs once per process a summary of configuration problems when the diagnostics are off in production.
       def warn_once
-        return if @warned || !Rails.env.production? || Lucid::Backoffice.configuration.diagnostics.call
+        return if !Rails.env.production? || Lucid::Backoffice.configuration.diagnostics.call
 
-        @warned = true
-        problems = cached
+        problems = LOCK.synchronize do
+          next nil if @warned
+
+          @warned = true
+          cached
+        end
+        return unless problems
         return if problems.empty?
 
         Rails.logger.warn("[lucid-backoffice] #{problems.size} configuration problems: #{problems.map(&:subject).join(", ")}")

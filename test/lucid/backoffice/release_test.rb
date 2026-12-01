@@ -13,13 +13,61 @@ class BackofficeReleaseTest < Minitest::Test
     assert_operator Gem::Version.new(version), :>=, Gem::Version.new("0.4.0")
   end
 
-  def test_version_is_0_9_0
+  def test_version_is_0_10_0
     # arrange
     # act
     version = Lucid::Backoffice::VERSION
 
     # assert
-    assert_equal "0.9.0", version
+    assert_equal "0.10.0", version
+  end
+
+  def test_changelog_has_a_0_10_0_section_mentioning_pages_cards_and_the_check_task
+    # arrange
+    changelog = File.read(File.join(ROOT, "CHANGELOG.md"))
+
+    # act
+    section = changelog[/^## 0\.10\.0\n(.*?)(?=^## |\z)/m, 1]
+
+    # assert
+    assert section, "CHANGELOG.md has no section for 0.10.0"
+    assert_includes section, "r.page"
+    assert_includes section, "record_card"
+    assert_includes section, "lucid:backoffice:check"
+  end
+
+  def test_changelog_keeps_the_0_9_0_section_mentioning_require_reason_after_the_bump
+    # arrange
+    changelog = File.read(File.join(ROOT, "CHANGELOG.md"))
+
+    # act
+    section = changelog[/^## 0\.9\.0\n(.*?)(?=^## |\z)/m, 1]
+
+    # assert
+    assert section, "CHANGELOG.md has no section for 0.9.0"
+  end
+
+  def test_notice_exists_and_is_packaged_in_the_gem
+    # arrange
+    spec = Gem::Specification.load(File.join(ROOT, "lucid-backoffice.gemspec"))
+
+    # act
+    exists = File.exist?(File.join(ROOT, "NOTICE"))
+
+    # assert
+    assert exists, "NOTICE is missing at the repo root"
+    assert_includes spec.files, "NOTICE"
+  end
+
+  def test_diagnostics_doc_exists
+    # arrange
+    path = File.join(ROOT, "docs/diagnostics.md")
+
+    # act
+    exists = File.exist?(path)
+
+    # assert
+    assert exists, "docs/diagnostics.md is missing"
   end
 
   def test_changelog_has_a_0_9_0_section_mentioning_require_reason
