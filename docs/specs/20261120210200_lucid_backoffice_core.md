@@ -320,35 +320,35 @@ Merge in this order: #<pr1> #<pr2> #<pr3> #<pr4> #<pr5> #<pr6> #<pr7>
 
 # definition of done
 
-- [ ] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
-- [ ] Testes automáticos passando — suíte verde, não só a parte nova (CI ubuntu 3.2/3.4 e macOS 3.4)
-- [ ] Toda task do "how" executada
-- [ ] Documentação atualizada (lista em "documentation")
-- [ ] Staging: `staging: none` (gem)
-- [ ] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
-- [ ] Último PR liga a funcionalidade e remove código temporário (tag `v0.1.0` publicada)
-- [ ] Gemspec sem devise, cancancan, lucid-tenancy, lucid-case, pagy (`grep add_dependency lucid-backoffice.gemspec`)
-- [ ] Sem operador → authenticate; sem authorize → 403; authorize por permissão (`test/authorization_test.rb`, integração)
-- [ ] Configuração inválida falha no boot (`test/configuration_test.rb`, `test/resource_test.rb`)
-- [ ] Zero declaração navega, tabelas internas e colunas secretas ocultas (`test/catalog_test.rb`, integração)
-- [ ] Máscara por padrão, convenção, por tipo, em `label`/`render` (`test/mask_test.rb`, `test/resource_test.rb`)
-- [ ] DSL, partials por recurso e override de componente (integração)
-- [ ] Associações linkadas e contadas (integração)
-- [ ] Tabela fora do catálogo → 404 sem SQL; filtro sem oráculo; paginação (`test/records_test.rb`)
-- [ ] Revelação: motivo, prazo, isolamento, encerrar (`test/reveal_test.rb`)
-- [ ] Single-tenant e lucid-tenancy, saúde sem ler linhas (`test/adapters/lucid_tenancy_test.rb`)
-- [ ] track: ok, exceção, failure com outcome, falha fechada, aninhado (`test/activity/track_test.rb`)
-- [ ] lucid-case automático, failure após rollback, payload recusado (`test/integrations/lucid_case_test.rb`)
-- [ ] Contexto, System e job herdando ator (`test/context_test.rb`, `test/integrations/active_job_test.rb`)
-- [ ] Eventos do painel e falha fechada (`test/panel_activity_test.rb`)
-- [ ] Evento imutável; expurgo (`test/activity/event_test.rb`, `test/activity/purge_test.rb`)
-- [ ] Tela de atividade agrupada e filtrável (integração)
-- [ ] Cards, plugin, tela do app no layout (integração)
-- [ ] CSS/JS sem Tailwind/Stimulus no app; `assets:check` verde
-- [ ] Nada de valor em log/exceção/URL/payload (teste de invariante)
-- [ ] Gerador cria initializer, migrations, YAML, rota e exemplos de authorize (`test/generators/install_generator_test.rb`)
-- [ ] Com `Lucid::Tenancy` definido, migrations geradas têm `tenancy :shared`; sem, não (`test/generators/install_generator_test.rb`)
-- [ ] Issue "Bulk actions" aberta no repo `br4zz4/lucid-backoffice`
+- [x] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
+- [x] Testes automáticos passando — suíte verde, não só a parte nova (CI ubuntu 3.2/3.4 e macOS 3.4)
+- [x] Toda task do "how" executada
+- [x] Documentação atualizada (lista em "documentation")
+- [x] Staging: `staging: none` (gem)
+- [x] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
+- [x] Último PR liga a funcionalidade e remove código temporário (tag `v0.1.0` publicada)
+- [x] Gemspec sem devise, cancancan, lucid-tenancy, lucid-case, pagy (`grep add_dependency lucid-backoffice.gemspec`)
+- [x] Sem operador → authenticate; sem authorize → 403; authorize por permissão (`test/authorization_test.rb`, integração)
+- [x] Configuração inválida falha no boot (`test/configuration_test.rb`, `test/resource_test.rb`)
+- [x] Zero declaração navega, tabelas internas e colunas secretas ocultas (`test/catalog_test.rb`, integração)
+- [x] Máscara por padrão, convenção, por tipo, em `label`/`render` (`test/mask_test.rb`, `test/resource_test.rb`)
+- [x] DSL, partials por recurso e override de componente (integração)
+- [x] Associações linkadas e contadas (integração)
+- [x] Tabela fora do catálogo → 404 sem SQL; filtro sem oráculo; paginação (`test/records_test.rb`)
+- [x] Revelação: motivo, prazo, isolamento, encerrar (`test/reveal_test.rb`)
+- [x] Single-tenant e lucid-tenancy, saúde sem ler linhas (`test/adapters/lucid_tenancy_test.rb`)
+- [x] track: ok, exceção, failure com outcome, falha fechada, aninhado (`test/activity/track_test.rb`)
+- [x] lucid-case automático, failure após rollback, payload recusado (`test/integrations/lucid_case_test.rb`)
+- [x] Contexto, System e job herdando ator (`test/context_test.rb`, `test/integrations/active_job_test.rb`)
+- [x] Eventos do painel e falha fechada (`test/panel_activity_test.rb`)
+- [x] Evento imutável; expurgo (`test/activity/event_test.rb`, `test/activity/purge_test.rb`)
+- [x] Tela de atividade agrupada e filtrável (integração)
+- [x] Cards, plugin, tela do app no layout (integração)
+- [x] CSS/JS sem Tailwind/Stimulus no app; `assets:check` verde
+- [x] Nada de valor em log/exceção/URL/payload (teste de invariante)
+- [x] Gerador cria initializer, migrations, YAML, rota e exemplos de authorize (`test/generators/install_generator_test.rb`)
+- [x] Com `Lucid::Tenancy` definido, migrations geradas têm `tenancy :shared`; sem, não (`test/generators/install_generator_test.rb`)
+- [x] Issue "Bulk actions" aberta no repo `br4zz4/lucid-backoffice`
 
 ## documentation
 

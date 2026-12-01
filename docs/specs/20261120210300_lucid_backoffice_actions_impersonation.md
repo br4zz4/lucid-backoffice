@@ -186,21 +186,21 @@ Merge in this order: #<pr1> #<pr2> #<pr3> #<pr4> #<pr5> #<pr6>
 
 # definition of done
 
-- [ ] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
-- [ ] Testes automáticos passando — suíte verde, não só a parte nova (CI)
-- [ ] Toda task do "how" executada
-- [ ] Documentação atualizada (`docs/actions.md`, `docs/impersonation.md`, `README.md`, `CHANGELOG.md`)
-- [ ] Staging: `staging: none` (gem)
-- [ ] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
-- [ ] Último PR liga a funcionalidade e remove código temporário (tag `v0.2.0`)
-- [ ] Ação mínima com dedução, motivo e evento (`test/action/runner_test.rb`)
-- [ ] Stale, unavailable, only_if, preview própria, alvos tenant/global (`test/action/*`)
-- [ ] danger high, transaction false, result, tipos de campo, 403 (`test/integration/actions_test.rb`)
-- [ ] with Command: validações nos campos, mensagem do guard (`result[:errors]`) e fallback i18n, dois eventos com mesmo request_id (`test/integrations/lucid_case_action_test.rb`)
-- [ ] editable só com campos declarados, com e sem with: (`test/action/editable_test.rb`)
-- [ ] Impersonação: início, token de uso único, 404 inválido (`test/impersonation/*`)
-- [ ] Somente leitura, banner, page view, expiração, replaced, end!, ator (`test/impersonation/guard_test.rb`)
-- [ ] Máscara em memória e readonly (`test/impersonation/mask_test.rb`)
+- [x] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
+- [x] Testes automáticos passando — suíte verde, não só a parte nova (CI)
+- [x] Toda task do "how" executada
+- [x] Documentação atualizada (`docs/actions.md`, `docs/impersonation.md`, `README.md`, `CHANGELOG.md`)
+- [x] Staging: `staging: none` (gem)
+- [x] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
+- [x] Último PR liga a funcionalidade e remove código temporário (tag `v0.2.0`)
+- [x] Ação mínima com dedução, motivo e evento (`test/action/runner_test.rb`)
+- [x] Stale, unavailable, only_if, preview própria, alvos tenant/global (`test/action/*`)
+- [x] danger high, transaction false, result, tipos de campo, 403 (`test/integration/actions_test.rb`)
+- [x] with Command: validações nos campos, mensagem do guard (`result[:errors]`) e fallback i18n, dois eventos com mesmo request_id (`test/integrations/lucid_case_action_test.rb`)
+- [x] editable só com campos declarados, com e sem with: (`test/action/editable_test.rb`)
+- [x] Impersonação: início, token de uso único, 404 inválido (`test/impersonation/*`)
+- [x] Somente leitura, banner, page view, expiração, replaced, end!, ator (`test/impersonation/guard_test.rb`)
+- [x] Máscara em memória e readonly (`test/impersonation/mask_test.rb`)
 
 ## documentation
 
