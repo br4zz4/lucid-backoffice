@@ -9,10 +9,24 @@
   </div>
 <% end %>
 <% if @tenants.any? %>
-  <h2><%= Lucid::Backoffice.configuration.terms.fetch(:tenants, t("lucid_backoffice.tenants")) %></h2>
-  <ul class="lb-list">
-    <% @tenants.each do |tenant| %>
-      <li><a href="<%= tenant_path(tenant_id: tenancy.identifier(tenant)) %>"><%= tenancy.label(tenant) %></a> <small><%= tenancy.identifier(tenant) %></small> <a class="lb-button lb-enter" href="<%= tenant_path(tenant_id: tenancy.identifier(tenant)) %>"><%= t("lucid_backoffice.enter") %></a></li>
-    <% end %>
-  </ul>
+  <% tenant_term = Lucid::Backoffice.configuration.terms.fetch(:tenants, t("lucid_backoffice.tenants")) %>
+  <div class="lb-tenants-head">
+    <h2><%= tenant_term %> <span class="lb-muted"><%= @tenants.size %></span></h2>
+    <input type="search" placeholder="<%= t("lucid_backoffice.search_tenants") %>" aria-label="<%= t("lucid_backoffice.search_tenants") %>" data-lb-filter-rows>
+  </div>
+  <div class="lb-table-wrap">
+    <table class="lb-table">
+      <thead><tr><th><%= tenant_term %></th><th><%= t("lucid_backoffice.identifier") %></th><th><%= t("lucid_backoffice.schema") %></th></tr></thead>
+      <tbody>
+        <% @tenants.each do |tenant| %>
+          <% path = tenant_path(tenant_id: tenancy.identifier(tenant)) %>
+          <tr data-lb-href="<%= path %>">
+            <td class="lb-label-cell"><span class="lb-tenant-cell"><%= render "lucid/backoffice/ui/avatar", tenant: tenant, label: tenancy.label(tenant) %><a href="<%= path %>"><%= tenancy.label(tenant) %></a></span></td>
+            <td><span class="lb-id"><%= tenancy.identifier(tenant) %></span></td>
+            <td class="lb-muted"><%= tenancy.schema_for(tenant) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
 <% end %>

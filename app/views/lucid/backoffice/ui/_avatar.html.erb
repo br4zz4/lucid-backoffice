@@ -1,0 +1,5 @@
+<% if local_assigns[:shared] %>
+  <span class="lb-avatar lb-avatar-shared" aria-hidden="true"><%= lb_initials(label) %></span>
+<% else %>
+  <span class="lb-avatar lb-tone-<%= lb_tenant_tone(tenant) %>" aria-hidden="true"><%= lb_initials(label) %></span>
+<% end %>

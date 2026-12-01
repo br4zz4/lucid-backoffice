@@ -1,22 +1,32 @@
-<% multi = tenancy.multi_tenant? %>
-<div class="lb-context<%= " lb-context-in" if current_tenant %>">
-  <small><%= t("lucid_backoffice.context") %></small>
-  <b class="lb-context-name"><%= context_label %></b>
-  <% unless current_tenant %><small class="lb-context-schema"><%= tenancy.shared_schema %></small><% end %>
-  <% if multi %>
-    <% if current_tenant %>
-      <a class="lb-context-leave" href="<%= lb_root_path %>"><%= t("lucid_backoffice.leave_tenant") %></a>
-    <% end %>
-    <% switchable = context_switch_tenants %>
-    <% if switchable.any? %>
-      <details class="lb-context-switch">
-        <summary><%= current_tenant ? t("lucid_backoffice.switch_context") : t("lucid_backoffice.enter_tenant") %></summary>
-        <ul>
+<% if tenancy.multi_tenant? %>
+  <% shared_label = Lucid::Backoffice.configuration.terms.fetch(:shared, t("lucid_backoffice.shared")) %>
+  <% tenant_term = Lucid::Backoffice.configuration.terms.fetch(:tenants, t("lucid_backoffice.tenants")) %>
+  <% switchable = context_switch_tenants %>
+  <details class="lb-switcher" data-lb-switcher>
+    <summary>
+      <%= render "lucid/backoffice/ui/avatar", **(current_tenant ? { tenant: current_tenant, label: tenancy.label(current_tenant) } : { shared: true, label: shared_label }) %>
+      <span class="lb-switcher-name"><small><%= current_tenant ? tenant_term : t("lucid_backoffice.context") %></small><b class="lb-context-name"><%= context_label %></b></span>
+      <svg class="lb-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>
+    </summary>
+    <div class="lb-switcher-pop">
+      <input type="search" placeholder="<%= t("lucid_backoffice.search_tenants") %>" aria-label="<%= t("lucid_backoffice.search_tenants") %>" data-lb-switcher-search>
+      <ul>
+        <li><a href="<%= lb_root_path %>"<%= raw ' aria-current="true"' unless current_tenant %>><%= render "lucid/backoffice/ui/avatar", shared: true, label: shared_label %><%= shared_label %><small><%= tenancy.shared_schema %></small></a></li>
+      </ul>
+      <% if switchable.any? %>
+        <div class="lb-sep"></div>
+        <ul data-lb-switcher-list>
           <% switchable.each do |tenant| %>
-            <li><a href="<%= lb_routes.tenant_path(tenant_id: tenancy.identifier(tenant)) %>"><%= tenancy.label(tenant) %></a></li>
+            <li><a href="<%= lb_routes.tenant_path(tenant_id: tenancy.identifier(tenant)) %>"<%= raw ' aria-current="true"' if current_tenant && tenancy.identifier(current_tenant) == tenancy.identifier(tenant) %>><%= render "lucid/backoffice/ui/avatar", tenant: tenant, label: tenancy.label(tenant) %><%= tenancy.label(tenant) %><small><%= tenancy.identifier(tenant) %></small></a></li>
           <% end %>
         </ul>
-      </details>
-    <% end %>
-  <% end %>
-</div>
+        <p class="lb-none" data-lb-switcher-empty hidden><%= t("lucid_backoffice.no_tenant_found") %></p>
+      <% end %>
+    </div>
+  </details>
+<% else %>
+  <div class="lb-context">
+    <small><%= t("lucid_backoffice.context") %></small>
+    <b class="lb-context-name"><%= context_label %></b>
+  </div>
+<% end %>

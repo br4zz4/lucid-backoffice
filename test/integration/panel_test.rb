@@ -82,18 +82,26 @@ class PanelIntegrationTest < PanelTest
     assert_empty dom.css("header.lb-topbar .lb-crumbs .lb-crumb-sep")
   end
 
-  def test_dashboard_tenant_list_offers_an_enter_button_per_tenant
+  def test_dashboard_lists_tenants_in_a_table_with_clickable_rows_and_search
     # arrange
     configure_panel(permissions: { 1 => %i[view_dashboard view_tenant] }, tenancy: FakeTenancy.new)
 
     # act
     get "/backoffice", headers: as(1)
-    buttons = dom.css("ul.lb-list a.lb-button.lb-enter")
+    rows = dom.css("table.lb-table tr[data-lb-href]")
 
     # assert
-    assert_equal ["/backoffice/tenants/alfa", "/backoffice/tenants/beta"], buttons.map { |a| a["href"] }
-    assert_equal [I18n.t("lucid_backoffice.enter")] * 2, buttons.map { |a| a.text.strip }
-    assert_includes dom.css("ul.lb-list li").first.text, "Escola alfa"
+    assert_equal ["/backoffice/tenants/alfa", "/backoffice/tenants/beta"], rows.map { |tr| tr["data-lb-href"] }
+    assert dom.at_css("input[type=search][data-lb-filter-rows]")
+    assert_empty dom.css(".lb-enter")
+    assert_empty dom.css("ul.lb-list")
+    cells = rows.first.css("td")
+    assert_equal "/backoffice/tenants/alfa", cells[0].at_css("a")["href"]
+    assert_includes cells[0].text, "Escola alfa"
+    assert cells[0].at_css(".lb-avatar")
+    assert_equal "alfa", cells[1].text.strip
+    assert cells[1].at_css(".lb-id") || cells[1]["class"].to_s.include?("lb-id")
+    assert_equal "alfa", cells[2].text.strip
   end
 
   def test_dashboard_card_is_hidden_without_its_permission
@@ -128,12 +136,15 @@ class PanelIntegrationTest < PanelTest
 
     # act
     get "/backoffice", headers: as(1)
-    with = dom.css("ul.lb-list li").map { |li| li.dup.tap { |copy| copy.css(".lb-enter").each(&:remove) }.text.squish }
+    with = dom.css("table.lb-table tr[data-lb-href]").map { |tr| tr.css("td").first.text.squish }
     get "/backoffice", headers: as(2)
 
     # assert
-    assert_equal ["Escola alfa alfa", "Escola beta beta"], with
-    assert_empty dom.css("ul.lb-list")
+    assert_equal 2, with.size
+    assert_includes with.first, "Escola alfa"
+    assert_includes with.last, "Escola beta"
+    assert_empty dom.css("tr[data-lb-href]")
+    assert_nil dom.at_css("input[data-lb-filter-rows]")
   end
 
   def test_menu_item_shows_only_with_permission

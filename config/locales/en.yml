@@ -27,6 +27,10 @@ en:
     data: Data
     activity: Activity
     sign_out: Sign out
+    search_tenants: "Search tenants…"
+    no_tenant_found: No tenant found
+    identifier: Identifier
+    schema: Schema
     toggle_scheme: Toggle light/dark theme
     tenants: Tenants
     week: Week

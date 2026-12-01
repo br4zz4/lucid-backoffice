@@ -195,3 +195,36 @@ document.addEventListener("DOMContentLoaded", function () {
     row.addEventListener("auxclick", go);
   });
 });
+
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll("[data-lb-switcher]").forEach(function (switcher) {
+    var search = switcher.querySelector("[data-lb-switcher-search]");
+    var items = switcher.querySelectorAll("[data-lb-switcher-list] li");
+    var empty = switcher.querySelector("[data-lb-switcher-empty]");
+    var filter = function () {
+      var term = search.value.trim().toLowerCase();
+      var shown = 0;
+      items.forEach(function (li) { var hit = li.textContent.toLowerCase().indexOf(term) !== -1; li.hidden = !hit; if (hit) { shown++; } });
+      if (empty) { empty.hidden = shown > 0; }
+    };
+    switcher.addEventListener("toggle", function () { if (switcher.open) { search.value = ""; filter(); search.focus(); } });
+    search.addEventListener("input", filter);
+    search.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") { switcher.open = false; switcher.querySelector("summary").focus(); }
+      if (event.key === "Enter") {
+        event.preventDefault();
+        var first = switcher.querySelector("[data-lb-switcher-list] li:not([hidden]) a");
+        if (first) { window.location.href = first.href; }
+      }
+    });
+    document.addEventListener("click", function (event) { if (switcher.open && !switcher.contains(event.target)) { switcher.open = false; } });
+  });
+
+  document.querySelectorAll("[data-lb-filter-rows]").forEach(function (input) {
+    var rows = input.closest(".lb-main").querySelectorAll("tbody tr");
+    input.addEventListener("input", function () {
+      var term = input.value.trim().toLowerCase();
+      rows.forEach(function (row) { row.hidden = row.textContent.toLowerCase().indexOf(term) === -1; });
+    });
+  });
+});

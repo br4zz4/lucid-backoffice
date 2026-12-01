@@ -35,6 +35,10 @@ pt-BR:
     data: Dados
     activity: Atividade
     sign_out: Sair
+    search_tenants: "Buscar tenant…"
+    no_tenant_found: Nenhum tenant encontrado
+    identifier: Identificador
+    schema: Schema
     toggle_scheme: Alternar tema claro/escuro
     tenants: Tenants
     week: Semana
