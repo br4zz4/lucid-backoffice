@@ -467,6 +467,114 @@ class LayoutIntegrationTest < PanelTest
     assert toggle.at_css("aside.lb-sidebar")
   end
 
+  def html_scheme = dom.at_css("html")["data-lb-scheme"]
+  def theme_colors = dom.css("meta[name='theme-color']").map { |meta| [meta["media"], meta["content"]] }
+
+  def test_html_has_no_scheme_attribute_without_the_cookie
+    # arrange
+    configure_multi
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_nil html_scheme
+    assert_includes dom.at_css("html")["class"].split, "lb"
+  end
+
+  def test_saved_cookie_renders_the_scheme_on_the_server
+    # arrange
+    configure_multi
+    cookies[:lb_theme] = "light"
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal "light", html_scheme
+    assert_match(/<html[^>]*data-lb-scheme="light"/, response.body)
+  end
+
+  def test_invalid_cookie_is_ignored
+    # arrange
+    configure_multi
+    cookies[:lb_theme] = "purple"
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_nil html_scheme
+  end
+
+  def test_single_scheme_forces_it_even_with_a_different_cookie
+    # arrange
+    configure_multi { |config| config.color_schemes = [:dark] }
+    cookies[:lb_theme] = "light"
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal "dark", html_scheme
+  end
+
+  def test_single_scheme_forces_it_without_cookie
+    # arrange
+    configure_multi { |config| config.color_schemes = [:light] }
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal "light", html_scheme
+  end
+
+  def test_cookie_for_a_disabled_scheme_is_ignored
+    # arrange
+    configure_multi { |config| config.color_schemes = %i[dark light] }
+    cookies[:lb_theme] = "sepia"
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_nil html_scheme
+  end
+
+  def test_theme_color_meta_per_scheme_with_media
+    # arrange
+    configure_multi
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal [["(prefers-color-scheme: dark)", "#11131c"], ["(prefers-color-scheme: light)", "#f5f6fa"]], theme_colors
+  end
+
+  def test_theme_color_meta_for_a_single_scheme_has_no_media
+    # arrange
+    configure_multi { |config| config.color_schemes = [:dark] }
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal [[nil, "#11131c"]], theme_colors
+  end
+
+  def test_theme_color_meta_follows_the_theme_bg_per_scheme
+    # arrange
+    configure_multi { |config| config.theme = { light: { bg: "#fafafa" } } }
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal "#fafafa", theme_colors.assoc("(prefers-color-scheme: light)").last
+  end
+
   def test_css_collapses_the_sidebar_behind_the_toggle_on_narrow_screens
     # arrange
     path = "/backoffice/assets/lucid_backoffice.css"

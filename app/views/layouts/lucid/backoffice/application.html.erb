@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="<%= I18n.locale %>" class="lb">
+<html lang="<%= I18n.locale %>" class="lb"<%= raw %( data-lb-scheme="#{lb_scheme}") if lb_scheme %>>
   <head>
     <title><%= Lucid::Backoffice.configuration.title %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">

@@ -19,9 +19,17 @@ module Lucid
       end
 
       helper_method :current_operator, :allowed?, :lucid_backoffice_menu, :tenancy, :current_tenant, :lb_routes,
-                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories
+                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_scheme
 
       private
+
+      def lb_scheme
+        schemes = Lucid::Backoffice.configuration.color_schemes
+        return schemes.first if schemes.size == 1
+
+        chosen = cookies[:lb_theme].to_s.to_sym
+        chosen if schemes.include?(chosen)
+      end
 
       def lucid_backoffice_authenticate
         Lucid::Backoffice.configuration.authenticate.call(self)

@@ -27,7 +27,7 @@ module Lucid
 
       # Appearance.
       attr_accessor :title, :layout, :terms
-      attr_reader :brand_color, :theme, :stylesheet, :extra_stylesheets
+      attr_reader :brand_color, :theme, :stylesheet, :extra_stylesheets, :color_schemes
 
       STYLESHEET_REFERENCE = %r{\A(/(?!/)|https?://)[^\s"'<>\\]*\z}
 
@@ -55,6 +55,7 @@ module Lucid
         @title = "Back office"
         @terms = {}
         @theme = {}
+        @color_schemes = Theme::SCHEME_NAMES.dup.freeze
         @stylesheet = :default
         @extra_stylesheets = []
       end
@@ -65,13 +66,29 @@ module Lucid
         @brand_color = color
       end
 
-      # Overrides of the design tokens (see {Theme::DEFAULTS}), e.g. +{ bg: "#111", radius: "4px" }+.
+      # Overrides of the design tokens (see {Theme::TOKENS}), e.g. +{ bg: "#111", radius: "4px" }+; the keys
+      # +light:+ and +dark:+ hold overrides of one color scheme only.
       def theme=(tokens)
         raise Error::ConfigurationConflict, "config.theme must be a Hash" unless tokens.respond_to?(:to_h)
 
         normalized = tokens.to_h.transform_keys { |key| key.to_s.to_sym }
-        normalized.each { |token, value| Theme.validate_token!(token, value) }
-        @theme = normalized.transform_values(&:to_s)
+        @theme = normalized.to_h do |token, value|
+          next [token, scheme_tokens(token, value)] if Theme::SCHEME_NAMES.include?(token)
+
+          Theme.validate_token!(token, value)
+          [token, value.to_s]
+        end
+      end
+
+      # The color schemes the panel offers: +%i[dark light]+ (default, the operator toggles) or only one of them.
+      def color_schemes=(schemes)
+        list = Array(schemes).map { |scheme| scheme.to_s.to_sym }
+        invalid = list - Theme::SCHEME_NAMES
+        raise Error::ConfigurationConflict, "config.color_schemes takes #{Theme::SCHEME_NAMES.inspect}, got #{invalid.first.inspect}" if invalid.any?
+        raise Error::ConfigurationConflict, "config.color_schemes needs at least one scheme" if list.empty?
+        raise Error::ConfigurationConflict, "config.color_schemes has a repeated scheme" if list.uniq.size != list.size
+
+        @color_schemes = list.freeze
       end
 
       # +:default+ serves the gem's CSS; a path or URL (or a list of them) replaces it entirely; +nil+ serves none.
@@ -121,6 +138,16 @@ module Lucid
       end
 
       private
+
+      def scheme_tokens(scheme, value)
+        raise Error::ConfigurationConflict, "config.theme[#{scheme.inspect}] must be a Hash of tokens" unless value.respond_to?(:to_h)
+
+        value.to_h.to_h do |token, token_value|
+          key = token.to_s.to_sym
+          Theme.validate_token!(key, token_value)
+          [key, token_value.to_s]
+        end
+      end
 
       def validate_stylesheet!(key, reference)
         return if reference.is_a?(String) && reference.match?(STYLESHEET_REFERENCE)

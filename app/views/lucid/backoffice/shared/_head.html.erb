@@ -1,6 +1,8 @@
 <% config = Lucid::Backoffice.configuration %>
-<% theme = Lucid::Backoffice::Theme.tokens(config) %>
-<meta name="theme-color" content="<%= theme[:bg] %>">
+<% schemes = config.color_schemes %>
+<% schemes.each do |scheme| %>
+  <meta name="theme-color" content="<%= Lucid::Backoffice::Theme.tokens(config, scheme: scheme)[:bg] %>"<%= raw %( media="(prefers-color-scheme: #{scheme})") if schemes.size > 1 %>>
+<% end %>
 <% if config.stylesheet == :default %>
   <link rel="stylesheet" href="<%= lb_routes.lb_asset_path(name: "lucid_backoffice.css", v: Lucid::Backoffice::VERSION) %>">
 <% end %>
