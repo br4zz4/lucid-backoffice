@@ -205,3 +205,7 @@ Merge in this order: #<pr1> #<pr2> #<pr3> #<pr4> #<pr5> #<pr6>
 ## documentation
 
 - Repo da gem: `docs/actions.md`, `docs/impersonation.md`, `README.md`, `CHANGELOG.md`, cópia desta spec.
+
+## verification evidence
+
+Verificado em 2026-12-01: CI da `main` verde (ubuntu 3.2/3.4, macOS 3.4); tags `v0.1.0` e `v0.2.0` publicadas; gemspec depende só de activerecord e railties; testes citados existem (reorganizados em subpastas de `test/`); issue #8 "feat: bulk actions" aberta.

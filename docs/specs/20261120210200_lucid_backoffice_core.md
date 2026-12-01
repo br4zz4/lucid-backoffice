@@ -354,3 +354,7 @@ Merge in this order: #<pr1> #<pr2> #<pr3> #<pr4> #<pr5> #<pr6> #<pr7>
 
 - Repo da gem: `README.md` e os arquivos de `docs/` listados no PR 7, `CHANGELOG.md`, cópia desta spec.
 - Este repo: nenhuma (adoção na spec `20261120210400_luneta_backoffice_adoption.md`).
+
+## verification evidence
+
+Verificado em 2026-12-01: CI da `main` verde (ubuntu 3.2/3.4, macOS 3.4); tags `v0.1.0` e `v0.2.0` publicadas; gemspec depende só de activerecord e railties; testes citados existem (reorganizados em subpastas de `test/`); issue #8 "feat: bulk actions" aberta.
