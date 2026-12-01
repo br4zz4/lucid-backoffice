@@ -13,13 +13,36 @@ class BackofficeReleaseTest < Minitest::Test
     assert_operator Gem::Version.new(version), :>=, Gem::Version.new("0.4.0")
   end
 
-  def test_version_is_0_7_0
+  def test_version_is_0_8_0
     # arrange
     # act
     version = Lucid::Backoffice::VERSION
 
     # assert
-    assert_equal "0.7.0", version
+    assert_equal "0.8.0", version
+  end
+
+  def test_changelog_has_a_0_8_0_section_mentioning_the_search_contract
+    # arrange
+    changelog = File.read(File.join(ROOT, "CHANGELOG.md"))
+
+    # act
+    section = changelog[/^## 0\.8\.0\n(.*?)(?=^## |\z)/m, 1]
+
+    # assert
+    assert section, "CHANGELOG.md has no section for 0.8.0"
+    assert_includes section, "search(query, limit:, offset:)"
+  end
+
+  def test_docs_describe_the_tenant_search_contract
+    # arrange
+    content = File.read(File.join(ROOT, "docs/tenancy.md"))
+
+    # act
+    missing = %w[search count].reject { |term| content.include?(term) } + (content.match?(/recent tenants/i) ? [] : ["recent tenants"])
+
+    # assert
+    assert_empty missing
   end
 
   def test_changelog_has_a_0_6_0_section_mentioning_signal

@@ -8,11 +8,19 @@
     <% @cards.each do |card, value| %><%= render "lucid/backoffice/ui/stat_card", label: card.label, value: value %><% end %>
   </div>
 <% end %>
-<% if @tenants.any? %>
+<% searchable = Lucid::Backoffice::Tenancy.searchable?(tenancy) %>
+<% if @tenants.any? || (searchable && @tenant_query.present?) %>
   <% tenant_term = Lucid::Backoffice.configuration.terms.fetch(:tenants, t("lucid_backoffice.tenants")) %>
   <div class="lb-tenants-head">
-    <h2><%= tenant_term %> <span class="lb-muted"><%= @tenants.size %></span></h2>
-    <input type="search" placeholder="<%= t("lucid_backoffice.search_tenants") %>" aria-label="<%= t("lucid_backoffice.search_tenants") %>" data-lb-filter-rows>
+    <h2><%= tenant_term %> <span class="lb-muted"><%= @tenant_total %></span></h2>
+    <% if searchable %>
+      <%= form_with url: lb_root_path, method: :get, class: "lb-query-form", data: { turbo: false } do %>
+        <input type="search" name="q" value="<%= @tenant_query %>" placeholder="<%= t("lucid_backoffice.search_tenants") %>" aria-label="<%= t("lucid_backoffice.search_tenants") %>">
+        <button class="lb-button lb-button-secondary" type="submit"><%= t("lucid_backoffice.search") %></button>
+      <% end %>
+    <% else %>
+      <input type="search" placeholder="<%= t("lucid_backoffice.search_tenants") %>" aria-label="<%= t("lucid_backoffice.search_tenants") %>" data-lb-filter-rows>
+    <% end %>
   </div>
   <div class="lb-table-wrap">
     <table class="lb-table">
@@ -29,4 +37,5 @@
       </tbody>
     </table>
   </div>
+  <% if searchable %><%= render "lucid/backoffice/ui/pager", page: @tenant_page, pages: @tenant_pages, total: @tenant_total %><% end %>
 <% end %>
