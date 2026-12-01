@@ -445,6 +445,46 @@ class ActivityIntegrationTest < PanelTest
     refute_leaks text
   end
 
+  def row_for(name) = dom.css("tbody tr").find { |tr| tr.css("td")[1].text.strip == name }
+
+  def test_activity_shows_the_reason_disabled_label_in_a_muted_style
+    # arrange
+    create_event(name: "backoffice.reveal.grant", reason: "reason disabled")
+
+    # act
+    get "/backoffice/activity", headers: as(1)
+    row = row_for("backoffice.reveal.grant")
+    muted = row.css("td span.lb-muted").map { |span| span.text.strip }
+
+    # assert
+    assert_includes muted, I18n.t("lucid_backoffice.reason_disabled", raise: true)
+    refute_includes row.text, "reason disabled"
+  end
+
+  def test_activity_reason_disabled_label_in_both_languages
+    # arrange
+    # act
+    labels = { en: I18n.t("lucid_backoffice.reason_disabled", locale: :en, raise: true),
+               "pt-BR": I18n.t("lucid_backoffice.reason_disabled", locale: :"pt-BR", raise: true) }
+
+    # assert
+    assert_equal({ en: "Reason disabled", "pt-BR": "Motivo desligado" }, labels)
+  end
+
+  def test_activity_keeps_a_real_reason_as_plain_text
+    # arrange
+    create_event(name: "backoffice.action.x", reason: "cliente pediu estorno")
+
+    # act
+    get "/backoffice/activity", headers: as(1)
+    row = row_for("backoffice.action.x")
+    muted = row.css("td span.lb-muted").map { |span| span.text.strip }
+
+    # assert
+    assert_includes row.text, "cliente pediu estorno"
+    refute_includes muted, I18n.t("lucid_backoffice.reason_disabled")
+  end
+
   def test_activity_screen_is_escaped
     # arrange
     create_event(name: "<script>alert(1)</script>")

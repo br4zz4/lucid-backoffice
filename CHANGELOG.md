@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+
+- **Feature:** `config.require_reason` waives the reason (default `true`): `false` for a Reveal, an Action and an Impersonation, or `{ reveal: true, action: false, impersonation: true }` for some of them (a missing kind stays required; an unknown key or value fails the boot with `ConfigurationConflict`). Without the reason the field disappears and the activity trail records the fixed text `reason disabled` (shown as "Reason disabled"), with subjects, changed fields and payload as always. `reason_kind :impersonation` on an Action makes it follow another kind's setting. Booting in production with any reason waived logs a warning. Decide by environment in the initializer: `config.require_reason = Rails.env.production?`.
+
 ## 0.8.0
 
 - **Feature:** tenants are searched on the server when the adapter answers the optional `search(query, limit:, offset:)` and `count(query)` (both or none; the `lucid_tenancy` adapter does, matching name and identifier case-insensitively, wildcards literal). The context switcher then shows the operator's 5 most recent tenants (kept in the session) and searches as they type (250 ms debounce, `GET /backoffice/context/tenants?q=`, up to 20 results, `no-store`); the tenant table of the dashboard searches (`?q=`) and paginates on the server. An adapter without `search` keeps the 0.7.0 behavior (full list, filtered in the browser).

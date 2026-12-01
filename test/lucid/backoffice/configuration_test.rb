@@ -491,4 +491,169 @@ class ConfigurationTest < BackofficeTest
     # assert
     assert_equal false, config.dashboard_activity
   end
+
+  def build_config(value)
+    config = Lucid::Backoffice::Configuration.new
+    config.require_reason = value
+    config
+  end
+
+  def required_kinds(config)
+    %i[reveal action impersonation].select { |kind| config.reason_required?(kind) }
+  end
+
+  def test_reason_disabled_constant
+    # arrange
+    # act
+    value = Lucid::Backoffice::REASON_DISABLED
+
+    # assert
+    assert_equal "reason disabled", value
+  end
+
+  def test_require_reason_defaults_to_every_kind
+    # arrange
+    config = Lucid::Backoffice::Configuration.new
+
+    # act
+    kinds = required_kinds(config)
+
+    # assert
+    assert_equal %i[reveal action impersonation], kinds
+  end
+
+  def test_require_reason_false_disables_every_kind
+    # arrange
+    # act
+    config = build_config(false)
+
+    # assert
+    assert_empty required_kinds(config)
+  end
+
+  def test_require_reason_true_requires_every_kind
+    # arrange
+    # act
+    config = build_config(true)
+
+    # assert
+    assert_equal %i[reveal action impersonation], required_kinds(config)
+  end
+
+  def test_require_reason_hash_disables_only_the_given_kind
+    # arrange
+    # act
+    config = build_config(action: false)
+
+    # assert
+    assert_equal %i[reveal impersonation], required_kinds(config)
+  end
+
+  def test_require_reason_hash_accepts_string_keys
+    # arrange
+    # act
+    config = build_config("reveal" => false, "impersonation" => false)
+
+    # assert
+    assert_equal %i[action], required_kinds(config)
+  end
+
+  def test_require_reason_hash_missing_key_is_true
+    # arrange
+    # act
+    config = build_config(reveal: true)
+
+    # assert
+    assert_equal %i[reveal action impersonation], required_kinds(config)
+  end
+
+  def test_require_reason_unknown_key_is_a_configuration_conflict_citing_it
+    # arrange
+    config = Lucid::Backoffice::Configuration.new
+
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { config.require_reason = { revel: false } }
+
+    # assert
+    assert_includes error.message, "revel"
+  end
+
+  def test_require_reason_non_boolean_value_is_a_configuration_conflict_citing_it
+    # arrange
+    config = Lucid::Backoffice::Configuration.new
+
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { config.require_reason = { action: "no" } }
+
+    # assert
+    assert_includes error.message, "no"
+  end
+
+  def test_require_reason_other_types_are_a_configuration_conflict
+    # arrange
+    config = Lucid::Backoffice::Configuration.new
+
+    # act
+    errors = [nil, "yes", 1, [:reveal]].map do |value|
+      assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { config.require_reason = value }
+    end
+
+    # assert
+    assert_equal 4, errors.size
+  end
+
+  def test_configure_block_with_invalid_require_reason_fails
+    # arrange
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) do
+      configure_minimal { |config| config.require_reason = { revel: false } }
+    end
+
+    # assert
+    assert_includes error.message, "revel"
+  end
+
+  def test_resolve_reason_strips_a_typed_reason
+    # arrange
+    config = build_config(true)
+
+    # act
+    reason = config.resolve_reason(:action, "  cliente pediu estorno  ")
+
+    # assert
+    assert_equal "cliente pediu estorno", reason
+  end
+
+  def test_resolve_reason_keeps_a_typed_reason_when_the_kind_is_disabled
+    # arrange
+    config = build_config(false)
+
+    # act
+    reason = config.resolve_reason(:action, " cliente pediu estorno ")
+
+    # assert
+    assert_equal "cliente pediu estorno", reason
+  end
+
+  def test_resolve_reason_blank_with_the_kind_disabled_is_reason_disabled
+    # arrange
+    config = build_config(action: false)
+
+    # act
+    reasons = [nil, "", "   "].map { |value| config.resolve_reason(:action, value) }
+
+    # assert
+    assert_equal ["reason disabled"] * 3, reasons
+  end
+
+  def test_resolve_reason_blank_with_the_kind_required_stays_blank
+    # arrange
+    config = build_config(action: false)
+
+    # act
+    reasons = [nil, "", "   "].map { |value| config.resolve_reason(:reveal, value) }
+
+    # assert
+    assert_equal [""] * 3, reasons
+  end
 end

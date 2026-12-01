@@ -13,12 +13,15 @@ module Lucid
           context = { tenant: tenant, record: record, action: action_class.key }
           return failed(:forbidden, "not allowed") unless Authorization.allowed?(operator, action_class.permission, context)
 
-          action = action_class.new(record: record, tenant: tenant, params: params, reason: reason&.to_s&.strip, submit: submit)
-          action = action_class.new(record: record, tenant: tenant, reason: reason&.to_s&.strip, submit: submit,
+          config = Lucid::Backoffice.configuration
+          reason = config.resolve_reason(action_class.reason_kind, reason)
+          action = action_class.new(record: record, tenant: tenant, params: params, reason: reason, submit: submit)
+          action = action_class.new(record: record, tenant: tenant, reason: reason, submit: submit,
                                     params: action.with_locked_current(params, unlocked: unlocked, operator: operator))
-          reason = reason.to_s.strip
-          minimum = Lucid::Backoffice.configuration.reveal_reason_min
-          return failed(:invalid, "reason must have at least #{minimum} characters") if reason.length < minimum
+          minimum = config.reveal_reason_min
+          if config.reason_required?(action_class.reason_kind) && reason.length < minimum
+            return failed(:invalid, "reason must have at least #{minimum} characters")
+          end
           return failed(:unavailable, action.unavailable_reason) if action.unavailable_reason
           return failed(:invalid, "submit option not available") unless submit_allowed?(action_class, action, submit)
 

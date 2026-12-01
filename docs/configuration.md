@@ -16,6 +16,7 @@
 | `page_size` | 25 | |
 | `reveal_duration` | 15 minutes | |
 | `reveal_reason_min` | 10 | characters |
+| `require_reason` | `true` | `true`/`false` for Reveal, Action and Impersonation, or `{ reveal: true, action: false, impersonation: true }`; a waived reason is recorded as `reason disabled`. E.g. `config.require_reason = Rails.env.production?`; production with a waived kind logs a warning at boot |
 | `activity_retention` | 6 months | |
 | `activity_purge_batch` | 1000 | |
 | `title`, `layout`, `terms` | | appearance |
