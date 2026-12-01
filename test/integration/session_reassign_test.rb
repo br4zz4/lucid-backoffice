@@ -136,6 +136,6 @@ class SessionReassignIntegrationTest < PanelTest
 
     # assert
     assert_response :ok
-    assert_equal "Distinto", dom.at_css("input[type=search]")["value"]
+    assert_equal "Distinto", dom.at_css(".lb-query input[type=search]")["value"]
   end
 end

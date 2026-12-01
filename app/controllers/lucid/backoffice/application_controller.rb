@@ -19,9 +19,19 @@ module Lucid
       end
 
       helper_method :current_operator, :allowed?, :lucid_backoffice_menu, :tenancy, :current_tenant, :lb_routes,
-                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_scheme, :lb_back_url
+                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone
 
       private
+
+      def lb_initials(label)
+        words = label.to_s.split
+        letters = words.size > 1 ? words.first(2).map { |word| word[0] }.join : words.first.to_s[0, 2]
+        letters.upcase
+      end
+
+      def lb_tenant_tone(tenant)
+        Theme.tone_for(tenancy.identifier(tenant))
+      end
 
       def lb_back_url
         referer = request.referer.to_s

@@ -853,7 +853,7 @@ class DataIntegrationTest < PanelTest
     # assert
     assert_response :ok
     assert_empty dom.css(".lb-flash-warn")
-    refute_includes dom.at_css("input[type=search]")["value"].to_s, "Zeferino"
+    refute_includes dom.at_css(".lb-query input[type=search]")["value"].to_s, "Zeferino"
   end
 
   def test_token_from_another_tenant_is_ignored
@@ -868,9 +868,9 @@ class DataIntegrationTest < PanelTest
 
     # act
     get "/backoffice/tenants/beta/data/students", params: { q: token }, headers: as(1)
-    foreign = dom.at_css("input[type=search]")["value"].to_s
+    foreign = dom.at_css(".lb-query input[type=search]")["value"].to_s
     get "/backoffice/tenants/alfa/data/students", params: { q: token }, headers: as(1)
-    own = dom.at_css("input[type=search]")["value"].to_s
+    own = dom.at_css(".lb-query input[type=search]")["value"].to_s
 
     # assert
     assert_equal "", foreign
@@ -902,9 +902,9 @@ class DataIntegrationTest < PanelTest
       tokens << Rack::Utils.parse_query(URI(response.location).query)["q"]
     end
     get LIST, params: { q: tokens.first }, headers: as(1)
-    oldest = dom.at_css("input[type=search]")["value"].to_s
+    oldest = dom.at_css(".lb-query input[type=search]")["value"].to_s
     get LIST, params: { q: tokens.last }, headers: as(1)
-    newest = dom.at_css("input[type=search]")["value"].to_s
+    newest = dom.at_css(".lb-query input[type=search]")["value"].to_s
 
     # assert
     assert_equal "", oldest

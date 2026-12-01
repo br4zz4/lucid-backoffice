@@ -24,10 +24,18 @@ class LayoutIntegrationTest < PanelTest
 
   def shared(key) = I18n.t("lucid_backoffice.#{key}", raise: true)
   def sidebar = dom.at_css("aside.lb-sidebar")
-  def context = dom.at_css("aside.lb-sidebar .lb-context")
+  def context = dom.at_css("aside.lb-sidebar details.lb-switcher > summary")
+  def switcher = dom.at_css("aside.lb-sidebar details.lb-switcher[data-lb-switcher]")
+  def tone_class(identifier) = "lb-tone-#{Lucid::Backoffice::Theme.tone_for(identifier)}"
+  def avatar_text(node) = node.at_css(".lb-avatar").text.strip
   def table_links = dom.css("aside.lb-sidebar .lb-nav-data a.lb-nav-table").map { |a| [a.text.strip, a["href"]] }
   def nav_links = dom.css("aside.lb-sidebar nav a:not(.lb-nav-table)").map { |a| [a.text.strip, a["href"]] }
-  def switch_links = dom.css("details.lb-context-switch a").map { |a| [a["href"], a.text.strip] }
+  def switch_items = dom.css("details.lb-switcher ul[data-lb-switcher-list] li a")
+  def switch_links = switch_items.map { |a| [a["href"], a.text.squish] }
+
+  class NamedTenancy < FakeTenancy
+    def label(tenant) = tenant.code == "alfa" ? "Acme Corp" : "acme"
+  end
 
   def css_block(source, header)
     start = source.index(header)
@@ -89,7 +97,7 @@ class LayoutIntegrationTest < PanelTest
     # assert
     assert_response :ok
     assert_includes context.text, shared(:shared)
-    assert_equal "public", dom.at_css(".lb-context .lb-context-schema").text.strip
+    assert_equal "public", switcher.at_css(".lb-switcher-pop a[href='/backoffice'] small").text.strip
     assert_nil dom.at_css("a.lb-context-leave")
   end
 
@@ -198,7 +206,9 @@ class LayoutIntegrationTest < PanelTest
     get "/backoffice", headers: as(1)
 
     # assert
-    assert_equal [["/backoffice/tenants/alfa", "Escola alfa"], ["/backoffice/tenants/beta", "Escola beta"]], switch_links
+    assert_equal ["/backoffice/tenants/alfa", "/backoffice/tenants/beta"], switch_links.map(&:first)
+    assert_includes switch_links.first.last, "Escola alfa"
+    assert_includes switch_links.last.last, "Escola beta"
   end
 
   def test_switch_lists_only_tenants_the_operator_may_view
@@ -218,7 +228,7 @@ class LayoutIntegrationTest < PanelTest
     assert_equal ["/backoffice/tenants/alfa"], switch_links.map(&:first)
   end
 
-  def test_tenant_context_card_shows_label_leave_and_switch
+  def test_tenant_context_summary_shows_the_label_and_the_switcher_lists_the_tenants
     # arrange
     configure_multi
 
@@ -228,12 +238,114 @@ class LayoutIntegrationTest < PanelTest
     # assert
     assert_includes context.text, "Escola alfa"
     refute_includes context.text, shared(:shared)
-    leave = dom.at_css("a.lb-context-leave")
-    assert_equal "/backoffice", leave["href"]
-    assert_equal shared(:leave_tenant), leave.text.strip
-    assert dom.at_css("details.lb-context-switch")
-    assert_includes dom.at_css("details.lb-context-switch summary").text, shared(:switch_context)
+    assert switcher
     assert_includes switch_links.map(&:first), "/backoffice/tenants/beta"
+  end
+
+  def test_context_switcher_has_search_shared_item_list_and_hidden_empty_state
+    # arrange
+    configure_multi
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    pop = switcher.at_css(".lb-switcher-pop")
+    assert pop
+    assert_equal shared(:search_tenants), pop.at_css("input[data-lb-switcher-search]")["placeholder"]
+    assert pop.at_css("a[href='/backoffice']")
+    assert_includes pop.at_css("a[href='/backoffice']").text, shared(:shared)
+    assert pop.at_css("ul[data-lb-switcher-list]")
+    assert_equal shared(:no_tenant_found), pop.at_css("[data-lb-switcher-empty][hidden]").text.strip
+    assert switcher.at_css("summary .lb-avatar")
+    assert_empty switch_items.select { |a| a["aria-current"] == "true" }
+  end
+
+  def test_context_switcher_marks_the_current_tenant
+    # arrange
+    configure_multi
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    current = switch_items.select { |a| a["aria-current"] == "true" }
+    assert_equal ["/backoffice/tenants/alfa"], current.map { |a| a["href"] }
+  end
+
+  def test_leaving_the_tenant_goes_through_the_shared_item_of_the_switcher
+    # arrange
+    configure_multi
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    shared_link = switcher.at_css(".lb-switcher-pop a[href='/backoffice']")
+    assert shared_link
+    assert_includes shared_link.text, shared(:shared)
+    assert_nil dom.at_css("a.lb-context-leave")
+    assert_nil dom.at_css(".lb-context-switch")
+    assert_nil dom.at_css(".lb-enter")
+  end
+
+  def test_avatar_shows_initials_of_the_label
+    # arrange
+    Lucid::Backoffice.reset_configuration!
+    configure_panel(permissions: { 1 => ALL }, tenancy: NamedTenancy.new) { |config| config.sign_out_path = -> { "/logout" } }
+
+    # act
+    get "/backoffice", headers: as(1)
+    initials = switch_items.map { |a| avatar_text(a) }
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    assert_equal %w[AC AC], initials
+    assert_equal "AC", avatar_text(switcher.at_css("summary"))
+  end
+
+  def test_avatar_initials_of_a_two_word_label
+    # arrange
+    configure_multi
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal %w[EA EB], switch_items.map { |a| avatar_text(a) }
+  end
+
+  def test_avatar_tone_is_derived_from_the_tenant_identifier_and_stable_across_requests
+    # arrange
+    configure_multi
+
+    # act
+    get "/backoffice", headers: as(1)
+    first = switch_items.map { |a| a.at_css(".lb-avatar")["class"].split }
+    get "/backoffice", headers: as(1)
+    second = switch_items.map { |a| a.at_css(".lb-avatar")["class"].split }
+    get "/backoffice/tenants/alfa", headers: as(1)
+    summary_classes = switcher.at_css("summary .lb-avatar")["class"].split
+
+    # assert
+    assert_equal first, second
+    assert_includes first[0], tone_class("alfa")
+    assert_includes first[1], tone_class("beta")
+    assert_includes summary_classes, tone_class("alfa")
+  end
+
+  def test_javascript_has_the_context_switcher_and_row_filter_behaviour
+    # arrange
+    path = "/backoffice/assets/lucid_backoffice.js"
+
+    # act
+    get path
+    source = response.body
+
+    # assert
+    %w[data-lb-switcher data-lb-switcher-search data-lb-filter-rows Escape Enter].each do |token|
+      assert_includes source, token
+    end
   end
 
   def test_tenant_sidebar_has_overview_activity_and_tenant_tables_only
@@ -259,7 +371,7 @@ class LayoutIntegrationTest < PanelTest
 
     # act
     get "/backoffice/tenants/alfa/data/students", headers: as(1)
-    on_table = [dom.at_css("a.lb-context-leave") && true, context.text.include?("Escola alfa"), nav_links.map(&:last).include?("/backoffice/tenants/alfa/activity")]
+    on_table = [switcher && true, context.text.include?("Escola alfa"), nav_links.map(&:last).include?("/backoffice/tenants/alfa/activity")]
     get "/backoffice/tenants/beta/activity", headers: as(1)
 
     # assert
@@ -428,9 +540,10 @@ class LayoutIntegrationTest < PanelTest
     get "/backoffice", headers: as(1)
 
     # assert
-    assert_includes context.text, shared(:shared)
-    assert dom.at_css(".lb-context .lb-context-schema")
-    assert_nil dom.at_css("details.lb-context-switch")
+    assert_includes sidebar.text, shared(:shared)
+    assert_nil dom.at_css(".lb-switcher")
+    assert_nil dom.at_css("[data-lb-switcher]")
+    assert_nil dom.at_css(".lb-context-switch")
     assert_nil dom.at_css("a.lb-context-leave")
     assert_includes table_links.map(&:first), "guardians"
     assert_includes table_links.map(&:first), "students"
