@@ -707,4 +707,83 @@ class RevealTest < DataTest
     # assert
     assert cell(row, "email").masked
   end
+
+  def disable_reason(value)
+    Lucid::Backoffice.configuration.require_reason = value
+  end
+
+  def test_default_still_requires_the_reason
+    # arrange
+    allow_all
+
+    # act
+    # assert
+    assert_raises(ActiveRecord::RecordInvalid) { grant(Operator.new(1), reason: nil) }
+    assert_equal 0, Reveal.count
+  end
+
+  def test_grant_with_reveal_disabled_accepts_a_blank_reason_and_stores_reason_disabled
+    # arrange
+    allow_all
+    disable_reason(false)
+
+    # act
+    reveal = grant(Operator.new(1), reason: nil)
+
+    # assert
+    assert_equal "reason disabled", reveal.reload.reason
+    assert_equal ["reason disabled"], events("backoffice.reveal.grant").map(&:reason)
+  end
+
+  def test_grant_with_reveal_disabled_accepts_an_empty_and_a_short_reason
+    # arrange
+    allow_all
+    disable_reason(reveal: false)
+
+    # act
+    empty = grant(Operator.new(1), reason: "")
+    short = grant(Operator.new(2), reason: "curto")
+
+    # assert
+    assert_equal ["reason disabled", "curto"], [empty.reason, short.reason]
+  end
+
+  def test_grant_with_reveal_disabled_keeps_a_typed_reason
+    # arrange
+    allow_all
+    disable_reason(false)
+
+    # act
+    reveal = grant(Operator.new(1), reason: "  cliente pediu  ")
+
+    # assert
+    assert_equal "cliente pediu", reveal.reason
+    assert_equal ["cliente pediu"], events("backoffice.reveal.grant").map(&:reason)
+  end
+
+  def test_grant_all_with_reveal_disabled_stores_reason_disabled_for_every_category
+    # arrange
+    allow_all
+    disable_reason(false)
+
+    # act
+    reveals = grant_all(Operator.new(1), reason: nil)
+
+    # assert
+    assert_equal revealable.sort, reveals.map(&:category).sort
+    assert_equal ["reason disabled"], reveals.map(&:reason).uniq
+    assert_equal ["reason disabled"], events("backoffice.reveal.grant").map(&:reason).uniq
+  end
+
+  def test_only_another_kind_disabled_keeps_the_reveal_reason_required
+    # arrange
+    allow_all
+    disable_reason(action: false)
+
+    # act
+    # assert
+    assert_raises(ActiveRecord::RecordInvalid) { grant(Operator.new(1), reason: "") }
+    assert_raises(ActiveRecord::RecordInvalid) { grant(Operator.new(1), reason: "curto") }
+    assert_equal 0, Reveal.count
+  end
 end
