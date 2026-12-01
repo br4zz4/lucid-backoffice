@@ -7,6 +7,8 @@ module Lucid
         ctx = Card::Context.new(period: @period, tenant: nil, table: nil, record: nil)
         @ctx = ctx
         @cards = lb_card_results(Registry.cards(on: :dashboard), ctx)
+        @sections = Registry.sections(on: :dashboard).select { |section| allowed?(section.permission) }
+        @events = recent_events
         @tenants = []
         @tenant_total = 0
         return unless allowed?(:view_tenant)
@@ -20,6 +22,14 @@ module Lucid
       end
 
       private
+
+      RECENT_EVENTS = 10
+
+      def recent_events
+        return [] unless Lucid::Backoffice.configuration.dashboard_activity && allowed?(:view_activity, { tenant: nil })
+
+        Activity::Event.order(occurred_at: :desc, id: :desc).limit(RECENT_EVENTS).to_a
+      end
 
       def load_tenant_page
         per = Lucid::Backoffice.configuration.page_size

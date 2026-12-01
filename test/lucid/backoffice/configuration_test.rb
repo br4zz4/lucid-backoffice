@@ -471,4 +471,24 @@ class ConfigurationTest < BackofficeTest
     assert_same callable, config.tenant_color
     assert_equal :magenta, config.tenant_color.call(:any)
   end
+
+  def test_dashboard_activity_defaults_to_true
+    # arrange
+    # act
+    config = configure_minimal
+
+    # assert
+    assert_equal true, config.dashboard_activity
+  end
+
+  def test_dashboard_activity_can_be_turned_off
+    # arrange
+    config = Lucid::Backoffice::Configuration.new
+
+    # act
+    config.dashboard_activity = false
+
+    # assert
+    assert_equal false, config.dashboard_activity
+  end
 end

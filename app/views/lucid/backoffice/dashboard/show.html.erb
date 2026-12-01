@@ -1,5 +1,7 @@
 <%= render "lucid/backoffice/ui/page_header", title: Lucid::Backoffice.configuration.title, target: "global", record: nil, tenant: nil %>
 <%= render "lucid/backoffice/ui/cards", results: @cards, ctx: @ctx, period: @period %>
+<% @sections.each do |section| %><%= render "lucid/backoffice/ui/section", section: section, tenant: nil, ctx: @ctx %><% end %>
+<%= render "lucid/backoffice/ui/recent_activity", events: @events %>
 <% searchable = Lucid::Backoffice::Tenancy.searchable?(tenancy) %>
 <% if @tenants.any? || (searchable && @tenant_query.present?) %>
   <% tenant_term = Lucid::Backoffice.configuration.terms.fetch(:tenants, t("lucid_backoffice.tenants")) %>

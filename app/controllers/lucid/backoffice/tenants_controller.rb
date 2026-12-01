@@ -20,7 +20,7 @@ module Lucid
         @period = Registry::Period.for(params[:period])
         @ctx = Card::Context.new(period: @period, tenant: @tenant, table: nil, record: nil)
         @cards = lb_card_results(Registry.cards(on: :tenant), @ctx, { tenant: @tenant })
-        @sections = Registry.sections.select { |section| allowed?(section.permission, { tenant: @tenant }) }
+        @sections = Registry.sections(on: :tenant).select { |section| allowed?(section.permission, { tenant: @tenant }) }
       end
     end
   end

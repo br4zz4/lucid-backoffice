@@ -34,6 +34,8 @@ en:
     toggle_scheme: Toggle light/dark theme
     tenants: Tenants
     week: Week
+    recent_activity: Recent activity
+    see_all_activity: See all
     month: Month
     masked: Masked
     schema_health: Schema health
