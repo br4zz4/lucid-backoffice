@@ -1776,3 +1776,205 @@ class DataIntegrationTest < PanelTest
     assert_includes response.body, "prefers-reduced-motion"
   end
 end
+
+class TableCardsIntegrationTest < PanelTest
+  def setup
+    super
+    Lucid::Backoffice::Resource.reset!
+    Widget.delete_all
+    configure_panel(permissions: { 1 => %i[browse view_dashboard view_tenant], 2 => %i[browse] }, tenancy: FakeTenancy.new)
+  end
+
+  def teardown
+    Lucid::Backoffice::Resource.reset!
+    Widget.delete_all
+    super
+  end
+
+  def declare_cards(table = :students, &block)
+    Class.new(Lucid::Backoffice::Resource) do
+      table table
+      class_eval(&block)
+    end
+  end
+
+  def test_list_shows_the_resource_cards_above_the_query_bar_with_the_table_in_the_context
+    # arrange
+    seen = []
+    declare_cards { card(:total, label: "Total", value: ->(ctx) { seen << [ctx.table, ctx.tenant]; 9 }) }
+    insert_student
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+    body = response.body
+
+    # assert
+    assert_response :ok
+    assert_equal [["students", nil]], seen
+    assert_equal "9", dom.at_css(".lb-cards .lb-card-value").text.squish
+    assert_operator body.index("lb-cards"), :<, body.index("lb-query")
+  end
+
+  def test_tenant_list_passes_the_tenant_to_the_card_context
+    # arrange
+    create_tenant_schemas
+    seen = []
+    declare_cards { card(:total, label: "Total", value: ->(ctx) { seen << [ctx.table, ctx.tenant&.code]; 1 }) }
+
+    # act
+    get "/backoffice/tenants/alfa/data/students", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_equal [["students", "alfa"]], seen
+    assert_equal 1, dom.css(".lb-cards .lb-card").size
+  end
+
+  def test_list_period_toggle_preserves_the_query_params_and_swaps_only_the_period
+    # arrange
+    declare_cards { card(:total, label: "Total", value: ->(_ctx) { 1 }) }
+
+    # act
+    get "/backoffice/data/students", params: { q: "maria", sort: "id", dir: "desc", period: "week" }, headers: as(1)
+    links = dom.css("p.lb-period a").map { |a| Rack::Utils.parse_query(URI(a["href"]).query) }
+
+    # assert
+    assert_equal 2, links.size
+    assert_equal %w[week month], links.map { |query| query["period"] }
+    links.each do |query|
+      assert_equal "maria", query["q"]
+      assert_equal "id", query["sort"]
+      assert_equal "desc", query["dir"]
+    end
+  end
+
+  def test_list_without_cards_has_no_cards_nor_period
+    # arrange
+    insert_student
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_empty dom.css(".lb-cards")
+    assert_empty dom.css(".lb-period")
+  end
+
+  def test_card_with_permission_is_hidden_and_not_evaluated_when_denied
+    # arrange
+    called = false
+    declare_cards do
+      card(:secret, label: "Secret", permission: :reveal, value: ->(_ctx) { called = true })
+      card(:open, label: "Open", value: ->(_ctx) { 5 })
+    end
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+
+    # assert
+    assert_equal ["Open"], dom.css(".lb-card .lb-card-label").map { |node| node.text.squish }
+    refute called
+  end
+
+  def test_card_with_permission_is_shown_when_allowed
+    # arrange
+    configure_panel(permissions: { 1 => %i[browse reveal] })
+    declare_cards { card(:secret, label: "Secret", permission: :reveal, value: ->(_ctx) { 7 }) }
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+
+    # assert
+    assert_equal ["Secret"], dom.css(".lb-card .lb-card-label").map { |node| node.text.squish }
+  end
+
+  def test_card_permission_is_evaluated_with_the_tenant_and_table
+    # arrange
+    contexts = []
+    configure_panel(tenancy: FakeTenancy.new) do |config|
+      config.authorize = lambda do |_operator, permission, context|
+        contexts << [permission, context[:tenant]&.code, context[:table]&.to_s] if permission == :reveal
+        true
+      end
+    end
+    create_tenant_schemas
+    declare_cards { card(:secret, label: "Secret", permission: :reveal, value: ->(_ctx) { 7 }) }
+
+    # act
+    get "/backoffice/tenants/alfa/data/students", headers: as(1)
+
+    # assert
+    assert_includes contexts, [:reveal, "alfa", "students"]
+  end
+
+  def test_record_cards_show_above_the_detail_with_the_record_and_without_period_toggle
+    # arrange
+    widget = Widget.create!(label: "gizmo", quantity: 3)
+    seen = []
+    declare_cards(:widgets) do
+      record_card(:qty, label: "Qty", value: lambda { |ctx|
+        seen << [ctx.record, ctx.period.key, ctx.table]
+        ctx.record.quantity
+      })
+    end
+
+    # act
+    get "/backoffice/data/widgets/#{widget.id}", headers: as(1)
+    body = response.body
+
+    # assert
+    assert_response :ok
+    assert_equal [[widget, "week", "widgets"]], seen
+    assert_equal "3", dom.at_css(".lb-cards .lb-card-value").text.squish
+    assert_empty dom.css("p.lb-period")
+    assert_operator body.index("lb-cards"), :<, body.index("lb-detail")
+  end
+
+  def test_table_cards_do_not_appear_on_the_record_page_and_vice_versa
+    # arrange
+    widget = Widget.create!(label: "gizmo", quantity: 3)
+    declare_cards(:widgets) do
+      card(:list_only, label: "List", value: ->(_ctx) { 1 })
+      record_card(:record_only, label: "Record", value: ->(_ctx) { 2 })
+    end
+
+    # act
+    get "/backoffice/data/widgets/#{widget.id}", headers: as(1)
+    record_labels = dom.css(".lb-card .lb-card-label").map { |node| node.text.squish }
+    get "/backoffice/data/widgets", headers: as(1)
+    list_labels = dom.css(".lb-card .lb-card-label").map { |node| node.text.squish }
+
+    # assert
+    assert_equal ["Record"], record_labels
+    assert_equal ["List"], list_labels
+  end
+
+  def test_record_card_with_denied_permission_is_hidden_and_not_evaluated
+    # arrange
+    widget = Widget.create!(label: "gizmo", quantity: 3)
+    called = false
+    declare_cards(:widgets) { record_card(:secret, label: "Secret", permission: :reveal, value: ->(_ctx) { called = true }) }
+
+    # act
+    get "/backoffice/data/widgets/#{widget.id}", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_empty dom.css(".lb-cards")
+    refute called
+  end
+
+  def test_record_without_cards_has_no_cards_nor_period
+    # arrange
+    widget = Widget.create!(label: "gizmo", quantity: 3)
+
+    # act
+    get "/backoffice/data/widgets/#{widget.id}", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_empty dom.css(".lb-cards")
+    assert_empty dom.css(".lb-period")
+  end
+end

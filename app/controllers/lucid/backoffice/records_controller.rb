@@ -18,6 +18,9 @@ module Lucid
         @revealed = revealed
         @query_path = query_path
         @label_column = label_column(@page.columns)
+        @period = Registry::Period.for(params[:period])
+        @ctx = Card::Context.new(period: @period, tenant: current_tenant, table: params[:table], record: nil)
+        @cards = lb_card_results(resource&.cards || [], @ctx, { tenant: current_tenant, table: params[:table] })
       end
 
       def query
@@ -38,6 +41,9 @@ module Lucid
         @cells = Records.find(schema: @schema, table: params[:table], id: params[:id], revealed: revealed, resource: resource)
         @related = Records.related(schema: @schema, table: params[:table], id: params[:id])
                           .select { |item| allowed?(:browse, { tenant: current_tenant, table: item.table }) }
+        @record = model && model < ActiveRecord::Base ? tenancy.with(current_tenant) { model.find_by(id: params[:id]) } : nil
+        @ctx = Card::Context.new(period: Registry::Period.for(nil), tenant: current_tenant, table: params[:table], record: @record)
+        @cards = @record ? lb_card_results(resource&.record_cards || [], @ctx, { tenant: current_tenant, table: params[:table] }) : []
       end
 
       private

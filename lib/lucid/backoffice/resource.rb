@@ -298,6 +298,25 @@ module Lucid
           {}
         end
 
+        # A card above the table's list.
+        def card(key, label:, permission: nil, **options)
+          (@cards ||= []) << Card.build(key, label: label, permission: permission, on: :table, **options)
+        end
+
+        # A card above one record's details; +ctx.record+ is the record.
+        def record_card(key, label:, permission: nil, **options)
+          record_model!(:record_card)
+          (@record_cards ||= []) << Card.build(key, label: label, permission: permission, on: :record, **options)
+        end
+
+        def cards
+          @cards || []
+        end
+
+        def record_cards
+          @record_cards || []
+        end
+
         def association(name, table:, foreign_key:)
           (@associations ||= []) << Association.new(name: name.to_sym, table: table.to_s, foreign_key: foreign_key.to_s)
         end

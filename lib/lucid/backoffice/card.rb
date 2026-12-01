@@ -11,6 +11,7 @@ module Lucid
     class Card
       FORMATS = %i[number currency percent text].freeze
       PLACES = %i[dashboard tenant].freeze
+      RESOURCE_PLACES = %i[table record].freeze
       BLANK = "—".freeze
       MINUS = "−".freeze
       GEM_ROOT = File.expand_path("..", __dir__)
@@ -34,7 +35,7 @@ module Lucid
           raise Error::ConfigurationConflict, "#{name} takes value: or partial:, not both" if value && partial
           raise Error::ConfigurationConflict, "#{name} needs value: or partial:" unless value || partial
           raise Error::ConfigurationConflict, "#{name} format #{format.inspect} must be one of #{FORMATS.inspect}" unless FORMATS.include?(format)
-          raise Error::ConfigurationConflict, "#{name} on: #{on.inspect} must be one of #{PLACES.inspect}" unless PLACES.include?(on)
+          raise Error::ConfigurationConflict, "#{name} on: #{on.inspect} must be one of #{PLACES.inspect}" unless (PLACES + RESOURCE_PLACES).include?(on)
           raise Error::ConfigurationConflict, "#{name} has unknown options #{options.keys.inspect}" if options.any?
 
           verify_tone!(name, tone)

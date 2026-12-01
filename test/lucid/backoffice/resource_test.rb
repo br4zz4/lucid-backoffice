@@ -656,4 +656,82 @@ class ResourceTest < DataTest
     # assert
     assert_equal :colored_same, resource.group
   end
+
+  def test_card_and_record_card_return_cards_for_table_and_record
+    # arrange
+    resource = Class.new(Resource) do
+      table :widgets
+      card :total, label: "Total", value: ->(_ctx) { 1 }, format: :number
+      record_card :age, label: "Age", permission: :reveal, value: ->(_ctx) { 2 }
+    end
+
+    # act
+    cards = resource.cards
+    record_cards = resource.record_cards
+
+    # assert
+    assert_equal [:total], cards.map(&:key)
+    assert_equal [:age], record_cards.map(&:key)
+    assert_kind_of Lucid::Backoffice::Card, cards.first
+    assert_equal :table, cards.first.on
+    assert_equal :record, record_cards.first.on
+    assert_nil cards.first.permission
+    assert_equal :reveal, record_cards.first.permission
+    assert_equal "Total", cards.first.label
+  end
+
+  def test_card_accepts_the_card_build_options
+    # arrange
+    resource = Class.new(Resource) do
+      table :widgets
+      card :risk, label: "Risk", partial: "backoffice/cards/risk", category: :contact
+      card :rate, label: "Rate", value: ->(_ctx) { 1 }, format: :percent, tone: :ok, link: { path: "/x" }
+    end
+
+    # act
+    risk, rate = resource.cards
+
+    # assert
+    assert_equal "backoffice/cards/risk", risk.partial
+    assert_equal :percent, rate.format
+    assert_equal :ok, rate.tone
+  end
+
+  def test_cards_default_to_empty_and_are_per_resource
+    # arrange
+    first = Class.new(Resource) { table :widgets; card :a, label: "A", value: ->(_ctx) { 1 } }
+
+    # act
+    second = Class.new(Resource) { table :guardians }
+
+    # assert
+    assert_equal 1, first.cards.size
+    assert_empty second.cards
+    assert_empty second.record_cards
+    assert_empty first.record_cards
+  end
+
+  def test_record_card_on_a_table_without_model_is_a_configuration_conflict
+    # arrange
+    resource = Class.new(Resource) { table :ghosts }
+
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) do
+      resource.record_card :a, label: "A", value: ->(_ctx) { 1 }
+    end
+
+    # assert
+    assert_includes error.message, "ghosts"
+  end
+
+  def test_card_on_a_table_without_model_is_allowed
+    # arrange
+    resource = Class.new(Resource) { table :ghosts }
+
+    # act
+    resource.card :a, label: "A", value: ->(_ctx) { 1 }
+
+    # assert
+    assert_equal [:a], resource.cards.map(&:key)
+  end
 end
