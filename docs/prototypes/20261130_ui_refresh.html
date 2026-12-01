@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="lb" data-lb-scheme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototype — UI refresh (lucid-backoffice)</title>
+<style>
+.lb {
+  --lb-indigo: #6366f1; --lb-orange: #fb923c; --lb-yellow: #facc15; --lb-lime: #a3e635; --lb-magenta: #e879f9;
+  --lb-ok: #22c55e; --lb-warn: #f59e0b; --lb-danger: #ef4444;
+  --lb-accent: #4f46e5; --lb-on-accent: #fff;
+  --lb-radius: 12px;
+  --lb-font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --lb-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+.lb[data-lb-scheme="dark"] {
+  color-scheme: dark;
+  --lb-bg: #11131c; --lb-surface: #191c28; --lb-raised: #222637;
+  --lb-border: rgb(255 255 255 / .09); --lb-border-strong: rgb(255 255 255 / .18);
+  --lb-text: #e8eaf2; --lb-muted: #9096ab;
+}
+.lb[data-lb-scheme="light"] {
+  color-scheme: light;
+  --lb-bg: #f5f6fa; --lb-surface: #ffffff; --lb-raised: #eceef5;
+  --lb-border: rgb(15 23 42 / .1); --lb-border-strong: rgb(15 23 42 / .22);
+  --lb-text: #151826; --lb-muted: #5d6378;
+}
+.lb { --lb-link: color-mix(in srgb, var(--lb-accent) 62%, var(--lb-text)); }
+.lb[data-lb-scheme="light"] { --lb-link: var(--lb-accent); }
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--lb-font-sans); background: var(--lb-bg); color: var(--lb-text); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+a { color: var(--lb-link); text-underline-offset: 3px; }
+small { color: var(--lb-muted); font-family: var(--lb-font-mono); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; }
+
+.lb-sidebar { position: fixed; inset: 0 auto 0 0; width: 15.5rem; display: flex; flex-direction: column; padding: 1rem .75rem; background: var(--lb-surface); border-right: 1px solid var(--lb-border); }
+.lb-brand { display: flex; align-items: center; gap: .55rem; padding: .3rem .5rem; font-weight: 650; letter-spacing: -.03em; color: var(--lb-text); text-decoration: none; }
+.lb-brand::before { content: ""; width: 1.4rem; height: 1.4rem; border-radius: 7px; background: linear-gradient(135deg, var(--lb-indigo), var(--lb-magenta)); }
+.lb-switcher { position: relative; margin: 1rem 0 .5rem; }
+.lb-switcher > summary { list-style: none; display: flex; align-items: center; gap: .65rem; padding: .55rem .65rem; border: 1px solid var(--lb-border); border-radius: var(--lb-radius); background: var(--lb-raised); cursor: pointer; }
+.lb-switcher > summary::-webkit-details-marker { display: none; }
+.lb-switcher > summary:hover { border-color: var(--lb-border-strong); }
+.lb-switcher[open] > summary { border-color: var(--lb-indigo); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lb-indigo) 22%, transparent); }
+.lb-avatar { flex: none; display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 8px; background: var(--lb-tone, var(--lb-indigo)); color: #fff; font-size: .8rem; font-weight: 700; }
+.lb-avatar-shared { background: var(--lb-raised); color: var(--lb-muted); border: 1px dashed var(--lb-border-strong); }
+.lb-switcher-name { flex: 1; min-width: 0; }
+.lb-switcher-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+.lb-switcher-name small { font-size: .6rem; }
+.lb-chevron { width: 1rem; height: 1rem; color: var(--lb-muted); }
+.lb-switcher-pop { position: absolute; left: 0; right: -4rem; top: calc(100% + .4rem); z-index: 20; padding: .5rem; border: 1px solid var(--lb-border-strong); border-radius: 14px; background: var(--lb-surface); box-shadow: 0 24px 48px -12px rgb(0 0 0 / .45); }
+.lb-switcher-pop input[type=search] { width: 100%; margin-bottom: .4rem; }
+.lb-switcher-pop ul { list-style: none; margin: 0; padding: 0; max-height: 16rem; overflow-y: auto; }
+.lb-switcher-pop li a { display: flex; align-items: center; gap: .6rem; padding: .45rem .5rem; border-radius: 8px; color: var(--lb-text); font-size: .86rem; text-decoration: none; }
+.lb-switcher-pop li a:hover, .lb-switcher-pop li a:focus { background: var(--lb-raised); outline: none; }
+.lb-switcher-pop li a[aria-current="true"] { background: color-mix(in srgb, var(--lb-indigo) 18%, transparent); }
+.lb-switcher-pop li a small { margin-left: auto; font-size: .62rem; }
+.lb-switcher-pop .lb-sep { margin: .35rem 0; border-top: 1px solid var(--lb-border); }
+.lb-switcher-pop .lb-none { padding: .5rem; color: var(--lb-muted); font-size: .82rem; }
+.lb-tenants-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 2.5rem 0 1rem; }
+.lb-tenants-head h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.02em; }
+.lb-nav { display: flex; flex-direction: column; gap: 2px; margin-top: .6rem; }
+.lb-nav h3 { display: flex; align-items: center; gap: .45rem; margin: 1rem .5rem .35rem; font-size: .68rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--lb-muted); }
+.lb-nav h3::before { content: ""; width: .45rem; height: .45rem; border-radius: 2px; background: var(--lb-group, var(--lb-indigo)); }
+.lb-nav a { padding: .4rem .6rem; border-radius: 8px; color: var(--lb-muted); font-size: .86rem; font-weight: 500; text-decoration: none; }
+.lb-nav a:hover { color: var(--lb-text); background: var(--lb-raised); }
+.lb-nav a[aria-current="page"] { color: var(--lb-on-accent); background: var(--lb-accent); }
+.lb-nav .lb-nav-table { font-family: var(--lb-font-mono); font-size: .78rem; }
+.lb-sidebar-foot { margin-top: auto; padding-top: .75rem; border-top: 1px solid var(--lb-border); display: flex; align-items: center; justify-content: space-between; }
+.lb-scheme { display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; border: 1px solid var(--lb-border); border-radius: 10px; background: var(--lb-raised); color: var(--lb-text); cursor: pointer; }
+.lb-scheme:hover { border-color: var(--lb-border-strong); }
+.lb-scheme svg { width: 1.05rem; height: 1.05rem; }
+.lb[data-lb-scheme="dark"] .lb-scheme-moon, .lb[data-lb-scheme="light"] .lb-scheme-sun { display: none; }
+
+.lb-topbar { position: sticky; top: 0; z-index: 5; margin-left: 15.5rem; display: flex; align-items: center; gap: 1rem; padding: .8rem 2rem; background: color-mix(in srgb, var(--lb-bg) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--lb-border); font-size: .84rem; color: var(--lb-muted); }
+.lb-topbar b { color: var(--lb-text); font-weight: 500; }
+.lb-topbar .lb-right { margin-left: auto; }
+.lb-main { margin-left: 15.5rem; padding: 2rem 2rem 4rem; max-width: 86rem; }
+
+.lb-page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; padding-bottom: 1.25rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--lb-border); }
+.lb-page-head h1 { margin: 0; font-size: 1.9rem; letter-spacing: -.04em; }
+.lb-page-sub { margin: .25rem 0 0; color: var(--lb-muted); font-size: .86rem; }
+.lb-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+.lb-button { display: inline-flex; align-items: center; gap: .45rem; padding: .55rem 1.1rem; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: .87rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: background .15s, border-color .15s, transform .15s; }
+.lb-button:hover { transform: translateY(-1px); }
+.lb-button-primary { background: var(--lb-accent); color: var(--lb-on-accent); box-shadow: 0 6px 18px -8px var(--lb-accent); }
+.lb-button-primary:hover { background: color-mix(in srgb, var(--lb-accent) 88%, #fff); }
+.lb-button-secondary { background: color-mix(in srgb, var(--lb-accent) 12%, var(--lb-surface)); border-color: color-mix(in srgb, var(--lb-accent) 35%, transparent); color: var(--lb-text); }
+.lb-button-secondary:hover { border-color: color-mix(in srgb, var(--lb-accent) 60%, transparent); }
+.lb-button-danger { background: color-mix(in srgb, var(--lb-danger) 12%, var(--lb-surface)); border-color: color-mix(in srgb, var(--lb-danger) 40%, transparent); color: color-mix(in srgb, var(--lb-danger) 75%, var(--lb-text)); }
+.lb-button-ghost { background: transparent; color: var(--lb-muted); }
+.lb-button-ghost:hover { color: var(--lb-text); background: var(--lb-raised); }
+.lb-button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; transform: none; }
+
+.lb-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.lb-card { padding: 1.1rem 1.25rem; border: 1px solid var(--lb-tone); border-radius: 14px; background: color-mix(in srgb, var(--lb-tone) 10%, var(--lb-surface)); }
+.lb-card:nth-child(5n+1) { --lb-tone: var(--lb-indigo); }
+.lb-card:nth-child(5n+2) { --lb-tone: var(--lb-orange); }
+.lb-card:nth-child(5n+3) { --lb-tone: var(--lb-yellow); }
+.lb-card:nth-child(5n+4) { --lb-tone: var(--lb-lime); }
+.lb-card:nth-child(5n+5) { --lb-tone: var(--lb-magenta); }
+.lb-card p { margin: 0; }
+.lb-card-label { color: var(--lb-muted); font-size: .78rem; font-weight: 500; }
+.lb-card-value { margin-top: .35rem !important; font-size: 1.9rem; font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+
+.lb-query { display: flex; gap: .5rem; margin-bottom: 1rem; }
+.lb input[type=search], .lb textarea, .lb select { padding: .6rem .9rem; border: 1px solid var(--lb-border-strong); border-radius: 10px; background: var(--lb-surface); color: var(--lb-text); font: inherit; font-size: .88rem; }
+.lb input:focus, .lb textarea:focus { outline: none; border-color: var(--lb-indigo); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lb-indigo) 25%, transparent); }
+
+.lb-table-wrap { overflow: auto; max-height: 26rem; border: 1px solid var(--lb-border); border-radius: 14px; background: var(--lb-surface); }
+.lb-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .88rem; }
+.lb-table th { position: sticky; top: 0; z-index: 1; padding: .7rem 1rem; text-align: left; background: var(--lb-raised); color: var(--lb-muted); font-size: .7rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; border-bottom: 1px solid var(--lb-border); }
+.lb-table td { padding: .8rem 1rem; border-bottom: 1px solid var(--lb-border); white-space: nowrap; }
+.lb-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--lb-text) 2.5%, transparent); }
+.lb-table tbody tr:last-child td { border-bottom: 0; }
+.lb-table tr[data-lb-href] { cursor: pointer; }
+.lb-table tr[data-lb-href]:hover td { background: color-mix(in srgb, var(--lb-indigo) 12%, transparent); }
+.lb-id { display: inline-block; padding: .05rem .5rem; border-radius: 6px; background: color-mix(in srgb, var(--lb-indigo) 14%, transparent); color: var(--lb-link); font-family: var(--lb-font-mono); font-size: .78rem; font-weight: 600; text-decoration: none; }
+.lb-label-cell { font-weight: 600; }
+.lb-muted { color: var(--lb-muted); }
+
+.lb-badge, .lb-signal { --lb-tone: var(--lb-muted); }
+.lb-badge { display: inline-block; padding: .1rem .6rem; border: 1px solid color-mix(in srgb, var(--lb-tone) 40%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--lb-tone) 14%, transparent); color: color-mix(in srgb, var(--lb-tone) 70%, var(--lb-text)); font-family: var(--lb-font-mono); font-size: .72rem; font-weight: 500; }
+.lb-signal { display: inline-flex; align-items: center; gap: .5rem; }
+.lb-signal-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--lb-tone); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lb-tone) 25%, transparent); }
+.lb-tone-ok { --lb-tone: var(--lb-ok); } .lb-tone-warn { --lb-tone: var(--lb-warn); } .lb-tone-danger { --lb-tone: var(--lb-danger); } .lb-tone-neutral { --lb-tone: var(--lb-muted); }
+.lb-tone-indigo { --lb-tone: var(--lb-indigo); } .lb-tone-orange { --lb-tone: var(--lb-orange); } .lb-tone-yellow { --lb-tone: var(--lb-yellow); } .lb-tone-lime { --lb-tone: var(--lb-lime); } .lb-tone-magenta { --lb-tone: var(--lb-magenta); }
+
+.lb-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.5rem; margin-top: 2rem; }
+.lb-section { padding: 1.3rem 1.5rem; border: 1px solid var(--lb-border); border-radius: 16px; background: var(--lb-surface); }
+.lb-section > h2 { display: flex; align-items: center; gap: .55rem; margin: 0 0 1rem; color: var(--lb-muted); font-size: .72rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.lb-section > h2::before { content: ""; width: .5rem; height: .5rem; border-radius: 2px; background: var(--lb-tone, var(--lb-indigo)); }
+.lb-detail { display: grid; grid-template-columns: 10rem 1fr; gap: .7rem 1.25rem; margin: 0; }
+.lb-detail dt { color: var(--lb-muted); font-size: .8rem; }
+.lb-detail dd { margin: 0; }
+.lb-tones { display: flex; flex-wrap: wrap; gap: .6rem 1rem; }
+.lb-form { display: flex; flex-direction: column; gap: 1rem; }
+.lb-form label { font-size: .85rem; font-weight: 500; }
+.lb-form textarea { width: 100%; min-height: 4.5rem; }
+.lb-flash { margin-bottom: 1rem; padding: .7rem 1rem; border: 1px solid var(--lb-ok); border-radius: 10px; background: color-mix(in srgb, var(--lb-ok) 10%, var(--lb-surface)); font-size: .88rem; }
+.lb-proto-note { margin: 3rem 0 0; color: var(--lb-muted); font-size: .8rem; }
+</style>
+</head>
+<body>
+<aside class="lb-sidebar">
+  <a class="lb-brand" href="#">Backoffice</a>
+  <details class="lb-switcher" data-lb-switcher>
+    <summary>
+      <span class="lb-avatar" style="--lb-tone: var(--lb-orange)">AC</span>
+      <span class="lb-switcher-name"><small>Tenant</small><b>Acme Corp</b></span>
+      <svg class="lb-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>
+    </summary>
+    <div class="lb-switcher-pop">
+      <input type="search" placeholder="Buscar tenant…" data-lb-switcher-search>
+      <ul>
+        <li><a href="#"><span class="lb-avatar lb-avatar-shared">S</span>Shared<small>public</small></a></li>
+      </ul>
+      <div class="lb-sep"></div>
+      <ul data-lb-switcher-list>
+        <li><a href="#" aria-current="true"><span class="lb-avatar" style="--lb-tone: var(--lb-orange)">AC</span>Acme Corp<small>acme-corp</small></a></li>
+        <li><a href="#"><span class="lb-avatar" style="--lb-tone: var(--lb-indigo)">BL</span>Bluebird Labs<small>bluebird</small></a></li>
+        <li><a href="#"><span class="lb-avatar" style="--lb-tone: var(--lb-magenta)">CF</span>Cafe Floresta<small>cafe-floresta</small></a></li>
+        <li><a href="#"><span class="lb-avatar" style="--lb-tone: var(--lb-lime)">DM</span>Dunas Mobility<small>dunas</small></a></li>
+        <li><a href="#"><span class="lb-avatar" style="--lb-tone: var(--lb-yellow)">EV</span>Evora Health<small>evora</small></a></li>
+        <li><a href="#"><span class="lb-avatar" style="--lb-tone: var(--lb-orange)">FS</span>Fio Solar<small>fio-solar</small></a></li>
+        <li><a href="#"><span class="lb-avatar" style="--lb-tone: var(--lb-indigo)">GR</span>Granito RH<small>granito</small></a></li>
+      </ul>
+      <p class="lb-none" data-lb-switcher-empty hidden>Nenhum tenant encontrado.</p>
+    </div>
+  </details>
+  <nav class="lb-nav">
+    <a href="#">Overview</a>
+    <a href="#">Activity</a>
+    <h3 style="--lb-group: var(--lb-indigo)">Billing</h3>
+    <a class="lb-nav-table" href="#" aria-current="page">purchases</a>
+    <a class="lb-nav-table" href="#">purchase_items</a>
+    <h3 style="--lb-group: var(--lb-orange)">Accounts</h3>
+    <a class="lb-nav-table" href="#">users</a>
+    <a class="lb-nav-table" href="#">subdomain_provisionings</a>
+  </nav>
+  <div class="lb-sidebar-foot">
+    <small>operador@acme</small>
+    <button class="lb-scheme" type="button" data-lb-scheme-toggle aria-label="Alternar tema claro/escuro">
+      <svg class="lb-scheme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="lb-scheme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</aside>
+
+<header class="lb-topbar">
+  <span>acme-corp</span><span>/</span><span>Data</span><span>/</span><b>purchases</b>
+  <span class="lb-right">Sign out</span>
+</header>
+
+<main class="lb-main">
+  <p class="lb-flash">Ação "Refund purchase" executada.</p>
+
+  <div class="lb-cards">
+    <div class="lb-card"><p class="lb-card-label">Tenants</p><p class="lb-card-value">128</p></div>
+    <div class="lb-card"><p class="lb-card-label">Purchases (7d)</p><p class="lb-card-value">4.210</p></div>
+    <div class="lb-card"><p class="lb-card-label">Refunds</p><p class="lb-card-value">37</p></div>
+    <div class="lb-card"><p class="lb-card-label">Signups</p><p class="lb-card-value">912</p></div>
+    <div class="lb-card"><p class="lb-card-label">Reveals</p><p class="lb-card-value">6</p></div>
+  </div>
+
+  <div class="lb-tenants-head">
+    <h2>Tenants <span class="lb-muted" style="font-weight:400">· 7</span></h2>
+    <input type="search" placeholder="Buscar tenant…" style="min-width:16rem">
+  </div>
+  <div class="lb-table-wrap" style="margin-bottom:2.5rem">
+    <table class="lb-table">
+      <thead><tr><th>tenant</th><th>identifier</th><th>schema</th></tr></thead>
+      <tbody>
+        <tr data-lb-href="#tenant-acme"><td class="lb-label-cell"><span style="display:inline-flex;align-items:center;gap:.6rem"><span class="lb-avatar" style="--lb-tone: var(--lb-orange)">AC</span><a href="#tenant-acme" style="color:inherit;text-decoration:none">Acme Corp</a></span></td><td><span class="lb-id">acme-corp</span></td><td class="lb-muted">tenant_acme_corp</td></tr>
+        <tr data-lb-href="#tenant-bluebird"><td class="lb-label-cell"><span style="display:inline-flex;align-items:center;gap:.6rem"><span class="lb-avatar" style="--lb-tone: var(--lb-indigo)">BL</span><a href="#tenant-bluebird" style="color:inherit;text-decoration:none">Bluebird Labs</a></span></td><td><span class="lb-id">bluebird</span></td><td class="lb-muted">tenant_bluebird</td></tr>
+        <tr data-lb-href="#tenant-cafe"><td class="lb-label-cell"><span style="display:inline-flex;align-items:center;gap:.6rem"><span class="lb-avatar" style="--lb-tone: var(--lb-magenta)">CF</span><a href="#tenant-cafe" style="color:inherit;text-decoration:none">Cafe Floresta</a></span></td><td><span class="lb-id">cafe-floresta</span></td><td class="lb-muted">tenant_cafe_floresta</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="lb-page-head">
+    <div><h1>purchases</h1><p class="lb-page-sub">1.284 registros</p></div>
+    <div class="lb-actions">
+      <a class="lb-button lb-button-primary" href="#">+ New purchase</a>
+      <a class="lb-button lb-button-secondary" href="#">Export</a>
+    </div>
+  </div>
+
+  <div class="lb-query"><input type="search" placeholder="Buscar por id, email…" style="min-width:18rem"><button class="lb-button lb-button-secondary" type="button">+ Filter</button></div>
+
+  <div class="lb-table-wrap">
+    <table class="lb-table">
+      <thead><tr><th>id</th><th>email</th><th>status</th><th>plan</th><th>amount</th><th>created_at</th></tr></thead>
+      <tbody>
+        <tr data-lb-href="#show-1042"><td><a class="lb-id" href="#show-1042">1042</a></td><td class="lb-label-cell">ana@acme.com</td><td><span class="lb-signal lb-tone-ok"><span class="lb-signal-dot"></span>succeeded</span></td><td><span class="lb-badge lb-tone-indigo">pro</span></td><td>R$ 249,00</td><td class="lb-muted">2026-11-29 14:02</td></tr>
+        <tr data-lb-href="#show-1041"><td><a class="lb-id" href="#show-1041">1041</a></td><td class="lb-label-cell">bruno@acme.com</td><td><span class="lb-signal lb-tone-warn"><span class="lb-signal-dot"></span>running</span></td><td><span class="lb-badge lb-tone-orange">team</span></td><td>R$ 990,00</td><td class="lb-muted">2026-11-29 13:47</td></tr>
+        <tr data-lb-href="#show-1040"><td><a class="lb-id" href="#show-1040">1040</a></td><td class="lb-label-cell">carla@acme.com</td><td><span class="lb-signal lb-tone-danger"><span class="lb-signal-dot"></span>failed</span></td><td><span class="lb-badge lb-tone-lime">starter</span></td><td>R$ 49,00</td><td class="lb-muted">2026-11-29 12:15</td></tr>
+        <tr data-lb-href="#show-1039"><td><a class="lb-id" href="#show-1039">1039</a></td><td class="lb-label-cell">diego@acme.com</td><td><span class="lb-signal lb-tone-indigo"><span class="lb-signal-dot"></span>pending</span></td><td><span class="lb-badge lb-tone-magenta">enterprise</span></td><td>R$ 4.900,00</td><td class="lb-muted">2026-11-28 22:40</td></tr>
+        <tr data-lb-href="#show-1038"><td><a class="lb-id" href="#show-1038">1038</a></td><td class="lb-label-cell">elisa@acme.com</td><td><span class="lb-signal lb-tone-neutral"><span class="lb-signal-dot"></span>canceled</span></td><td><span class="lb-badge lb-tone-yellow">trial</span></td><td>R$ 0,00</td><td class="lb-muted">2026-11-28 19:03</td></tr>
+        <tr data-lb-href="#show-1037"><td><a class="lb-id" href="#show-1037">1037</a></td><td class="lb-label-cell">fabio@acme.com</td><td><span class="lb-signal lb-tone-ok"><span class="lb-signal-dot"></span>succeeded</span></td><td><span class="lb-badge lb-tone-indigo">pro</span></td><td>R$ 249,00</td><td class="lb-muted">2026-11-28 10:11</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="lb-grid">
+    <section class="lb-section" id="show-1042">
+      <h2>Record #1042</h2>
+      <div class="lb-actions" style="margin-bottom:1.1rem">
+        <a class="lb-button lb-button-secondary" href="#">Edit</a>
+        <a class="lb-button lb-button-secondary" href="#">Resend receipt</a>
+        <a class="lb-button lb-button-danger" href="#">Refund</a>
+        <span class="lb-button lb-button-secondary" aria-disabled="true">Cancel plan</span>
+      </div>
+      <dl class="lb-detail">
+        <dt>id</dt><dd><span class="lb-id">1042</span></dd>
+        <dt>email</dt><dd>ana@acme.com</dd>
+        <dt>status</dt><dd><span class="lb-signal lb-tone-ok"><span class="lb-signal-dot"></span>succeeded</span></dd>
+        <dt>plan</dt><dd><span class="lb-badge lb-tone-indigo">pro</span></dd>
+        <dt>document <small>documents</small></dt><dd class="lb-muted">•••••••••</dd>
+      </dl>
+    </section>
+    <div style="display:flex;flex-direction:column;gap:1.5rem">
+      <section class="lb-section" style="--lb-tone: var(--lb-magenta)">
+        <h2>Tones</h2>
+        <div class="lb-tones">
+          <span class="lb-signal lb-tone-ok"><span class="lb-signal-dot"></span>ok</span>
+          <span class="lb-signal lb-tone-warn"><span class="lb-signal-dot"></span>warn</span>
+          <span class="lb-signal lb-tone-danger"><span class="lb-signal-dot"></span>danger</span>
+          <span class="lb-signal lb-tone-neutral"><span class="lb-signal-dot"></span>neutral</span>
+          <span class="lb-signal lb-tone-indigo"><span class="lb-signal-dot"></span>indigo</span>
+          <span class="lb-signal lb-tone-orange"><span class="lb-signal-dot"></span>orange</span>
+          <span class="lb-signal lb-tone-yellow"><span class="lb-signal-dot"></span>yellow</span>
+          <span class="lb-signal lb-tone-lime"><span class="lb-signal-dot"></span>lime</span>
+          <span class="lb-signal lb-tone-magenta"><span class="lb-signal-dot"></span>magenta</span>
+        </div>
+        <div class="lb-tones" style="margin-top:.9rem">
+          <span class="lb-badge lb-tone-ok">ok</span><span class="lb-badge lb-tone-warn">warn</span><span class="lb-badge lb-tone-danger">danger</span><span class="lb-badge lb-tone-neutral">neutral</span>
+          <span class="lb-badge lb-tone-indigo">indigo</span><span class="lb-badge lb-tone-orange">orange</span><span class="lb-badge lb-tone-yellow">yellow</span><span class="lb-badge lb-tone-lime">lime</span><span class="lb-badge lb-tone-magenta">magenta</span>
+        </div>
+      </section>
+      <section class="lb-section" style="--lb-tone: var(--lb-orange)">
+        <h2>Action — Refund</h2>
+        <form class="lb-form" onsubmit="return false">
+          <label for="reason">Motivo</label>
+          <textarea id="reason" placeholder="Por que esta ação?"></textarea>
+          <div class="lb-actions"><button class="lb-button lb-button-primary">Preview</button><button class="lb-button lb-button-ghost" type="button">Cancelar</button></div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <p class="lb-proto-note">Protótipo descartável. Clique numa linha para ir ao show; Cmd/Ctrl+clique e clique do meio abrem em nova aba; selecionar texto não navega. A lua/sol no rodapé da sidebar troca o tema.</p>
+</main>
+
+<script>
+document.querySelector("[data-lb-scheme-toggle]").addEventListener("click", function () {
+  var html = document.documentElement;
+  html.setAttribute("data-lb-scheme", html.getAttribute("data-lb-scheme") === "dark" ? "light" : "dark");
+});
+(function () {
+  var switcher = document.querySelector("[data-lb-switcher]");
+  var search = switcher.querySelector("[data-lb-switcher-search]");
+  var items = switcher.querySelectorAll("[data-lb-switcher-list] li");
+  var empty = switcher.querySelector("[data-lb-switcher-empty]");
+  switcher.addEventListener("toggle", function () { if (switcher.open) { search.value = ""; filter(); search.focus(); } });
+  var filter = function () {
+    var term = search.value.trim().toLowerCase();
+    var shown = 0;
+    items.forEach(function (li) { var hit = li.textContent.toLowerCase().indexOf(term) !== -1; li.hidden = !hit; if (hit) { shown++; } });
+    empty.hidden = shown > 0;
+  };
+  search.addEventListener("input", filter);
+  search.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") { switcher.open = false; switcher.querySelector("summary").focus(); }
+    if (event.key === "Enter") { event.preventDefault(); var first = switcher.querySelector("[data-lb-switcher-list] li:not([hidden]) a"); if (first) { first.click(); } }
+  });
+  document.addEventListener("click", function (event) { if (switcher.open && !switcher.contains(event.target)) { switcher.open = false; } });
+})();
+document.querySelectorAll("tr[data-lb-href]").forEach(function (row) {
+  var go = function (event) {
+    if (event.target.closest("a, button, input, select, textarea, summary")) { return; }
+    if (String(window.getSelection()).length > 0) { return; }
+    var href = row.getAttribute("data-lb-href");
+    if (event.metaKey || event.ctrlKey || event.button === 1) { window.open(href, "_blank"); return; }
+    if (event.button === 0) { window.location.href = href; }
+  };
+  row.addEventListener("click", go);
+  row.addEventListener("auxclick", go);
+});
+</script>
+</body>
+</html>

@@ -43,4 +43,26 @@ _Avoid_: revealed field.
 **One-time secret** — a value an Action hands back to the operator exactly once, right after it runs, to be copied and passed on (e.g. a set-password link). Never stored, logged, put in a link to click, nor recorded in the activity trail.
 _Avoid_: token, password (when meaning this result).
 
+**Card** — a small block on a panel page holding either one figure the app computes (with an optional tone, link and trend against the previous period) or an app-rendered fragment. Declared by the app for the dashboard, the tenant overview, a table's list, a record or a page. The figure is the app's own code and is shown as is, unless the app gives the card a column category, which masks it until a Reveal.
+_Avoid_: widget, metric, tile.
+
+**Section** — a larger app-rendered block on a panel page, below the cards.
+
+**Menu item** — an entry the app adds to the top of the sidebar, pointing to a table of the current context, a Page or a path; the app alone chooses which exist.
+_Avoid_: main entity, pinned table.
+
+**Page** — a screen the app declares inside the panel, made only of cards and sections, in the shared context, in a tenant context or in both. Read-only: writing still goes through Actions.
+_Avoid_: dashboard (that is the panel's own home), screen (an app screen has its own controller).
+
+**Diagnostic** — a problem the panel detects in how the app configured it (a name that does not exist, a missing index, a missing partial) or in how one of its pages ran (a slow query, a repeated query, too many queries, a failing card). Shown only to whom the app allows, and redacted outside development.
+
+**Reason** — the operator's justification for a Reveal, an Action or an Impersonation, recorded in the activity trail. Required by default; the app may waive it for all three kinds or for some of them, and then the trail records the fixed text "reason disabled" instead, so the absence of a justification is explicit, never silent.
+_Avoid_: justification, comment, note.
+
+**Tone** — the color meaning of a displayed value (a signal, a badge, a group marker, a tenant avatar): one of the semantic tones `ok`, `warn`, `danger`, `neutral`, or one of the palette tones `indigo`, `orange`, `yellow`, `lime`, `magenta`. A value without a declared tone gets a palette tone derived from the value itself, always the same.
+_Avoid_: variant, color (when meaning this).
+
+**Color scheme** — the light or dark appearance of the panel. Follows the operator's system until they choose one, and the choice holds in that browser. An app may allow only one scheme.
+_Avoid_: theme (the theme is the set of tokens; a scheme is one of its two variants).
+
 **Email available** — whether the host app can send email at all; the gem asks the app (with a default read from the app's mailer settings) and never knows the provider.
