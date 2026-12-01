@@ -1,3 +1,5 @@
+ENV["RAILS_ENV"] ||= "test"
+
 require "action_controller"
 require "lucid/backoffice"
 require "active_support/testing/time_helpers"

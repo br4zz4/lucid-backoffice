@@ -3,7 +3,6 @@ module Lucid
     # What the app and plugins add to the panel: menu items, dashboard cards, tenant sections, permissions.
     module Registry
       MenuItem = Data.define(:label, :path, :permission, :group)
-      Card = Data.define(:key, :label, :value, :permission, :format)
       Section = Data.define(:name, :partial, :permission)
       Period = Data.define(:key, :range) do
         def self.for(key)
@@ -27,8 +26,8 @@ module Lucid
           @menu_items << MenuItem.new(label: label, path: path, permission: permission, group: group)
         end
 
-        def card(key, label:, value:, permission: :view_dashboard, format: :number)
-          @cards << Card.new(key: key.to_sym, label: label, value: value, permission: permission, format: format)
+        def card(key, label:, **options)
+          @cards << Lucid::Backoffice::Card.build(key, label: label, **options)
         end
 
         def tenant_section(name, partial:, permission: :view_tenant)
@@ -53,12 +52,21 @@ module Lucid
       end
 
       def menu_items = entries.values.flat_map(&:menu_items)
-      def cards = entries.values.flat_map(&:cards)
+      def cards(on: :dashboard) = entries.values.flat_map(&:cards).select { |card| card.on == on }
       def sections = entries.values.flat_map(&:sections)
       def permissions = entries.values.flat_map(&:permissions)
 
       def reset!
         @entries = {}
+      end
+
+      # @raise [Error::ConfigurationConflict] when the declarations contradict each other
+      def validate!
+        Card::PLACES.each do |place|
+          duplicate = cards(on: place).group_by(&:key).find { |_key, found| found.size > 1 }
+          raise Error::ConfigurationConflict, "card #{duplicate.first.inspect} is declared twice on #{place.inspect}" if duplicate
+        end
+        self
       end
     end
   end

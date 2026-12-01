@@ -4,7 +4,9 @@ module Lucid
       def show
         authorize!(:view_dashboard)
         @period = Registry::Period.for(params[:period])
-        @cards = Registry.cards.select { |card| allowed?(card.permission) }.map { |card| [card, card.value.call(@period)] }
+        ctx = Card::Context.new(period: @period, tenant: nil, table: nil, record: nil)
+        @ctx = ctx
+        @cards = Registry.cards(on: :dashboard).select { |card| allowed?(card.permission) }.map { |card| Card.evaluate(card, ctx) }
         @tenants = []
         @tenant_total = 0
         return unless allowed?(:view_tenant)

@@ -16,6 +16,7 @@ module Lucid
       end
 
       config.after_initialize do
+        Lucid::Backoffice::Registry.validate!
         disabled = Lucid::Backoffice.configuration.reasons_disabled
         Rails.logger.warn("[lucid-backoffice] reason disabled for: #{disabled.join(", ")}") if Rails.env.production? && disabled.any?
       end

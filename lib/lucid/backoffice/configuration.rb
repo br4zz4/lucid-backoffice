@@ -17,6 +17,9 @@ module Lucid
       attr_accessor :reveal_duration, :reveal_reason_min
       attr_reader :require_reason
 
+      # Whether a card or section that fails to render raises (default in test) or shows a dash and is reported.
+      attr_writer :raise_render_errors
+
       # Whether the app can send email: a callable, or nil to read the ActionMailer settings.
       attr_writer :email_available
 
@@ -35,6 +38,10 @@ module Lucid
       # @return [Boolean] whether Actions may offer to send an email
       def email_available?
         @email_available.respond_to?(:call) ? !!@email_available.call : Mail.available?
+      end
+
+      def raise_render_errors
+        @raise_render_errors.nil? ? (defined?(Rails) && Rails.respond_to?(:env) && Rails.env.test?) || false : @raise_render_errors
       end
 
       def impersonation

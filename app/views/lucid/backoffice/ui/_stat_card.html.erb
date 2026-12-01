@@ -1,4 +1,8 @@
-<div class="lb-card">
-  <p class="lb-card-label"><%= label %></p>
-  <p class="lb-card-value"><%= value.nil? ? "—" : number_with_delimiter(value) %></p>
+<div class="lb-card<%= " lb-card-error" if result.error %>">
+  <p class="lb-card-label"><%= result.card.label %></p>
+  <% if result.card.partial %>
+    <div class="lb-card-body"><%= render result.card.partial, card: result.card, ctx: ctx %></div>
+  <% else %>
+    <p class="lb-card-value"><%= result.display %></p>
+  <% end %>
 </div>

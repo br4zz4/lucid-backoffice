@@ -430,6 +430,27 @@ class ConfigurationTest < BackofficeTest
     assert_empty config.extra_stylesheets
   end
 
+  def test_raise_render_errors_defaults_to_true_in_the_test_environment
+    # arrange
+    # act
+    config = Lucid::Backoffice::Configuration.new
+
+    # assert
+    assert_equal Rails.env.test?, config.raise_render_errors
+    assert_equal true, config.raise_render_errors
+  end
+
+  def test_raise_render_errors_can_be_turned_off
+    # arrange
+    config = Lucid::Backoffice::Configuration.new
+
+    # act
+    config.raise_render_errors = false
+
+    # assert
+    assert_equal false, config.raise_render_errors
+  end
+
   def test_tenant_color_defaults_to_nil
     # arrange
     # act
