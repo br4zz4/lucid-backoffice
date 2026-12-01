@@ -29,8 +29,10 @@
               <% categories.each do |category| %><span class="lb-tag"><%= category %></span><% end %>
             </div>
             <%= hidden_field_tag :tenant_id, scope_id if scope_id %>
-            <label for="lb-reveal-reason"><%= t("lucid_backoffice.reason") %></label>
-            <%= text_area_tag :reason, nil, id: "lb-reveal-reason", minlength: Lucid::Backoffice.configuration.reveal_reason_min, required: true, data: { lb_reason: true } %>
+            <% if Lucid::Backoffice.configuration.reason_required?(:reveal) %>
+              <label for="lb-reveal-reason"><%= t("lucid_backoffice.reason") %></label>
+              <%= text_area_tag :reason, nil, id: "lb-reveal-reason", minlength: Lucid::Backoffice.configuration.reveal_reason_min, required: true, data: { lb_reason: true } %>
+            <% end %>
           </div>
           <div class="lb-dialog-foot">
             <%= submit_tag t("lucid_backoffice.reveal_all", minutes: minutes), class: "lb-button", data: { lb_submit: true } %>
