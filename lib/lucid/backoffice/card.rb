@@ -48,18 +48,32 @@ module Lucid
         def evaluate(card, ctx, revealed: [])
           return Result.new(card: card, display: nil, href: href_for(card, ctx)) if card.partial
 
-          raw = Tenancy.adapter.with(ctx.tenant) { card.value.call(ctx) }
-          return masked_result(card, ctx, raw) if card.category && !revealed.map(&:to_s).include?(card.category)
-
-          Result.new(card: card, display: card.formatted(raw), tone: tone_for(card, raw), href: href_for(card, ctx), trend: trend_for(card, ctx, raw))
+          diagnostics = Current.diagnostics_request
+          origin = "card :#{card.key}"
+          diagnostics ? diagnostics.with_origin(origin) { compute(card, ctx, revealed, diagnostics) } : compute(card, ctx, revealed, nil)
         rescue StandardError => e
           Rails.error.report(e, context: { card: card.key })
+          Current.diagnostics_request&.record_error("card :#{card.key}", e, location: card.location)
           raise if Lucid::Backoffice.configuration.raise_render_errors
 
           Result.new(card: card, display: BLANK, error: e)
         end
 
         private
+
+        def compute(card, ctx, revealed, diagnostics)
+          raw = Tenancy.adapter.with(ctx.tenant) { card.value.call(ctx) }
+          return masked_result(card, ctx, raw) if card.category && !revealed.map(&:to_s).include?(card.category)
+
+          tone = tone_for(card, raw)
+          declared = tone.nil? && declared_tone(card, raw)
+          diagnostics&.record_problem(:invalid_tone, "card :#{card.key}", detail: "tone #{declared.inspect}") if declared
+          Result.new(card: card, display: card.formatted(raw), tone: tone, href: href_for(card, ctx), trend: trend_for(card, ctx, raw))
+        end
+
+        def declared_tone(card, raw)
+          card.tone.respond_to?(:call) ? card.tone.call(raw) : card.tone
+        end
 
         def masked_result(card, ctx, raw)
           shown = Mask.call(value: raw, category: card.category, column_type: :string, revealed: false)

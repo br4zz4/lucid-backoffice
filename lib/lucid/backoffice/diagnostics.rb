@@ -1,4 +1,5 @@
 require "did_you_mean"
+require "lucid/backoffice/diagnostics/request"
 
 module Lucid
   module Backoffice

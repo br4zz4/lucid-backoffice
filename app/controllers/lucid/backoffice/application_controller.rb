@@ -12,6 +12,7 @@ module Lucid
       before_action :lucid_backoffice_authenticate
       before_action :lb_remember_tenant
       before_action { Diagnostics.warn_once }
+      around_action :lb_diagnose
 
       rescue_from Lucid::Backoffice::Error::Forbidden do
         render plain: "Forbidden", status: :forbidden
@@ -21,7 +22,7 @@ module Lucid
       end
 
       helper_method :current_operator, :allowed?, :lucid_backoffice_menu, :tenancy, :current_tenant, :lb_routes,
-                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_card_href, :lb_page_path, :lb_menu_href, :lb_menu_groups, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :context_table_groups, :lb_group_tone, :recent_tenants
+                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_card_href, :lb_page_path, :lb_menu_href, :lb_menu_groups, :lb_diagnostics_visible?, :lb_diagnostics, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :context_table_groups, :lb_group_tone, :recent_tenants
 
       private
 
@@ -43,6 +44,34 @@ module Lucid
 
       def lb_group_tone(group)
         Resource.group_color(group) || Theme.tone_for(group)
+      end
+
+      def lb_diagnostics_visible?
+        return @lb_diagnostics_visible if defined?(@lb_diagnostics_visible)
+
+        @lb_diagnostics_visible = Lucid::Backoffice.configuration.diagnostics.call &&
+                                  (Rails.env.development? || allowed?(:view_diagnostics)) ? true : false
+      end
+
+      def lb_diagnostics = @lb_diagnostics
+
+      def lb_diagnose
+        return yield unless lb_diagnostics_visible? || Lucid::Backoffice.configuration.diagnostic_events
+
+        @lb_diagnostics = Diagnostics::Request.new(redact: !Rails.env.development?)
+        Current.diagnostics_request = @lb_diagnostics
+        collector = @lb_diagnostics
+        subscriber = ->(name, start, finish, id, payload) { collector.call(name, start, finish, id, payload) }
+        ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") { yield }
+        lb_emit_diagnostics if Lucid::Backoffice.configuration.diagnostic_events
+      end
+
+      def lb_emit_diagnostics
+        @lb_diagnostics.problems.each do |issue|
+          ActiveSupport::Notifications.instrument("diagnostic.lucid_backoffice", kind: issue.kind, origin: issue.origin, fingerprint: issue.fingerprint,
+                                                  duration_ms: issue.duration_ms, count: issue.count, controller: "#{controller_name}##{action_name}",
+                                                  table: params[:table], page: params[:page_key])
+        end
       end
 
       def lb_remember_tenant

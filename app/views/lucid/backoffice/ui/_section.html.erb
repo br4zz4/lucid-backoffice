@@ -1,13 +1,15 @@
+<% diagnostics = Lucid::Backoffice::Current.diagnostics_request %>
 <% html = begin
-     render(section.partial, tenant: tenant, ctx: ctx)
+     diagnostics ? diagnostics.with_origin("section :#{section.key}") { render(section.partial, tenant: tenant, ctx: ctx) } : render(section.partial, tenant: tenant, ctx: ctx)
    rescue StandardError => e
      Rails.error.report(e, context: { section: section.key })
+     diagnostics&.record_error("section :#{section.key}", e, location: section.location)
      raise if Lucid::Backoffice.configuration.raise_render_errors
 
      nil
    end %>
 <% if html.nil? %>
-  <section class="lb-section lb-section-error"><p class="lb-muted">—</p></section>
+  <section class="lb-section lb-section-error"<%= raw %( data-lb-diagnostic="section-#{section.key}") if lb_diagnostics_visible? %>><p class="lb-muted">—</p></section>
 <% else %>
   <%= html %>
 <% end %>

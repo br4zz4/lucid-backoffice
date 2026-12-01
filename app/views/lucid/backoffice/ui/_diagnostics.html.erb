@@ -1,0 +1,44 @@
+<% request_problems = lb_diagnostics ? lb_diagnostics.problems : [] %>
+<% config_problems = Lucid::Backoffice::Diagnostics.cached %>
+<% total = request_problems.size + config_problems.size %>
+<% if total.positive? %>
+  <button type="button" class="lb-diagnostics-open lb-tone-danger" data-lb-diagnostics-open><%= t("lucid_backoffice.diagnostics.count", count: total) %></button>
+  <dialog class="lb-diagnostics" data-lb-diagnostics>
+    <div class="lb-diagnostics-tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="false" data-lb-diagnostics-tab="configuration" data-count="<%= config_problems.size %>"><%= t("lucid_backoffice.diagnostics.configuration") %></button>
+      <button type="button" role="tab" aria-selected="true" data-lb-diagnostics-tab="page" data-count="<%= request_problems.size %>"><%= t("lucid_backoffice.diagnostics.this_page") %></button>
+      <form method="dialog"><button class="lb-button lb-button-ghost"><%= t("lucid_backoffice.diagnostics.close") %></button></form>
+    </div>
+    <ul class="lb-diagnostics-list" role="tabpanel" data-lb-diagnostics-panel="configuration" hidden>
+      <% config_problems.each do |problem| %>
+        <li><b><%= problem.subject %></b> — <%= problem.message %><% if problem.suggestion %> <i>(<%= t("lucid_backoffice.diagnostics.did_you_mean", name: problem.suggestion) %>)</i><% end %><% if problem.location %> <small class="lb-muted"><%= problem.location %></small><% end %></li>
+      <% end %>
+    </ul>
+    <ul class="lb-diagnostics-list" role="tabpanel" data-lb-diagnostics-panel="page">
+      <% request_problems.each_with_index do |issue, index| %>
+        <% anchor = issue.kind == :render_error ? issue.origin.sub(" :", "-") : "page-#{index}" %>
+        <li id="lb-diagnostic-<%= anchor %>">
+          <b><%= t("lucid_backoffice.diagnostics.kinds.#{issue.kind}") %></b> <small class="lb-muted"><%= issue.origin %></small>
+          <% case issue.kind %>
+          <% when :slow %>
+            <p><%= number_with_precision(issue.duration_ms, precision: 0) %> ms</p>
+            <code><%= issue.sql || issue.fingerprint %></code>
+          <% when :repeated %>
+            <p>×<%= issue.count %></p>
+            <code><%= issue.fingerprint %></code>
+          <% when :too_many %>
+            <% top = lb_diagnostics.top_repeat %>
+            <p><%= t("lucid_backoffice.diagnostics.queries", count: issue.count) %><% if top %> · ×<%= top.last %><% end %></p>
+            <code><%= issue.fingerprint %></code>
+          <% when :render_error %>
+            <p><b><%= issue.error_class %></b><% if issue.message %>: <%= issue.message %><% end %></p>
+            <% if issue.location %><small class="lb-muted"><%= issue.location %></small><% end %>
+            <pre><%= issue.backtrace.join("\n") %></pre>
+          <% when :invalid_tone %>
+            <p><%= issue.message %></p>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </dialog>
+<% end %>

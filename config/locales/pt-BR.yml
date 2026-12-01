@@ -43,6 +43,23 @@ pt-BR:
     tenants: Tenants
     week: Semana
     recent_activity: Atividade recente
+    diagnostics:
+      count:
+        one: "%{count} problema"
+        other: "%{count} problemas"
+      configuration: Configuração
+      this_page: Esta página
+      close: Fechar
+      did_you_mean: "você quis dizer %{name}?"
+      queries:
+        one: "%{count} query"
+        other: "%{count} queries"
+      kinds:
+        slow: Query lenta
+        repeated: Query repetida
+        too_many: Queries demais
+        render_error: Falha ao renderizar
+        invalid_tone: Tom inválido
     see_all_activity: Ver tudo
     month: Mês
     masked: Mascarado

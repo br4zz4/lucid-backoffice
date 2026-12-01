@@ -254,4 +254,25 @@ document.addEventListener("DOMContentLoaded", function () {
       rows.forEach(function (row) { row.hidden = row.textContent.toLowerCase().indexOf(term) === -1; });
     });
   });
+
+  document.querySelectorAll("[data-lb-diagnostics]").forEach(function (dialog) {
+    var tabs = dialog.querySelectorAll("[data-lb-diagnostics-tab]");
+    var panels = dialog.querySelectorAll("[data-lb-diagnostics-panel]");
+    function show(name) {
+      tabs.forEach(function (tab) { tab.setAttribute("aria-selected", tab.getAttribute("data-lb-diagnostics-tab") === name ? "true" : "false"); });
+      panels.forEach(function (panel) { panel.hidden = panel.getAttribute("data-lb-diagnostics-panel") !== name; });
+    }
+    function open(anchor) {
+      show("page");
+      if (!dialog.open) dialog.showModal();
+      var item = anchor && document.getElementById("lb-diagnostic-" + anchor);
+      if (item) item.scrollIntoView({ block: "center" });
+    }
+    tabs.forEach(function (tab) { tab.addEventListener("click", function () { show(tab.getAttribute("data-lb-diagnostics-tab")); }); });
+    document.querySelectorAll("[data-lb-diagnostics-open]").forEach(function (button) { button.addEventListener("click", function () { open(null); }); });
+    document.querySelectorAll("[data-lb-diagnostic]").forEach(function (node) {
+      node.style.cursor = "pointer";
+      node.addEventListener("click", function (event) { event.preventDefault(); open(node.getAttribute("data-lb-diagnostic")); });
+    });
+  });
 });
