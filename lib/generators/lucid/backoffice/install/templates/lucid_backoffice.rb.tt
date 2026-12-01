@@ -23,8 +23,9 @@ Lucid::Backoffice.configure do |config|
   # config.page_size = 25
   # config.title = "Back office"
 
-  # Look: black with a lime accent by default. Every layer is optional.
-  # config.brand_color = "#c6ff00"                      # accent; the text over it is picked for contrast
+  # Look: layered slate with an indigo accent, dark and light. Every layer is optional.
+  # config.color_schemes = [:dark]                      # one scheme only (default: [:dark, :light], toggled in the sidebar)
+  # config.brand_color = "#4f46e5"                      # accent; the text over it is picked for contrast
   # config.theme = { bg: "#0b0b0f", radius: "6px" }     # any token of Lucid::Backoffice::Theme::TOKENS
   # config.extra_stylesheets = ["/backoffice-overrides.css"] # loaded after the default CSS
   # config.stylesheet = ["/my-backoffice.css"]          # replaces the default CSS entirely (nil serves none)

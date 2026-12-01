@@ -1579,4 +1579,71 @@ class ActionsIntegrationTest < PanelTest
     assert_response :redirect
     assert_equal "coordinator", account.reload.role
   end
+
+  def define_featured_actions(pinned:, others: 5)
+    others.times do |index|
+      define_action("Plain#{index}") { on :accounts; label "Comum #{index}"; perform { nil } }
+    end
+    pinned.each do |text|
+      define_action(text.delete(" ")) { on :accounts; label text; featured; perform { nil } }
+    end
+  end
+
+  def test_featured_action_stays_a_button_and_the_rest_fold_into_the_menu
+    # arrange
+    configure_actions
+    define_featured_actions(pinned: ["Ver como"])
+    account = create_account
+
+    # act
+    get "/backoffice/data/accounts/#{account.id}", headers: as(1)
+    menu = dom.at_css("details.lb-menu")
+
+    # assert
+    assert_equal ["Ver como"], direct_buttons.map { |node| node.text.strip }
+    assert_equal 5, menu.css(".lb-menu-list a").size
+    refute_includes menu.css(".lb-menu-list a").map { |node| node.text.strip }, "Ver como"
+  end
+
+  def test_several_featured_actions_all_stay_visible
+    # arrange
+    configure_actions
+    define_featured_actions(pinned: ["Ver como", "Reenviar"], others: 3)
+    account = create_account
+
+    # act
+    get "/backoffice/data/accounts/#{account.id}", headers: as(1)
+
+    # assert
+    assert_equal ["Reenviar", "Ver como"], direct_buttons.map { |node| node.text.strip }.sort
+    assert_equal 3, dom.css("details.lb-menu .lb-menu-list a").size
+  end
+
+  def test_without_featured_only_the_first_stays_visible_when_there_are_more_than_three
+    # arrange
+    configure_actions
+    define_featured_actions(pinned: [], others: 5)
+    account = create_account
+
+    # act
+    get "/backoffice/data/accounts/#{account.id}", headers: as(1)
+
+    # assert
+    assert_equal ["Comum 0"], direct_buttons.map { |node| node.text.strip }
+    assert_equal 4, dom.css("details.lb-menu .lb-menu-list a").size
+  end
+
+  def test_featured_does_not_change_anything_with_up_to_three_actions
+    # arrange
+    configure_actions
+    define_featured_actions(pinned: ["Ver como"], others: 2)
+    account = create_account
+
+    # act
+    get "/backoffice/data/accounts/#{account.id}", headers: as(1)
+
+    # assert
+    assert_equal 3, direct_buttons.size
+    assert_empty dom.css("details.lb-menu")
+  end
 end

@@ -187,6 +187,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var go = function (event) {
       if (event.target.closest("a, button, input, select, textarea, summary, label")) { return; }
       if (String(window.getSelection()).length > 0) { return; }
+      if (event.button === 2) { return; }
       var href = row.getAttribute("data-lb-href");
       if (event.metaKey || event.ctrlKey || event.button === 1) { window.open(href, "_blank", "noopener"); return; }
       if (event.button === 0) { window.location.href = href; }
@@ -221,7 +222,10 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   document.querySelectorAll("[data-lb-filter-rows]").forEach(function (input) {
-    var rows = input.closest(".lb-main").querySelectorAll("tbody tr");
+    var head = input.closest(".lb-tenants-head");
+    var table = head && head.nextElementSibling;
+    if (!table) { return; }
+    var rows = table.querySelectorAll("tbody tr");
     input.addEventListener("input", function () {
       var term = input.value.trim().toLowerCase();
       rows.forEach(function (row) { row.hidden = row.textContent.toLowerCase().indexOf(term) === -1; });

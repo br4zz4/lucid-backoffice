@@ -19,7 +19,7 @@ module Lucid
       end
 
       helper_method :current_operator, :allowed?, :lucid_backoffice_menu, :tenancy, :current_tenant, :lb_routes,
-                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :context_table_groups
+                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :context_table_groups, :lb_group_tone
 
       private
 
@@ -30,14 +30,25 @@ module Lucid
       end
 
       def lb_tenant_tone(tenant)
-        Theme.tone_for(tenancy.identifier(tenant))
+        declared = begin
+          Lucid::Backoffice.configuration.tenant_color&.call(tenant)
+        rescue StandardError
+          nil
+        end
+        tone = declared.to_s.to_sym
+        Theme::TONES.include?(tone) ? tone : Theme.tone_for(tenancy.identifier(tenant))
+      end
+
+      def lb_group_tone(group)
+        Resource.group_color(group) || Theme.tone_for(group)
       end
 
       def lb_back_url
         referer = request.referer.to_s
         return lb_root_path if referer.empty?
 
-        URI.parse(referer).host == request.host ? referer : lb_root_path
+        uri = URI.parse(referer)
+        uri.is_a?(URI::HTTP) && uri.host == request.host ? referer : lb_root_path
       rescue URI::InvalidURIError
         lb_root_path
       end

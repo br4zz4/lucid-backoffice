@@ -520,4 +520,41 @@ class ActionDslTest < ActionTest
     # assert
     assert_equal [nil, nil], secrets
   end
+
+  def test_featured_is_off_by_default
+    # arrange
+    action_class = build_action { on :accounts }
+
+    # act
+    featured = action_class.featured?
+
+    # assert
+    assert_equal false, featured
+  end
+
+  def test_featured_without_arguments_turns_it_on
+    # arrange
+    action_class = build_action do
+      on :accounts
+      featured
+    end
+
+    # act
+    featured = action_class.featured?
+
+    # assert
+    assert_equal true, featured
+  end
+
+  def test_featured_is_not_inherited_by_unrelated_actions
+    # arrange
+    featured_class = build_action("Featured") { on :accounts; featured }
+    plain_class = build_action("Plain") { on :accounts }
+
+    # act
+    values = [featured_class.featured?, plain_class.featured?]
+
+    # assert
+    assert_equal [true, false], values
+  end
 end

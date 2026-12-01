@@ -87,6 +87,15 @@ module Lucid
           level ? @danger = level.to_sym : (@danger || :normal)
         end
 
+        # Keeps the action visible in the header even when the others are folded into the actions menu.
+        def featured
+          @featured = true
+        end
+
+        def featured?
+          !!@featured
+        end
+
         def transaction(value = nil)
           value.nil? ? (@transaction.nil? ? true : @transaction) : @transaction = value
         end
