@@ -19,9 +19,18 @@ module Lucid
       end
 
       helper_method :current_operator, :allowed?, :lucid_backoffice_menu, :tenancy, :current_tenant, :lb_routes,
-                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_scheme
+                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_scheme, :lb_back_url
 
       private
+
+      def lb_back_url
+        referer = request.referer.to_s
+        return lb_root_path if referer.empty?
+
+        URI.parse(referer).host == request.host ? referer : lb_root_path
+      rescue URI::InvalidURIError
+        lb_root_path
+      end
 
       def lb_scheme
         schemes = Lucid::Backoffice.configuration.color_schemes

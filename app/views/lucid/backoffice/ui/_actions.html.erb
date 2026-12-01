@@ -4,9 +4,10 @@
 <% if entries.any? %>
   <% inline, menu = entries.size > 3 ? [entries.first(1), entries.drop(1)] : [entries, []] %>
   <div class="lb-actions">
-    <% inline.each do |a, _visible, reason| %>
+    <% inline.each_with_index do |(a, _visible, reason), index| %>
       <% path = lb_routes.new_action_path(action_key: a.key, record_id: record&.id, tenant_id: tenant && tenancy.identifier(tenant)) %>
-      <% css = "lb-button#{" lb-button-danger" if a.danger == :high}" %>
+      <% kind = a.danger == :high ? "danger" : (local_assigns.fetch(:collection, false) && index.zero? ? "primary" : "secondary") %>
+      <% css = "lb-button lb-button-#{kind}" %>
       <span class="lb-action">
         <% if reason %><span class="<%= css %>" aria-disabled="true" title="<%= reason %>"><%= a.label %></span><small><%= reason %></small>
         <% else %><a class="<%= css %>" href="<%= path %>"><%= a.label %></a><% end %>
@@ -14,7 +15,7 @@
     <% end %>
     <% if menu.any? %>
       <details class="lb-menu">
-        <summary class="lb-button"><%= t("lucid_backoffice.more_actions") %></summary>
+        <summary class="lb-button lb-button-secondary"><%= t("lucid_backoffice.more_actions") %></summary>
         <div class="lb-menu-list">
           <% menu.each do |a, _visible, reason| %>
             <% path = lb_routes.new_action_path(action_key: a.key, record_id: record&.id, tenant_id: tenant && tenancy.identifier(tenant)) %>

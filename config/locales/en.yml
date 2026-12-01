@@ -27,6 +27,7 @@ en:
     data: Data
     activity: Activity
     sign_out: Sign out
+    toggle_scheme: Toggle light/dark theme
     tenants: Tenants
     week: Week
     month: Month
