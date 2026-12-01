@@ -36,6 +36,23 @@ en:
     tenants: Tenants
     week: Week
     recent_activity: Recent activity
+    diagnostics:
+      count:
+        one: "%{count} problem"
+        other: "%{count} problems"
+      configuration: Configuration
+      this_page: This page
+      close: Close
+      did_you_mean: "did you mean %{name}?"
+      queries:
+        one: "%{count} query"
+        other: "%{count} queries"
+      kinds:
+        slow: Slow query
+        repeated: Repeated query
+        too_many: Too many queries
+        render_error: Failed to render
+        invalid_tone: Invalid tone
     see_all_activity: See all
     month: Month
     masked: Masked

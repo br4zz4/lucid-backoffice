@@ -311,3 +311,15 @@
 
 .lb .lb-sidebar .lb-nav-main a { display: flex; align-items: center; gap: .55rem; }
 .lb-icon { width: 1rem; height: 1rem; flex: none; }
+
+.lb-diagnostics-open { position: fixed; right: 1rem; bottom: 1rem; z-index: 50; padding: .5rem .9rem; border: 1px solid var(--lb-tone); border-radius: 999px; background: color-mix(in srgb, var(--lb-tone) 18%, var(--lb-surface)); color: var(--lb-text); font-size: .8rem; font-weight: 600; cursor: pointer; }
+.lb-diagnostics { width: min(60rem, 92vw); max-height: 80vh; padding: 0; border: 1px solid var(--lb-border-strong); border-radius: var(--lb-radius); background: var(--lb-surface); color: var(--lb-text); }
+.lb-diagnostics::backdrop { background: rgb(0 0 0 / .5); }
+.lb-diagnostics-tabs { display: flex; align-items: center; gap: .5rem; padding: .75rem 1rem; border-bottom: 1px solid var(--lb-border); }
+.lb-diagnostics-tabs [role="tab"] { padding: .35rem .8rem; border: 0; border-radius: 8px; background: transparent; color: var(--lb-muted); cursor: pointer; }
+.lb-diagnostics-tabs [role="tab"][aria-selected="true"] { background: var(--lb-accent); color: var(--lb-on-accent); }
+.lb-diagnostics-tabs form { margin-left: auto; }
+.lb-diagnostics-list { margin: 0; padding: 1rem; list-style: none; overflow: auto; max-height: 65vh; }
+.lb-diagnostics-list li { padding: .75rem 0; border-bottom: 1px solid var(--lb-border); }
+.lb-diagnostics-list code, .lb-diagnostics-list pre { display: block; margin: .25rem 0 0; font-family: var(--lb-font-mono); font-size: .75rem; white-space: pre-wrap; word-break: break-word; color: var(--lb-muted); }
+.lb-diagnostics-list li:target { background: color-mix(in srgb, var(--lb-danger) 10%, transparent); }

@@ -14,5 +14,6 @@
       <% if alert %><p class="lb-flash lb-flash-error"><%= alert %></p><% end %>
       <%= yield %>
     </main>
+    <%= render "lucid/backoffice/ui/diagnostics" if lb_diagnostics_visible? %>
   </body>
 </html>
