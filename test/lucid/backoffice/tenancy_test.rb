@@ -100,6 +100,74 @@ class TenancyAdapterTest < DataTest
     assert_same custom, adapter
   end
 
+  class OnlySearch
+    def search(_query, limit:, offset:) = []
+  end
+
+  class OnlyCount
+    def count(_query) = 0
+  end
+
+  class BothSearchAndCount
+    def search(_query, limit:, offset:) = []
+    def count(_query) = 0
+  end
+
+  def configure_with(adapter)
+    configure_minimal { |config| config.tenancy = adapter }
+  end
+
+  def test_searchable_only_with_both_search_and_count
+    # arrange
+    adapters = [OnlySearch.new, OnlyCount.new, BothSearchAndCount.new, Object.new, Tenancy::Null.new]
+
+    # act
+    results = adapters.map { |adapter| Tenancy.searchable?(adapter) }
+
+    # assert
+    assert_equal [false, false, true, false, false], results
+  end
+
+  def test_configuration_fails_when_the_adapter_only_implements_search
+    # arrange
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { configure_with(OnlySearch.new) }
+
+    # assert
+    assert_includes error.message, "adapter must implement both search and count"
+  end
+
+  def test_configuration_fails_when_the_adapter_only_implements_count
+    # arrange
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { configure_with(OnlyCount.new) }
+
+    # assert
+    assert_includes error.message, "adapter must implement both search and count"
+  end
+
+  def test_configuration_accepts_an_adapter_with_both_search_and_count
+    # arrange
+    adapter = BothSearchAndCount.new
+
+    # act
+    configure_with(adapter)
+
+    # assert
+    assert_same adapter, Tenancy.adapter
+  end
+
+  def test_configuration_accepts_an_adapter_with_neither_search_nor_count
+    # arrange
+    adapter = Object.new
+
+    # act
+    configure_with(adapter)
+
+    # assert
+    assert_same adapter, Tenancy.adapter
+  end
+
   def test_reset_drops_the_cached_adapter
     # arrange
     configure_minimal

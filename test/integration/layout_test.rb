@@ -893,6 +893,179 @@ class LayoutIntegrationTest < PanelTest
     assert_equal ["lb-tone-orange"], classes.grep(/\Alb-tone-/)
   end
 
+  class ManyTenancy < FakeTenancy
+    CODES = %w[t1 t2 t3 t4 t5 t6 t7].freeze
+
+    class << self
+      attr_accessor :removed
+    end
+
+    def tenants = (CODES - Array(self.class.removed)).map { |code| Tenant.new(code) }
+    def schema_for(tenant) = tenant ? "alfa" : "public"
+  end
+
+  def recents = session[:lb_recent_tenants]
+  def visit(*codes) = codes.each { |code| get "/backoffice/tenants/#{code}", headers: as(1) }
+  def helper_recents = @controller.send(:recent_tenants).map(&:code)
+
+  def configure_many(&block)
+    ManyTenancy.removed = nil
+    configure_panel(permissions: { 1 => ALL }, tenancy: ManyTenancy.new) { |config| block&.call(config) }
+  end
+
+  def test_visiting_a_tenant_page_remembers_it_in_the_session
+    # arrange
+    configure_many
+
+    # act
+    visit("t1")
+
+    # assert
+    assert_equal %w[t1], recents
+  end
+
+  def test_recents_are_ordered_newest_first
+    # arrange
+    configure_many
+
+    # act
+    visit("t1", "t2", "t3")
+
+    # assert
+    assert_equal %w[t3 t2 t1], recents
+  end
+
+  def test_recents_are_limited_to_five
+    # arrange
+    configure_many
+
+    # act
+    visit(*ManyTenancy::CODES)
+
+    # assert
+    assert_equal %w[t7 t6 t5 t4 t3], recents
+  end
+
+  def test_returning_to_a_tenant_moves_it_first_without_duplicates
+    # arrange
+    configure_many
+
+    # act
+    visit(*ManyTenancy::CODES)
+    visit("t5")
+
+    # assert
+    assert_equal %w[t5 t7 t6 t4 t3], recents
+    assert_equal recents.uniq, recents
+  end
+
+  def test_revisiting_the_same_tenant_keeps_a_single_entry
+    # arrange
+    configure_many
+
+    # act
+    visit("t1", "t1", "t1")
+
+    # assert
+    assert_equal %w[t1], recents
+  end
+
+  def test_nested_tenant_pages_also_remember_the_tenant
+    # arrange
+    configure_many
+
+    # act
+    get "/backoffice/tenants/t2/data/students", headers: as(1)
+
+    # assert
+    assert_equal %w[t2], recents
+  end
+
+  def test_shared_pages_do_not_touch_the_recents
+    # arrange
+    configure_many
+    visit("t1")
+
+    # act
+    get "/backoffice", headers: as(1)
+    get "/backoffice/activity", headers: as(1)
+
+    # assert
+    assert_equal %w[t1], recents
+  end
+
+  def test_shared_pages_alone_leave_the_recents_empty
+    # arrange
+    configure_many
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_empty Array(recents)
+  end
+
+  def test_helper_returns_the_remembered_tenants_in_order
+    # arrange
+    configure_many
+    visit("t1", "t2", "t3")
+
+    # act
+    found = helper_recents
+
+    # assert
+    assert_equal %w[t3 t2 t1], found
+  end
+
+  def test_helper_skips_a_tenant_that_no_longer_exists
+    # arrange
+    configure_many
+    visit("t1", "t2", "t3")
+    ManyTenancy.removed = %w[t2]
+
+    # act
+    get "/backoffice", headers: as(1)
+    found = helper_recents
+
+    # assert
+    assert_response :ok
+    assert_equal %w[t3 t1], found
+  end
+
+  def test_helper_skips_a_tenant_the_operator_may_no_longer_view
+    # arrange
+    denied = []
+    configure_many do |config|
+      config.authorize = lambda do |_operator, permission, context|
+        next true unless permission == :view_tenant
+
+        !denied.include?(context[:tenant]&.code)
+      end
+    end
+    visit("t1", "t2", "t3")
+    denied << "t2"
+
+    # act
+    get "/backoffice", headers: as(1)
+    found = helper_recents
+
+    # assert
+    assert_response :ok
+    assert_equal %w[t3 t1], found
+  end
+
+  def test_helper_is_empty_without_recents
+    # arrange
+    configure_many
+
+    # act
+    get "/backoffice", headers: as(1)
+    found = helper_recents
+
+    # assert
+    assert_empty found
+  end
+
   def tenant_avatar_classes
     switch_items.map { |a| a.at_css(".lb-avatar")["class"].split }
   end

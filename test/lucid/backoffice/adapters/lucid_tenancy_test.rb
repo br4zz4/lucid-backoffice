@@ -193,6 +193,185 @@ class LucidTenancyAdapterTest < DataTest
     assert_equal before, connection.schema_search_path
   end
 
+  def search_ids(query, limit: 50, offset: 0)
+    @adapter.search(query, limit: limit, offset: offset).map { |tenant| @adapter.identifier(tenant) }
+  end
+
+  def test_search_matches_the_identifier_case_insensitively
+    # arrange
+    provision("acme")
+    provision("bluebird")
+
+    # act
+    found = search_ids("BLUE")
+
+    # assert
+    assert_equal %w[bluebird], found
+  end
+
+  def test_search_matches_the_name_case_insensitively
+    # arrange
+    provision("alfa", name: "Escola Sol Nascente")
+    provision("beta", name: "Colegio Lua")
+
+    # act
+    found = search_ids("sol nasc")
+
+    # assert
+    assert_equal %w[alfa], found
+  end
+
+  def test_search_matches_a_substring_of_name_or_identifier
+    # arrange
+    provision("cafe", name: "Padaria")
+    provision("zeta", name: "Grupo Cafe Bom")
+    provision("omega", name: "Outro")
+
+    # act
+    found = search_ids("afe")
+
+    # assert
+    assert_equal %w[cafe zeta], found
+  end
+
+  def test_search_with_empty_query_lists_all_ordered_by_identifier
+    # arrange
+    provision("beta")
+    provision("alfa")
+    provision("gama")
+
+    # act
+    found = [search_ids(""), search_ids(nil), search_ids("   ")]
+
+    # assert
+    assert_equal [%w[alfa beta gama]] * 3, found
+  end
+
+  def test_search_orders_results_by_identifier
+    # arrange
+    provision("c-school", name: "A")
+    provision("a-school", name: "Z")
+    provision("b-school", name: "M")
+
+    # act
+    found = search_ids("school")
+
+    # assert
+    assert_equal %w[a-school b-school c-school], found
+  end
+
+  def test_search_honors_limit_and_offset
+    # arrange
+    %w[t1 t2 t3 t4 t5].each { |subdomain| provision(subdomain) }
+
+    # act
+    first_page = search_ids("t", limit: 2, offset: 0)
+    second_page = search_ids("t", limit: 2, offset: 2)
+    last_page = search_ids("t", limit: 2, offset: 4)
+    beyond = search_ids("t", limit: 2, offset: 10)
+
+    # assert
+    assert_equal %w[t1 t2], first_page
+    assert_equal %w[t3 t4], second_page
+    assert_equal %w[t5], last_page
+    assert_empty beyond
+  end
+
+  def test_search_without_match_is_empty
+    # arrange
+    provision("alfa")
+
+    # act
+    found = search_ids("zzz")
+
+    # assert
+    assert_empty found
+  end
+
+  def test_search_treats_underscore_as_literal
+    # arrange
+    provision("a_b", name: "Um")
+    provision("axb", name: "Dois")
+
+    # act
+    found = search_ids("a_b")
+
+    # assert
+    assert_equal %w[a_b], found
+  end
+
+  def test_search_treats_percent_as_literal
+    # arrange
+    provision("alfa", name: "Escola 50% off")
+    provision("beta", name: "Escola cheia")
+
+    # act
+    percent = search_ids("%")
+    wildcard = search_ids("a%a")
+
+    # assert
+    assert_equal %w[alfa], percent
+    assert_empty wildcard
+  end
+
+  def test_search_trims_surrounding_spaces_of_the_query
+    # arrange
+    provision("alfa")
+    provision("beta")
+
+    # act
+    found = search_ids("  alf ")
+
+    # assert
+    assert_equal %w[alfa], found
+  end
+
+  def test_count_totals_what_search_would_traverse
+    # arrange
+    provision("blue1")
+    provision("blue2")
+    provision("red")
+
+    # act
+    totals = [@adapter.count("blue"), @adapter.count("BLUE"), @adapter.count(""), @adapter.count(nil), @adapter.count("zzz")]
+
+    # assert
+    assert_equal [2, 2, 3, 3, 0], totals
+  end
+
+  def test_count_treats_wildcards_as_literal
+    # arrange
+    provision("a_b")
+    provision("axb")
+
+    # act
+    total = @adapter.count("a_b")
+
+    # assert
+    assert_equal 1, total
+  end
+
+  def test_count_is_independent_of_limit_and_offset
+    # arrange
+    %w[t1 t2 t3].each { |subdomain| provision(subdomain) }
+
+    # act
+    total = @adapter.count("t")
+    page = search_ids("t", limit: 1, offset: 1)
+
+    # assert
+    assert_equal 3, total
+    assert_equal %w[t2], page
+  end
+
+  def test_adapter_is_searchable
+    # arrange and act
+    searchable = Lucid::Backoffice::Tenancy.searchable?(@adapter)
+
+    # assert
+    assert searchable
+  end
+
   def test_health_of_a_tenant_in_sync_is_ok
     # arrange
     alfa = provision("alfa")
