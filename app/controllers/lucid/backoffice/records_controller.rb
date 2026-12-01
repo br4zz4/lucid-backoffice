@@ -17,6 +17,7 @@ module Lucid
         @ignored = (@page.ignored_filters + url_ignored).uniq
         @revealed = revealed
         @query_path = query_path
+        @label_column = label_column(@page.columns)
       end
 
       def query
@@ -98,6 +99,13 @@ module Lucid
         return view_context.link_to("#{column.name}#{mark}", index_path(q: params[:q], sort: column.name, dir: direction)) if column.category == Classification::PUBLIC
 
         view_context.button_tag("#{column.name}#{mark}", type: "submit", form: "lb-sort-form", name: "sort_toggle", value: "#{column.name}:#{direction}", class: "lb-sort")
+      end
+
+      def label_column(columns)
+        declared = resource&.label_from
+        return declared if declared && columns.any? { |column| column.name == declared }
+
+        columns.find { |column| column.name != "id" && %i[string text].include?(column.type) }&.name
       end
 
       def index_path(**options)

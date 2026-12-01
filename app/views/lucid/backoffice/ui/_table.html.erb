@@ -3,9 +3,9 @@
     <thead><tr><% columns.each do |column| %><th><%= local_assigns[:sort] ? sort.call(column) : column.name %><% unless column.category == "public" %> <small><%= column.category %></small><% end %></th><% end %></tr></thead>
     <tbody>
       <% rows.each do |cells| %>
-        <tr>
-          <% cells.each do |cell| %>
-            <td><%= link_to_row.call(cell, cells) %></td>
+        <tr<%= raw %( data-lb-href="#{ERB::Util.html_escape(row_href.call(cells))}") if local_assigns[:row_href] && row_href.call(cells) %>>
+          <% cells.each_with_index do |cell, index| %>
+            <td<%= raw ' class="lb-label-cell"' if local_assigns[:label_column] && cells[index].column.name == label_column %>><%= link_to_row.call(cell, cells) %></td>
           <% end %>
         </tr>
       <% end %>

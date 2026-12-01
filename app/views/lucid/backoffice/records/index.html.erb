@@ -7,11 +7,13 @@
 <% if @page.total.zero? %>
   <%= render "lucid/backoffice/ui/empty", message: t("lucid_backoffice.no_records", table: params[:table]) %>
 <% else %>
-  <%= render "lucid/backoffice/ui/table", columns: @page.columns, rows: @page.rows, sort: ->(column) { sort_header(column) },
+  <% show_path = ->(id) { current_tenant ? tenant_record_path(tenant_id: tenancy.identifier(current_tenant), table: params[:table], id: id) : record_path(table: params[:table], id: id) } %>
+  <% row_id = ->(cells) { cells.find { |c| c.column.name == "id" }&.value } %>
+  <%= render "lucid/backoffice/ui/table", columns: @page.columns, rows: @page.rows, sort: ->(column) { sort_header(column) }, label_column: @label_column,
+        row_href: ->(cells) { id = row_id.call(cells); id && show_path.call(id) },
         link_to_row: ->(cell, cells) {
-          id = cells.find { |c| c.column.name == "id" }&.value
           if cell.column.name == "id"
-            link_to cell.value, (current_tenant ? tenant_record_path(tenant_id: tenancy.identifier(current_tenant), table: params[:table], id: id) : record_path(table: params[:table], id: id))
+            link_to cell.value, show_path.call(cell.value), class: "lb-id"
           else
             render("lucid/backoffice/ui/value", cell: cell)
           end
