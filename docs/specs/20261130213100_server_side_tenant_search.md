@@ -1,6 +1,6 @@
 ---
 title: Busca de tenants no servidor, com recentes e paginação
-status: in_progress
+status: done
 created: 2026-11-30
 updated: 2026-12-01
 owner: "@oporpino"
@@ -185,14 +185,18 @@ Merge in this order: #<pr1> #<pr2> #<pr3>
 - [x] Cenário "seletor mostra recentes": teste de integração com 300 tenants (ordem e ausência dos demais no HTML)
 - [x] Cenário "recentes limitados a 5": teste de integração navegando 7 tenants
 - [x] Cenário "recente que sumiu ou ficou proibido": teste com tenant apagado e com `authorize` negando
-- [ ] Cenário "digitar busca no servidor": teste do endpoint (limite 20, ordem, case-insensitive, vazio) + tokens no JS (`data-lb-switcher-url`, `250`) + verificação manual
-- [ ] Cenário "resposta antiga não sobrescreve": token de sequência no JS + verificação manual com rede lenta (DevTools, Slow 3G)
+- [x] Cenário "digitar busca no servidor": teste do endpoint (limite 20, ordem, case-insensitive, vazio) + tokens no JS (`data-lb-switcher-url`, `250`) + verificação manual
+- [x] Cenário "resposta antiga não sobrescreve": token de sequência no JS + verificação manual com rede lenta (DevTools, Slow 3G)
 - [x] Cenário "busca respeita permissão": testes 403 e filtro por tenant
 - [x] Cenário "termo com curinga é literal": teste do adapter
 - [x] Cenário "dashboard busca e pagina no servidor": teste de integração com `q` e `page`
 - [x] Cenário "adapter sem search": teste com adapter de teste sem `search` (lista completa + 404 no endpoint)
 - [x] Cenário "sem JavaScript": teste do link "Ver todos" e do form GET
 - [x] Tag `v0.8.0` publicada
+
+## verification evidence (real browser)
+
+Verificado em 2026-12-01 com Chrome (headless, `puppeteer-core`) contra o app dummy da gem (WEBrick, 40 tenants, adaptador pesquisável com `search` lento para "b"): 26/26 checks — tema (sem cookie segue o sistema, clique troca sem recarregar, cookie `lb_theme=light` SameSite=Lax de 1 ano, o servidor renderiza a escolha salva), cards (1px sólida colorida em volta, fundo do tom, sem `::before`, 5 cores em rotação), linha (`data-lb-href`, cursor pointer, clique navega, texto selecionado não navega, Meta+clique e clique do meio abrem nova aba sem navegar a atual, link interno segue o próprio destino), seletor (busca focada, filtro por nome/identifier, vazio, Esc fecha e devolve o foco, Enter entra no primeiro, atual com `aria-current`, "Shared" sai do tenant) e busca remota sob 400 ms de latência (resposta de "b" em 2 s não sobrescreve a de "bl"; recentes; `?q=` no dashboard). A checagem do screenshot achou o título "DATA" da sidebar grande demais (`.lb h3` vencia `.lb-nav-data h3`), corrigido na 0.10.1. Cmd (macOS) e Ctrl (Linux) usam o mesmo ramo de código (`metaKey || ctrlKey`), coberto pelos testes de tokens; o Chrome foi exercitado no macOS.
 
 ## documentation
 

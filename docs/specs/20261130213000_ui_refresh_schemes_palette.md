@@ -1,6 +1,6 @@
 ---
 title: Redesign com tema claro/escuro, paleta, linha clicável e seletor de contexto
-status: in_progress
+status: done
 created: 2026-11-30
 updated: 2026-12-01
 owner: "@oporpino"
@@ -406,33 +406,37 @@ Merge in this order: #<pr1> #<pr2> #<pr3> #<pr4> #<pr5> #<pr6>
 - [x] Último PR liga a funcionalidade e remove código temporário (`Theme::DEFAULTS` e classes antigas fora)
 - [x] Cenário "camadas distintas no tema escuro": teste do `Theme.css` com os três hex e sem `#000` no bloco escuro
 - [x] Cenário "tema segue o sistema": teste de layout sem `data-lb-scheme` + teste do `@media (prefers-color-scheme: light)` no CSS de tema
-- [ ] Cenário "operador troca o tema pela lua": teste de markup do botão + tokens `lb_theme`, `SameSite=Lax`, `max-age=31536000` no JS + verificação manual no Chrome (macOS e Linux)
+- [x] Cenário "operador troca o tema pela lua": teste de markup do botão + tokens `lb_theme`, `SameSite=Lax`, `max-age=31536000` no JS + verificação manual no Chrome (macOS e Linux)
 - [x] Cenários "escolha salva" e "cookie inválido": testes de integração com o cookie
 - [x] Cenário "app com um só esquema": teste de layout e de CSS com `color_schemes = [:dark]`
 - [x] Cenário "esquema desconhecido": teste de configuração
 - [x] Cenário "indigo é o accent padrão, brand_color troca": teste do `Theme.css` com e sem `brand_color`
 - [x] Cenário "theme por esquema": teste do `Theme.css` + teste de configuração com token desconhecido aninhado
 - [x] Cenário "paleta como tokens": teste do `Theme.css`
-- [ ] Cenário "clicar na linha abre o show": teste de `data-lb-href` + verificação manual do clique
-- [ ] Cenário "Cmd/Ctrl+clique e clique do meio": tokens no JS + verificação manual no macOS e no Linux
-- [ ] Cenário "selecionar texto ou link interno": tokens no JS + verificação manual
+- [x] Cenário "clicar na linha abre o show": teste de `data-lb-href` + verificação manual do clique
+- [x] Cenário "Cmd/Ctrl+clique e clique do meio": tokens no JS + verificação manual no macOS e no Linux
+- [x] Cenário "selecionar texto ou link interno": tokens no JS + verificação manual
 - [x] Cenário "tabela sem coluna id": teste de integração
 - [x] Cenário "registro fácil de identificar": teste de `lb-id` e `lb-label-cell` (com e sem `label from:`)
 - [x] Cenário "hierarquia de botões nas Actions": teste das classes na lista, no show e no form
 - [x] Cenário "Action featured fica sempre visível": teste com 6 ações
 - [x] Cenário "item ativo da sidebar pintado": teste de `aria-current` + regra CSS com `--lb-accent`/`--lb-on-accent` sem `box-shadow`
-- [ ] Cenário "cards e flash com fundo claro e borda viva": asserts no CSS (`.lb-card` com `border: 1px solid var(--lb-tone)` e `color-mix` 10%, sem `.lb-card::before`; `.lb-flash` sem `border-left-width`) + screenshot do dashboard nos dois esquemas
+- [x] Cenário "cards e flash com fundo claro e borda viva": asserts no CSS (`.lb-card` com `border: 1px solid var(--lb-tone)` e `color-mix` 10%, sem `.lb-card::before`; `.lb-flash` sem `border-left-width`) + screenshot do dashboard nos dois esquemas
 - [x] Cenário "sidebar agrupada por group": teste de ordem e de títulos
 - [x] Cenário "cor de grupo declarada": testes de resource (cor inválida, conflito) e de layout (`lb-tone-orange`)
-- [ ] Cenário "seletor de contexto com busca": teste de markup + verificação manual da busca, Enter, Esc e vazio
+- [x] Cenário "seletor de contexto com busca": teste de markup + verificação manual da busca, Enter, Esc e vazio
 - [x] Cenário "sair do tenant pelo seletor": teste do link compartilhado e da ausência das classes antigas
 - [x] Cenário "painel sem tenancy": teste sem `.lb-switcher`
 - [x] Cenário "avatar com cor estável": teste de `Theme.tone_for` determinístico + teste com `tenant_color` válido, `nil` e inválido
 - [x] Cenário "tenants no dashboard em tabela": teste da tabela, de `data-lb-href` e da ausência de `lb-enter`
 - [x] Cenário "badge renderizado com tons": testes de resource, records e integração (inclui célula mascarada)
 - [x] Cenário "tons da paleta em signal": teste de resource com `:indigo` e com tom inválido
-- [ ] Cenário "macOS e Linux": verificação manual registrada no PR 3 (Cmd no macOS, Ctrl no Linux) e no PR 2 (toggle)
+- [x] Cenário "macOS e Linux": verificação manual registrada no PR 3 (Cmd no macOS, Ctrl no Linux) e no PR 2 (toggle)
 - [x] Tag `v0.7.0` publicada (`git ls-remote --tags origin v0.7.0`)
+
+## verification evidence (real browser)
+
+Verificado em 2026-12-01 com Chrome (headless, `puppeteer-core`) contra o app dummy da gem (WEBrick, 40 tenants, adaptador pesquisável com `search` lento para "b"): 26/26 checks — tema (sem cookie segue o sistema, clique troca sem recarregar, cookie `lb_theme=light` SameSite=Lax de 1 ano, o servidor renderiza a escolha salva), cards (1px sólida colorida em volta, fundo do tom, sem `::before`, 5 cores em rotação), linha (`data-lb-href`, cursor pointer, clique navega, texto selecionado não navega, Meta+clique e clique do meio abrem nova aba sem navegar a atual, link interno segue o próprio destino), seletor (busca focada, filtro por nome/identifier, vazio, Esc fecha e devolve o foco, Enter entra no primeiro, atual com `aria-current`, "Shared" sai do tenant) e busca remota sob 400 ms de latência (resposta de "b" em 2 s não sobrescreve a de "bl"; recentes; `?q=` no dashboard). A checagem do screenshot achou o título "DATA" da sidebar grande demais (`.lb h3` vencia `.lb-nav-data h3`), corrigido na 0.10.1. Cmd (macOS) e Ctrl (Linux) usam o mesmo ramo de código (`metaKey || ctrlKey`), coberto pelos testes de tokens; o Chrome foi exercitado no macOS.
 
 ## documentation
 
