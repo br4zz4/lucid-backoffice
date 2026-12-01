@@ -12,10 +12,13 @@
     <% if @invalid %><p class="lb-flash lb-flash-error"><%= @invalid %></p><% end %>
     <% if @snapshot %>
       <%= render "lucid/backoffice/actions/preview", changes: @changes, listings: @listings %>
+      <% gated = Lucid::Backoffice.configuration.reason_required?(@action_class.reason_kind) || expected.present? %>
       <%= hidden_field_tag :snapshot, @snapshot %>
       <% if @nonce %><%= hidden_field_tag :nonce, @nonce %><% end %>
-      <label><%= t("lucid_backoffice.reason") %></label>
-      <%= text_field_tag :reason, nil, minlength: Lucid::Backoffice.configuration.reveal_reason_min, required: true, data: { lb_reason: true } %>
+      <% if Lucid::Backoffice.configuration.reason_required?(@action_class.reason_kind) %>
+        <label><%= t("lucid_backoffice.reason") %></label>
+        <%= text_field_tag :reason, nil, minlength: Lucid::Backoffice.configuration.reveal_reason_min, required: true, data: { lb_reason: true } %>
+      <% end %>
       <% if expected %>
         <label><%= t("lucid_backoffice.type_to_confirm", expected: expected) %></label>
         <%= text_field_tag :confirmation, nil, autocomplete: "off", data: { lb_confirmation: true } %>
@@ -23,11 +26,11 @@
       <% if @action_class.submits.any? %>
         <% @action.available_submits.each do |option| %>
           <%= button_tag option[:label], type: "submit", class: "lb-button #{expected ? "lb-button-danger" : "lb-button-primary"}", formmethod: :post, formaction: lb_routes.run_action_path(action_key: @action_class.key),
-                         disabled: true, name: "submit", value: option[:key], data: { lb_submit: true } %>
+                         disabled: gated, name: "submit", value: option[:key], data: { lb_submit: true } %>
         <% end %>
       <% else %>
         <%= submit_tag t("lucid_backoffice.execute"), class: "lb-button #{expected ? "lb-button-danger" : "lb-button-primary"}", formmethod: :post, formaction: lb_routes.run_action_path(action_key: @action_class.key),
-                       disabled: true, name: nil, data: { lb_submit: true } %>
+                       disabled: gated, name: nil, data: { lb_submit: true } %>
       <% end %>
     <% end %>
   <% end %>

@@ -22,3 +22,5 @@ Without JavaScript the eye reads `Revealed until HH:MM`. Tabs do not talk to eac
 ## What a reveal frees
 
 A revealed category frees reading, searching, filtering and sorting by its columns. Without it the column is masked in lists and previews and absent from the filter menu. Action form fields do not depend on the reveal: see unlocking in `docs/actions.md`. Ending the reveal makes stored search criteria on those columns ignored, with a warning.
+
+With `config.require_reason = false` (or `{ reveal: false }`) the eye asks for no reason and the reveal and its events record `reason disabled`.

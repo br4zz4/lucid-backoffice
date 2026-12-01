@@ -1133,4 +1133,152 @@ class ActionRunnerTest < ActionTest
     # assert
     refute_includes action_events.sole.attributes.to_json, "SEGREDO-NO-EVENTO"
   end
+
+  def test_typed_reason_is_kept_exactly_when_required
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = true
+    account = create_account
+
+    # act
+    run_action(role_action, record: account, params: { role: "coordinator" }, reason: "cliente pediu estorno")
+
+    # assert
+    assert_equal "cliente pediu estorno", action_events.sole.reason
+  end
+
+  def test_default_still_rejects_a_blank_reason
+    # arrange
+    configure_actions
+    account = create_account
+
+    # act
+    result = run_action(role_action, record: account, params: { role: "coordinator" }, reason: nil)
+
+    # assert
+    assert_equal :invalid, result.status
+    assert_equal "teacher", account.reload.role
+  end
+
+  def test_action_disabled_runs_with_a_blank_reason_and_records_reason_disabled
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+    account = create_account
+
+    # act
+    result = run_action(role_action, record: account, params: { role: "coordinator" }, reason: nil)
+
+    # assert
+    assert_equal [:ok, "coordinator"], [result.status, account.reload.role]
+    assert_equal ["backoffice.action.change_user_role", "reason disabled"], [action_events.sole.name, action_events.sole.reason]
+  end
+
+  def test_action_disabled_runs_with_a_short_reason_kept_as_typed
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = { action: false }
+    account = create_account
+
+    # act
+    result = run_action(role_action, record: account, params: { role: "coordinator" }, reason: "  curto  ")
+
+    # assert
+    assert_equal :ok, result.status
+    assert_equal "curto", action_events.sole.reason
+  end
+
+  def test_action_disabled_passes_reason_disabled_to_perform
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+    seen = nil
+    action_class = build_action do
+      on :accounts
+      perform { seen = reason }
+    end
+
+    # act
+    run_action(action_class, record: create_account, reason: "")
+
+    # assert
+    assert_equal "reason disabled", seen
+  end
+
+  def test_action_disabled_passes_a_typed_reason_to_perform
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+    seen = nil
+    action_class = build_action do
+      on :accounts
+      perform { seen = reason }
+    end
+
+    # act
+    run_action(action_class, record: create_account, reason: "  cliente pediu  ")
+
+    # assert
+    assert_equal "cliente pediu", seen
+  end
+
+  def test_action_disabled_keeps_the_subjects_and_payload_in_the_event
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+    account = create_account
+
+    # act
+    run_action(role_action, record: account, params: { role: "coordinator" }, reason: nil)
+
+    # assert
+    event = action_events.sole
+    assert_equal "reason disabled", event.reason
+    assert_equal "ok", event.outcome
+    assert_equal "coordinator", account.reload.role
+  end
+
+  def test_other_kind_disabled_keeps_the_action_reason_required
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = { reveal: false, impersonation: false }
+    account = create_account
+
+    # act
+    result = run_action(role_action, record: account, params: { role: "coordinator" }, reason: "")
+
+    # assert
+    assert_equal [:invalid, "reason must have at least 10 characters"], [result.status, result.message]
+    assert_empty action_events
+  end
+
+  def test_action_following_another_kind_requires_the_reason_when_only_action_is_disabled
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = { action: false }
+    account = create_account
+    action_class = role_action { reason_kind :impersonation }
+
+    # act
+    result = run_action(action_class, record: account, params: { role: "coordinator" }, reason: "curto")
+
+    # assert
+    assert_equal [:invalid, "reason must have at least 10 characters"], [result.status, result.message]
+    assert_equal "teacher", account.reload.role
+  end
+
+  def test_action_following_a_disabled_kind_skips_the_reason
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = { impersonation: false }
+    account = create_account
+    action_class = role_action { reason_kind :impersonation }
+
+    # act
+    result = run_action(action_class, record: account, params: { role: "coordinator" }, reason: nil)
+
+    # assert
+    assert_equal :ok, result.status
+    assert_equal "reason disabled", action_events.sole.reason
+  end
 end

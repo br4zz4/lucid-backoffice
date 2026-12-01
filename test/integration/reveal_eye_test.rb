@@ -109,6 +109,75 @@ class RevealEyeIntegrationTest < PanelTest
     assert_empty form.css("[name=category]")
   end
 
+  def test_eye_has_no_reason_field_when_reason_is_disabled
+    # arrange
+    configure_multi { |config| config.require_reason = false }
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    form = reveal_form
+    assert form
+    assert_empty form.css("textarea")
+    assert_empty form.css("[name=reason]")
+    assert_empty form.css("[data-lb-reason]")
+    assert_empty form.css("label")
+    refute form.at_css("[data-lb-submit]").key?("disabled")
+    assert_equal "alfa", form.at_css("input[type=hidden][name=tenant_id]")["value"]
+  end
+
+  def test_eye_keeps_the_reason_field_when_only_another_kind_is_disabled
+    # arrange
+    configure_multi { |config| config.require_reason = { action: false } }
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    textarea = reveal_form.at_css("textarea[name=reason][data-lb-reason]")
+    assert textarea
+    assert textarea.key?("required")
+    assert_equal Lucid::Backoffice.configuration.reveal_reason_min.to_s, textarea["minlength"]
+  end
+
+  def test_eye_hides_the_reason_field_when_only_reveal_is_disabled
+    # arrange
+    configure_multi { |config| config.require_reason = { reveal: false } }
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    assert_empty reveal_form.css("[name=reason]")
+  end
+
+  def test_posting_the_eye_form_without_a_reason_reveals_and_records_reason_disabled
+    # arrange
+    configure_multi { |config| config.require_reason = false }
+
+    # act
+    post "/backoffice/reveals", params: { tenant_id: "alfa" }, headers: as(1)
+
+    # assert
+    assert_response :redirect
+    assert_operator Lucid::Backoffice::Reveal.active.count, :>, 0
+    assert_equal ["reason disabled"], Lucid::Backoffice::Reveal.active.map(&:reason).uniq
+    assert_equal ["reason disabled"], events("backoffice.reveal.grant").map(&:reason).uniq
+  end
+
+  def test_js_asset_tolerates_a_reason_form_without_the_reason_field
+    # arrange
+    source = File.read(File.expand_path("../../app/assets/lucid_backoffice.js", __dir__))
+
+    # act
+    block = source[/data-lb-reason-form.*?(?=data-lb-action-form)/m]
+
+    # assert
+    assert block, "missing data-lb-reason-form block before data-lb-action-form"
+    assert_match(/if \(!reason\b/, block)
+  end
+
   def test_dialog_submit_is_enabled_without_js_and_states_the_duration
     # arrange
     configure_multi { |config| config.reveal_duration = 30 * 60 }
