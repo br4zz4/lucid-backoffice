@@ -19,7 +19,7 @@ module Lucid
       end
 
       helper_method :current_operator, :allowed?, :lucid_backoffice_menu, :tenancy, :current_tenant, :lb_routes,
-                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone
+                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :context_table_groups
 
       private
 
@@ -118,6 +118,15 @@ module Lucid
 
       def context_switch_tenants
         tenancy.tenants.select { |tenant| allowed?(:view_tenant, { tenant: tenant }) }
+      end
+
+      def context_table_groups
+        grouped = context_tables.group_by { |table| Resource.for(table)&.group }
+        groups = grouped.except(nil).map do |group, tables|
+          [group, t("lucid_backoffice.groups.#{group}", default: group.to_s.humanize), tables]
+        end.sort_by { |_group, title, _tables| title.downcase }
+        groups << [nil, t("lucid_backoffice.data"), grouped[nil]] if grouped[nil]
+        groups
       end
 
       def table_link(table)

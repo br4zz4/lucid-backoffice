@@ -494,4 +494,124 @@ class ResourceTest < DataTest
     # assert
     assert_equal tones, resource.display["status"][:tones]
   end
+
+  def test_signal_accepts_every_palette_tone
+    # arrange
+    tones = Lucid::Backoffice::Theme::PALETTE.each_with_index.to_h { |tone, index| [:"v#{index}", tone] }
+    values = tones.keys.each_with_index.to_h { |key, index| [index, key.to_s] }
+
+    # act
+    resource = signal_resource(:ghosts, tones: tones, values: values)
+
+    # assert
+    assert_equal tones, resource.display["status"][:tones]
+  end
+
+  def badge_resource(table, **options, &block)
+    Class.new(Resource) do
+      self.table(table)
+      class_eval(&block) if block
+      column :status, :badge, **options
+    end
+  end
+
+  def test_badge_column_stores_its_declaration_in_display
+    # arrange
+    tones = { pending: :indigo, succeeded: :lime }
+
+    # act
+    resource = badge_resource(:signal_orders, tones: tones)
+    display = resource.display["status"]
+
+    # assert
+    assert_equal :badge, display[:type]
+    assert_equal tones, display[:tones]
+    assert resource.badge("status")
+  end
+
+  def test_badge_returns_nil_for_a_column_that_is_not_a_badge
+    # arrange
+    resource = signal_resource(:signal_orders, tones: SIGNAL_TONES)
+
+    # act
+    declaration = resource.badge("status")
+
+    # assert
+    assert_nil declaration
+    assert_nil resource.badge("missing")
+  end
+
+  def test_badge_without_enum_without_values_and_without_tones_is_valid
+    # arrange
+    # act
+    resource = badge_resource(:ghosts)
+
+    # assert
+    assert resource.badge("status")
+  end
+
+  def test_badge_without_enum_accepts_tones_for_any_key
+    # arrange
+    tones = { anything: :magenta }
+
+    # act
+    resource = badge_resource(:ghosts, tones: tones)
+
+    # assert
+    assert_equal tones, resource.display["status"][:tones]
+  end
+
+  def test_badge_accepts_every_tone_of_the_theme
+    # arrange
+    tones = Lucid::Backoffice::Theme::TONES.each_with_index.to_h { |tone, index| [:"v#{index}", tone] }
+    values = tones.keys.each_with_index.to_h { |key, index| [index, key.to_s] }
+
+    # act
+    resource = badge_resource(:ghosts, tones: tones, values: values)
+
+    # assert
+    assert_equal tones, resource.display["status"][:tones]
+  end
+
+  def test_badge_value_without_a_tone_is_valid
+    # arrange
+    tones = SIGNAL_TONES.except(:failed)
+
+    # act
+    resource = badge_resource(:signal_orders, tones: tones)
+
+    # assert
+    assert_equal tones, resource.display["status"][:tones]
+  end
+
+  def test_badge_tone_naming_a_missing_key_is_a_configuration_conflict
+    # arrange
+    tones = SIGNAL_TONES.merge(ghost: :ok)
+
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { badge_resource(:signal_orders, tones: tones) }
+
+    # assert
+    assert_match(/ghost/, error.message)
+  end
+
+  def test_badge_tone_outside_the_theme_is_a_configuration_conflict
+    # arrange
+    tones = SIGNAL_TONES.merge(failed: :purple)
+
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { badge_resource(:signal_orders, tones: tones) }
+
+    # assert
+    assert_match(/purple/, error.message)
+  end
+
+  def test_badge_tone_outside_the_theme_without_enum_is_a_configuration_conflict
+    # arrange
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { badge_resource(:ghosts, tones: { on: :purple }) }
+
+    # assert
+    assert_match(/purple/, error.message)
+  end
 end
