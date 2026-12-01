@@ -44,6 +44,37 @@ class AccessIntegrationTest < PanelTest
     assert_equal [403] * 4, statuses
   end
 
+  def test_page_routes_without_operator_redirect_to_login
+    # arrange
+    configure_panel(permissions: { 1 => %i[view_dashboard] })
+    Lucid::Backoffice.register(:app) { |panel| panel.page(:billing, label: "Billing", context: :any) }
+
+    # act
+    results = ["/backoffice/pages/billing", "/backoffice/tenants/alfa/pages/billing"].map do |path|
+      get path
+      response.location
+    end
+
+    # assert
+    assert_equal ["http://www.example.com/login"] * 2, results
+  end
+
+  def test_default_denies_page_routes_for_authenticated_operator
+    # arrange
+    create_tenant_schemas
+    configure_panel(tenancy: FakeTenancy.new)
+    Lucid::Backoffice.register(:app) { |panel| panel.page(:billing, label: "Billing", context: :any) }
+
+    # act
+    statuses = ["/backoffice/pages/billing", "/backoffice/tenants/alfa/pages/billing"].map do |path|
+      get path, headers: as(1)
+      response.status
+    end
+
+    # assert
+    assert_equal [403, 403], statuses
+  end
+
   def test_default_denies_reveal
     # arrange
     configure_panel

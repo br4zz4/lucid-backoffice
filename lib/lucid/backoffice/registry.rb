@@ -19,13 +19,14 @@ module Lucid
 
       # Collects the declarations of one +register+ block.
       class Collector
-        attr_reader :menu_items, :cards, :sections, :permissions
+        attr_reader :menu_items, :cards, :sections, :permissions, :pages
 
         def initialize
           @menu_items = []
           @cards = []
           @sections = []
           @permissions = []
+          @pages = []
         end
 
         def menu(label:, path:, permission: :view_dashboard, group: nil)
@@ -52,6 +53,10 @@ module Lucid
           section(name, partial: partial, on: :tenant, permission: permission)
         end
 
+        def page(key, label:, **options, &block)
+          @pages << Lucid::Backoffice::Page.build(key, label: label, **options, &block)
+        end
+
         def permission(name)
           @permissions << name.to_sym
         end
@@ -73,6 +78,8 @@ module Lucid
       def cards(on: :dashboard) = entries.values.flat_map(&:cards).select { |card| card.on == on }
       def sections(on: :tenant) = entries.values.flat_map(&:sections).select { |section| section.on == on }
       def permissions = entries.values.flat_map(&:permissions)
+      def pages = entries.values.flat_map(&:pages)
+      def page(key) = pages.find { |found| found.key == key.to_sym }
 
       def reset!
         @entries = {}
@@ -84,6 +91,8 @@ module Lucid
           duplicate = cards(on: place).group_by(&:key).find { |_key, found| found.size > 1 }
           raise Error::ConfigurationConflict, "card #{duplicate.first.inspect} is declared twice on #{place.inspect}" if duplicate
         end
+        duplicate = pages.group_by(&:key).find { |_key, found| found.size > 1 }
+        raise Error::ConfigurationConflict, "page #{duplicate.first.inspect} is declared twice" if duplicate
         known = Lucid::Backoffice.configuration.categories
         entries.values.flat_map(&:cards).each do |card|
           next if card.category.nil? || known.include?(card.category)

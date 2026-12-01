@@ -1,0 +1,3 @@
+<%= render "lucid/backoffice/ui/page_header", title: @page.label, crumbs: lb_context_crumbs + [[@page.label, nil]] %>
+<%= render "lucid/backoffice/ui/cards", results: @cards, ctx: @ctx, period: @period %>
+<% @sections.each do |section| %><%= render "lucid/backoffice/ui/section", section: section, tenant: current_tenant, ctx: @ctx %><% end %>
