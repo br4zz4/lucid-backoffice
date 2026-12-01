@@ -269,6 +269,11 @@ module Lucid
           @label = { block: block, from: from&.to_s }
         end
 
+        # @return [String, nil] the column the +label+ reads from
+        def label_from
+          @label&.dig(:from)
+        end
+
         # @return [String] the label of a row, masked by the category of the column it came from
         def label_for(row, revealed: [])
           return row["id"].to_s unless @label

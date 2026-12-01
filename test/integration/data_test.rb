@@ -1508,6 +1508,178 @@ class DataIntegrationTest < PanelTest
     assert_match(/animation:\s*none/, rule)
   end
 
+  def test_every_row_carries_the_show_path_in_data_lb_href
+    # arrange
+    3.times { insert_student }
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+    hrefs = dom.css("tbody tr").map { |tr| tr["data-lb-href"] }
+
+    # assert
+    assert_equal %w[/backoffice/data/students/1 /backoffice/data/students/2 /backoffice/data/students/3], hrefs
+  end
+
+  def test_tenant_row_carries_the_tenant_show_path
+    # arrange
+    configure_tenant_data
+
+    # act
+    get "/backoffice/tenants/alfa/data/students", headers: as(1)
+
+    # assert
+    assert_equal ["/backoffice/tenants/alfa/data/students/1"], dom.css("tbody tr").map { |tr| tr["data-lb-href"] }
+  end
+
+  def test_row_href_follows_the_resource_shaped_columns
+    # arrange
+    Class.new(Lucid::Backoffice::Resource) do
+      table :students
+      columns :id, :owner_type
+    end
+    insert_student
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+
+    # assert
+    assert_equal ["/backoffice/data/students/1"], dom.css("tbody tr").map { |tr| tr["data-lb-href"] }
+  end
+
+  def test_table_without_an_id_column_has_no_clickable_rows
+    # arrange
+    connection.execute("CREATE TABLE public.bo_no_id (label varchar)")
+    connection.execute("INSERT INTO public.bo_no_id (label) VALUES ('a'), ('b')")
+
+    # act
+    begin
+      get "/backoffice/data/bo_no_id", headers: as(1)
+      rows = dom.css("tbody tr")
+      hrefs = rows.map { |tr| tr["data-lb-href"] }
+    ensure
+      connection.execute("DROP TABLE public.bo_no_id")
+    end
+
+    # assert
+    assert_response :ok
+    assert_equal 2, rows.size
+    assert_equal [nil, nil], hrefs
+    assert_empty dom.css("tbody tr[data-lb-href]")
+  end
+
+  def test_id_cell_is_a_pill_link_to_the_record
+    # arrange
+    insert_student
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+    link = dom.at_css("tbody tr td a.lb-id")
+
+    # assert
+    assert_equal "/backoffice/data/students/1", link["href"]
+    assert_equal "1", link.text.strip
+    assert_equal 1, dom.css("tbody a.lb-id").size
+  end
+
+  def test_tenant_id_cell_pill_links_inside_the_tenant
+    # arrange
+    configure_tenant_data
+
+    # act
+    get "/backoffice/tenants/alfa/data/students", headers: as(1)
+
+    # assert
+    assert_equal "/backoffice/tenants/alfa/data/students/1", dom.at_css("tbody a.lb-id")["href"]
+  end
+
+  def label_cell_headers
+    headers = dom.css("thead th").map { |th| th.children.first.text.strip }
+    dom.css("tbody tr").first.css("td").each_with_index.select { |td, _| td["class"].to_s.split.include?("lb-label-cell") }.map { |_, index| headers[index] }
+  end
+
+  def test_resource_label_from_marks_that_column_as_the_label_cell
+    # arrange
+    Class.new(Lucid::Backoffice::Resource) do
+      table :students
+      label(from: :email) { |row| row["email"] }
+    end
+    insert_student
+    insert_student
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+    marked = dom.css("tbody tr td.lb-label-cell").size
+
+    # assert
+    assert_equal %w[email], label_cell_headers
+    assert_equal 2, marked
+  end
+
+  def test_without_a_resource_label_the_first_text_column_after_id_is_the_label_cell
+    # arrange
+    insert_student
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+
+    # assert
+    assert_equal %w[owner_type], label_cell_headers
+  end
+
+  def test_label_cell_skips_non_text_columns_after_id
+    # arrange
+    Class.new(Lucid::Backoffice::Resource) do
+      table :students
+      columns :id, :guardian_id, :score, :status, :email
+    end
+    insert_student
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+
+    # assert
+    assert_equal %w[status], label_cell_headers
+  end
+
+  def test_table_without_text_columns_has_no_label_cell
+    # arrange
+    Class.new(Lucid::Backoffice::Resource) do
+      table :students
+      columns :id, :guardian_id, :score
+    end
+    insert_student
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+
+    # assert
+    assert_empty dom.css(".lb-label-cell")
+  end
+
+  def test_script_implements_the_clickable_row_behavior
+    # arrange
+    source = File.read(File.expand_path("../../app/assets/lucid_backoffice.js", __dir__))
+
+    # act
+    missing = %w[data-lb-href metaKey ctrlKey auxclick getSelection noopener].reject { |token| source.include?(token) }
+
+    # assert
+    assert_empty missing
+  end
+
+  def test_served_script_carries_the_clickable_row_behavior
+    # arrange
+    path = "/backoffice/assets/lucid_backoffice.js"
+
+    # act
+    get path
+    missing = %w[data-lb-href metaKey ctrlKey auxclick getSelection noopener].reject { |token| response.body.include?(token) }
+
+    # assert
+    assert_response :ok
+    assert_empty missing
+  end
+
   def test_served_stylesheet_carries_the_signal_rules
     # arrange
     declare_signal

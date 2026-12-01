@@ -181,3 +181,17 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 });
+
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll("tr[data-lb-href]").forEach(function (row) {
+    var go = function (event) {
+      if (event.target.closest("a, button, input, select, textarea, summary, label")) { return; }
+      if (String(window.getSelection()).length > 0) { return; }
+      var href = row.getAttribute("data-lb-href");
+      if (event.metaKey || event.ctrlKey || event.button === 1) { window.open(href, "_blank", "noopener"); return; }
+      if (event.button === 0) { window.location.href = href; }
+    };
+    row.addEventListener("click", go);
+    row.addEventListener("auxclick", go);
+  });
+});
