@@ -2,6 +2,7 @@ document.addEventListener("DOMContentLoaded", function () {
   document.querySelectorAll("[data-lb-reason-form]").forEach(function (form) {
     var reason = form.querySelector("[data-lb-reason]");
     var submit = form.querySelector("[data-lb-submit]");
+    if (!reason || !submit) { return; }
     var minimum = parseInt(reason.getAttribute("minlength"), 10) || 0;
     var sync = function () { submit.disabled = reason.value.trim().length < minimum; };
     reason.addEventListener("input", sync);
@@ -15,15 +16,15 @@ document.addEventListener("DOMContentLoaded", function () {
     var reason = form.querySelector("[data-lb-reason]");
     var submits = form.querySelectorAll("[data-lb-submit]");
     var confirmation = form.querySelector("[data-lb-confirmation]");
-    if (!reason || submits.length === 0) { return; }
-    var minimum = parseInt(reason.getAttribute("minlength"), 10) || 0;
+    if (submits.length === 0 || (!reason && !confirmation)) { return; }
+    var minimum = reason ? parseInt(reason.getAttribute("minlength"), 10) || 0 : 0;
     var expected = form.getAttribute("data-lb-expected");
     var sync = function () {
-      var ok = reason.value.trim().length >= minimum;
+      var ok = !reason || reason.value.trim().length >= minimum;
       if (confirmation) { ok = ok && confirmation.value === expected; }
       submits.forEach(function (submit) { submit.disabled = !ok; });
     };
-    reason.addEventListener("input", sync);
+    if (reason) { reason.addEventListener("input", sync); }
     if (confirmation) { confirmation.addEventListener("input", sync); }
     sync();
   });

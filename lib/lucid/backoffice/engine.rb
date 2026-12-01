@@ -20,6 +20,11 @@ module Lucid
         app.config.filter_parameters |= %i[criteria filter_value filter fields]
       end
 
+      config.after_initialize do
+        disabled = Lucid::Backoffice.configuration.reasons_disabled
+        Rails.logger.warn("[lucid-backoffice] reason disabled for: #{disabled.join(", ")}") if Rails.env.production? && disabled.any?
+      end
+
       rake_tasks do
         load File.expand_path("../../tasks/lucid_backoffice.rake", __dir__)
       end

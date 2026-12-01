@@ -21,7 +21,7 @@
             <% if tenancy.multi_tenant? %><td><%= event.tenant_identifier %></td><% end %>
             <td><%= event.outcome %></td>
             <td><%= Array(event.subjects).map { |s| [s["type"], s["name"], s["id"]].compact.join(" ") }.join(", ") %></td>
-            <td><%= event.reason %></td>
+            <td><% if event.reason == Lucid::Backoffice::REASON_DISABLED %><span class="lb-muted"><%= t("lucid_backoffice.reason_disabled") %></span><% else %><%= event.reason %><% end %></td>
           </tr>
         <% end %>
       <% end %>
