@@ -208,8 +208,31 @@ document.addEventListener("DOMContentLoaded", function () {
       items.forEach(function (li) { var hit = li.textContent.toLowerCase().indexOf(term) !== -1; li.hidden = !hit; if (hit) { shown++; } });
       if (empty) { empty.hidden = shown > 0; }
     };
-    switcher.addEventListener("toggle", function () { if (switcher.open) { search.value = ""; filter(); search.focus(); } });
-    search.addEventListener("input", filter);
+    switcher.addEventListener("toggle", function () { if (switcher.open) { search.value = ""; search.dispatchEvent(new Event("input")); search.focus(); } });
+    var url = search.getAttribute("data-lb-switcher-url");
+    var list = switcher.querySelector("[data-lb-switcher-list]");
+    var heading = switcher.querySelector("[data-lb-switcher-heading]");
+    if (url && list) {
+      var recents = list.innerHTML;
+      var timer = null;
+      var latest = 0;
+      var failed = search.getAttribute("data-lb-failed") || "";
+      search.addEventListener("input", function () {
+        clearTimeout(timer);
+        var term = search.value.trim();
+        if (heading) { heading.hidden = term !== ""; }
+        if (term === "") { latest++; list.innerHTML = recents; return; }
+        timer = setTimeout(function () {
+          var seq = ++latest;
+          fetch(url + "?q=" + encodeURIComponent(term), { credentials: "same-origin", headers: { "Accept": "text/html" } })
+            .then(function (response) { if (!response.ok) { throw new Error(response.status); } return response.text(); })
+            .then(function (html) { if (seq === latest) { list.innerHTML = html; } })
+            .catch(function () { if (seq === latest) { list.innerHTML = '<p class="lb-none">' + failed + "</p>"; } });
+        }, 250);
+      });
+    } else {
+      search.addEventListener("input", filter);
+    }
     search.addEventListener("keydown", function (event) {
       if (event.key === "Escape") { switcher.open = false; switcher.querySelector("summary").focus(); }
       if (event.key === "Enter") {

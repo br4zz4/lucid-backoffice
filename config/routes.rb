@@ -4,6 +4,7 @@ Lucid::Backoffice::Engine.routes.draw do
   get "assets/theme.css", to: "assets#theme", as: :lb_theme, format: false
   get "assets/:name", to: "assets#show", as: :lb_asset, constraints: { name: /lucid_backoffice\.(css|js)/ }, format: false
   get "activity", to: "activity_events#index", as: :activity
+  get "context/tenants", to: "tenants#search", as: :context_tenants
   post "reveals", to: "reveals#create", as: :reveals
   delete "reveals", to: "reveals#destroy_all", as: :reveals_all
   get "actions/:action_key/new", to: "actions#new", as: :new_action

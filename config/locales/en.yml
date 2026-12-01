@@ -28,6 +28,9 @@ en:
     no_tenant_found: No tenant found
     identifier: Identifier
     schema: Schema
+    recent_tenants: Recent
+    all_tenants: See all
+    search_failed: Search failed
     toggle_scheme: Toggle light/dark theme
     tenants: Tenants
     week: Week
