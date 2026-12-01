@@ -1,6 +1,6 @@
 ---
 title: Cards em toda página, menu configurável, pages declarativas e diagnóstico
-status: proposed
+status: in_progress
 created: 2026-11-30
 updated: 2026-11-30
 owner: "@oporpino"
@@ -496,47 +496,47 @@ Merge in this order: #<pr1> #<pr2> #<pr3> #<pr4> #<pr5> #<pr6> #<pr7> #<pr8> #<p
 
 # definition of done
 
-- [ ] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
-- [ ] Testes automáticos passando — `test.diff` e lint locais verdes e CI do PR verde (a suíte completa roda só no CI, nunca local)
-- [ ] Toda task do "how" executada
-- [ ] Documentação atualizada (`plugins.md`, `resources.md`, `configuration.md`, `customization.md`, `security.md`, `testing.md`, `diagnostics.md`, README, CHANGELOG, template do install)
-- [ ] Staging: `staging: none` na gem; o ping das telas roda no luneta (spec `20261130213300`)
+- [x] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
+- [x] Testes automáticos passando (CI verde nos PRs #76-#84 e na main, run após o merge de #84) — `test.diff` e lint locais verdes e CI do PR verde (a suíte completa roda só no CI, nunca local)
+- [x] Toda task do "how" executada
+- [x] Documentação atualizada (`plugins.md`, `resources.md`, `configuration.md`, `customization.md`, `security.md`, `testing.md`, `diagnostics.md`, README, CHANGELOG, template do install)
+- [x] Staging: `staging: none` na gem (default global, sem `## Staging` no AGENTS.md); o ping das telas roda na spec do luneta `20261130213300` (PR lunetamagica#320)
 - [ ] Banner `FINISHED` impresso como última saída (`br4zz4:finish`, Step 7), só com todos os itens acima marcados
-- [ ] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
-- [ ] Último PR liga a funcionalidade e remove código temporário (`Registry::Card` antigo removido no PR 1; sem código morto)
-- [ ] Pilha parte da `main` com `v0.7.0` (`git merge-base --is-ancestor v0.7.0 feat/cards-1`) e a versão do PR 9 é a próxima minor livre (`git tag --list 'v0.*' --sort=-v:refname | head -1` conferido antes do bump)
-- [ ] Cenário "card calculado com formato": teste dos 4 formatos e do nil
-- [ ] Cenário "lambda antigo com period": teste de integração com `->(period) { period.range }` e `?period=month`
-- [ ] Cenário "declaração inválida falha no boot": testes de `Card.build`/`Registry.validate!` para cada opção citada
-- [ ] Cenário "card com HTML do app": teste de integração com partial do dummy (locals `card`, `ctx`)
-- [ ] Cenário "tom declarado vence a rotação": teste de classe `lb-tone-danger`, ausência de classe sem `tone:` e tom inválido
-- [ ] Cenário "card leva à lista filtrada": teste do href com `table:`/`filter:` no tenant e com `path:` callable
-- [ ] Cenário "tendência contra o período anterior": teste de `Period#previous`, das duas chamadas e dos sinais `+`, `−` e `0`
-- [ ] Cenário "card com categoria fica mascarado": teste sem e com Reveal, sem tom e sem trend quando mascarado
-- [ ] Cenário "falha de card não derruba a página": teste com `raise_render_errors` false (200, `lb-card-error`, `Rails.error.report`) e true (levanta)
-- [ ] Cenário "card de tenant roda dentro do tenant": teste que o lambda vê o tenant (adapter de teste registra `with`)
-- [ ] Cenário "cards na lista da tabela": teste da posição, do `ctx.table` e dos links de período preservando `q`/`sort`/`dir`
-- [ ] Cenário "cards no registro": teste do `ctx.record`, da ausência de `_period` e do `ConfigurationConflict` sem model
-- [ ] Cenário "permissão do card": teste com `authorize` negando e lambda não chamado
-- [ ] Cenário "seções na home e no tenant": teste de `r.section(on: :dashboard)`, do alias `tenant_section` e da seção que falha
-- [ ] Cenário "home com atividade recente": teste da ordem, do limite 10, do link, da permissão e de `dashboard_activity = false`
-- [ ] Cenário "page declarativa no contexto compartilhado": teste de 200, 403 e 404
-- [ ] Cenário "page no contexto do tenant": teste das duas rotas com `:tenant` e `:any`, e do `ctx.tenant`
-- [ ] Cenário "page duplicada": teste de `Registry.validate!`
-- [ ] Cenário "menu apontando para tabela segue o contexto": teste de layout nos dois contextos e com `:browse` negado
-- [ ] Cenário "menu apontando para page ou path": teste de href, contexto padrão, `context: :any` e lambda com tenant
-- [ ] Cenário "menu inválido": testes de `Collector#menu` e `validate!`
-- [ ] Cenário "ícones": teste do `<svg aria-hidden>` e da partial do app; `NOTICE` presente no `gem build` (`gem contents` ou `spec.files`)
-- [ ] Cenário "grupo do menu compartilha título e cor": teste de ordem, tradução e `lb-tone-orange`
-- [ ] Cenário "configuração errada aparece com sugestão": testes de `Diagnostics.check` (nome, sugestão, location, índice), da rake (saída e código 0/1) e da assertion
-- [ ] Cenário "checagem em app multi-tenant": teste com adapter de dois schemas, consultando só o primeiro tenant
-- [ ] Cenário "diagnóstico em desenvolvimento": teste de integração com `Rails.env` = development (botão, abas, SQL completo, origem, falha de card com `data-lb-diagnostic`) + verificação manual de Esc nos navegadores do macOS e do Linux
-- [ ] Cenário "excesso de queries": teste do coletor com 87 queries
-- [ ] Cenário "diagnóstico fora de desenvolvimento é redigido": teste com production stubado (fingerprint, exceção sem mensagem e operador sem `:view_diagnostics` sem botão)
-- [ ] Cenário "diagnóstico desligado": teste que nenhum assinante é registrado (spy em `ActiveSupport::Notifications.subscribed`) e nada é renderizado
-- [ ] Cenário "eventos de diagnóstico só quando o app liga": teste com `diagnostic_events` false (nenhum evento) e true (payload sem SQL com valores, com `diagnostics` desligado)
-- [ ] Cenário "aviso único em produção": teste do log uma vez em dois requests
-- [ ] Cenário "release": teste do `release_test` + `git ls-remote --tags origin v0.10.0`
+- [x] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
+- [x] Último PR liga a funcionalidade e remove código temporário (`Registry::Card` antigo removido no PR 1; sem código morto)
+- [x] Pilha parte da `main` com `v0.7.0` (`git merge-base --is-ancestor v0.7.0 feat/cards-1`) e a versão do PR 9 é a próxima minor livre (`git tag --list 'v0.*' --sort=-v:refname | head -1` conferido antes do bump)
+- [x] Cenário "card calculado com formato": teste dos 4 formatos e do nil
+- [x] Cenário "lambda antigo com period": teste de integração com `->(period) { period.range }` e `?period=month`
+- [x] Cenário "declaração inválida falha no boot": testes de `Card.build`/`Registry.validate!` para cada opção citada
+- [x] Cenário "card com HTML do app": teste de integração com partial do dummy (locals `card`, `ctx`)
+- [x] Cenário "tom declarado vence a rotação": teste de classe `lb-tone-danger`, ausência de classe sem `tone:` e tom inválido
+- [x] Cenário "card leva à lista filtrada": teste do href com `table:`/`filter:` no tenant e com `path:` callable
+- [x] Cenário "tendência contra o período anterior": teste de `Period#previous`, das duas chamadas e dos sinais `+`, `−` e `0`
+- [x] Cenário "card com categoria fica mascarado": teste sem e com Reveal, sem tom e sem trend quando mascarado
+- [x] Cenário "falha de card não derruba a página": teste com `raise_render_errors` false (200, `lb-card-error`, `Rails.error.report`) e true (levanta)
+- [x] Cenário "card de tenant roda dentro do tenant": teste que o lambda vê o tenant (adapter de teste registra `with`)
+- [x] Cenário "cards na lista da tabela": teste da posição, do `ctx.table` e dos links de período preservando `q`/`sort`/`dir`
+- [x] Cenário "cards no registro": teste do `ctx.record`, da ausência de `_period` e do `ConfigurationConflict` sem model
+- [x] Cenário "permissão do card": teste com `authorize` negando e lambda não chamado
+- [x] Cenário "seções na home e no tenant": teste de `r.section(on: :dashboard)`, do alias `tenant_section` e da seção que falha
+- [x] Cenário "home com atividade recente": teste da ordem, do limite 10, do link, da permissão e de `dashboard_activity = false`
+- [x] Cenário "page declarativa no contexto compartilhado": teste de 200, 403 e 404
+- [x] Cenário "page no contexto do tenant": teste das duas rotas com `:tenant` e `:any`, e do `ctx.tenant`
+- [x] Cenário "page duplicada": teste de `Registry.validate!`
+- [x] Cenário "menu apontando para tabela segue o contexto": teste de layout nos dois contextos e com `:browse` negado
+- [x] Cenário "menu apontando para page ou path": teste de href, contexto padrão, `context: :any` e lambda com tenant
+- [x] Cenário "menu inválido": testes de `Collector#menu` e `validate!`
+- [x] Cenário "ícones": teste do `<svg aria-hidden>` e da partial do app; `NOTICE` presente no `gem build` (`gem contents` ou `spec.files`)
+- [x] Cenário "grupo do menu compartilha título e cor": teste de ordem, tradução e `lb-tone-orange`
+- [x] Cenário "configuração errada aparece com sugestão": testes de `Diagnostics.check` (nome, sugestão, location, índice), da rake (saída e código 0/1) e da assertion
+- [x] Cenário "checagem em app multi-tenant": teste com adapter de dois schemas, consultando só o primeiro tenant
+- [ ] Cenário "diagnóstico em desenvolvimento": teste de integração com `Rails.env` = development (botão, abas, SQL completo, origem, falha de card com `data-lb-diagnostic`) + verificação manual de Esc nos navegadores do macOS e do Linux — automatizado verde (`test/integration/diagnostics_test.rb`); Esc nos navegadores do macOS e do Linux NÃO verificado manualmente (é o comportamento nativo do `<dialog>`)
+- [x] Cenário "excesso de queries": teste do coletor com 87 queries
+- [x] Cenário "diagnóstico fora de desenvolvimento é redigido": teste com production stubado (fingerprint, exceção sem mensagem e operador sem `:view_diagnostics` sem botão)
+- [x] Cenário "diagnóstico desligado": teste que nenhum assinante é registrado (spy em `ActiveSupport::Notifications.subscribed`) e nada é renderizado
+- [x] Cenário "eventos de diagnóstico só quando o app liga": teste com `diagnostic_events` false (nenhum evento) e true (payload sem SQL com valores, com `diagnostics` desligado)
+- [x] Cenário "aviso único em produção": teste do log uma vez em dois requests
+- [x] Cenário "release": `release_test` verde; `git ls-remote --tags origin v0.10.0` → ca51d12c6ac15f3b0a58cdaf25eb51aec603e9a9
 
 ## documentation
 
