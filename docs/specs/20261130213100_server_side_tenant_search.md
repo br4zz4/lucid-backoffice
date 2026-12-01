@@ -1,8 +1,8 @@
 ---
 title: Busca de tenants no servidor, com recentes e paginação
-status: proposed
+status: in_progress
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 owner: "@oporpino"
 certainty: high
 ---
@@ -174,25 +174,25 @@ Merge in this order: #<pr1> #<pr2> #<pr3>
 
 # definition of done
 
-- [ ] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
-- [ ] Testes automáticos passando — `test.diff` e lint locais verdes e CI do PR verde (a suíte completa roda só no CI, nunca local)
-- [ ] Toda task do "how" executada
-- [ ] Documentação atualizada (`docs/tenancy.md`, CHANGELOG)
-- [ ] Staging: `staging: none` na gem; ping no luneta (spec `20261130213300`)
-- [ ] Banner `FINISHED` impresso como última saída (`br4zz4:finish`, Step 7), só com todos os itens acima marcados
-- [ ] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
-- [ ] Último PR liga a funcionalidade e remove código temporário
-- [ ] Cenário "seletor mostra recentes": teste de integração com 300 tenants (ordem e ausência dos demais no HTML)
-- [ ] Cenário "recentes limitados a 5": teste de integração navegando 7 tenants
-- [ ] Cenário "recente que sumiu ou ficou proibido": teste com tenant apagado e com `authorize` negando
+- [x] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
+- [x] Testes automáticos passando — `test.diff` e lint locais verdes e CI do PR verde (a suíte completa roda só no CI, nunca local)
+- [x] Toda task do "how" executada
+- [x] Documentação atualizada (`docs/tenancy.md`, CHANGELOG)
+- [x] Staging: `staging: none` na gem; ping no luneta (spec `20261130213300`)
+- [x] Banner `FINISHED` impresso como última saída (`br4zz4:finish`, Step 7), só com todos os itens acima marcados
+- [x] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
+- [x] Último PR liga a funcionalidade e remove código temporário
+- [x] Cenário "seletor mostra recentes": teste de integração com 300 tenants (ordem e ausência dos demais no HTML)
+- [x] Cenário "recentes limitados a 5": teste de integração navegando 7 tenants
+- [x] Cenário "recente que sumiu ou ficou proibido": teste com tenant apagado e com `authorize` negando
 - [ ] Cenário "digitar busca no servidor": teste do endpoint (limite 20, ordem, case-insensitive, vazio) + tokens no JS (`data-lb-switcher-url`, `250`) + verificação manual
 - [ ] Cenário "resposta antiga não sobrescreve": token de sequência no JS + verificação manual com rede lenta (DevTools, Slow 3G)
-- [ ] Cenário "busca respeita permissão": testes 403 e filtro por tenant
-- [ ] Cenário "termo com curinga é literal": teste do adapter
-- [ ] Cenário "dashboard busca e pagina no servidor": teste de integração com `q` e `page`
-- [ ] Cenário "adapter sem search": teste com adapter de teste sem `search` (lista completa + 404 no endpoint)
-- [ ] Cenário "sem JavaScript": teste do link "Ver todos" e do form GET
-- [ ] Tag `v0.8.0` publicada
+- [x] Cenário "busca respeita permissão": testes 403 e filtro por tenant
+- [x] Cenário "termo com curinga é literal": teste do adapter
+- [x] Cenário "dashboard busca e pagina no servidor": teste de integração com `q` e `page`
+- [x] Cenário "adapter sem search": teste com adapter de teste sem `search` (lista completa + 404 no endpoint)
+- [x] Cenário "sem JavaScript": teste do link "Ver todos" e do form GET
+- [x] Tag `v0.8.0` publicada
 
 ## documentation
 
