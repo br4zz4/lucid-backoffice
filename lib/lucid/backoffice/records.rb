@@ -5,8 +5,9 @@ module Lucid
     module Records
       Page = Data.define(:columns, :rows, :page, :pages, :total, :ignored_filters)
       SignalState = Data.define(:key, :tone, :pulse, :label)
-      Cell = Data.define(:column, :value, :masked, :link, :revealed, :signal) do
-        def initialize(column:, value:, masked:, link: nil, revealed: false, signal: nil) = super
+      BadgeState = Data.define(:key, :tone, :label)
+      Cell = Data.define(:column, :value, :masked, :link, :revealed, :signal, :badge) do
+        def initialize(column:, value:, masked:, link: nil, revealed: false, signal: nil, badge: nil) = super
       end
       Related = Data.define(:table, :column, :count)
 
@@ -113,7 +114,8 @@ module Lucid
           target = references[column.name]
           link = { table: target, id: row[column.name] } if target && !masked && !row[column.name].nil?
           signal = signal_state(resource, table, column.name, row[column.name]) unless masked
-          Cell.new(column: column, value: value, masked: masked, link: link, revealed: open && column.category != Classification::PUBLIC, signal: signal)
+          badge = badge_state(resource, table, column.name, row[column.name]) unless masked
+          Cell.new(column: column, value: value, masked: masked, link: link, revealed: open && column.category != Classification::PUBLIC, signal: signal, badge: badge)
         end
       end
 
@@ -126,6 +128,17 @@ module Lucid
 
         label = declaration[:label] ? declaration[:label].call(key).to_s : I18n.t("lucid_backoffice.values.#{table}.#{name}.#{key}", default: ":#{key}")
         SignalState.new(key: key, tone: declaration[:tones].fetch(key.to_sym), pulse: declaration[:pulse].include?(key), label: label)
+      end
+
+      def badge_state(resource, table, name, raw)
+        declaration = resource&.badge(name)
+        return nil if declaration.nil? || raw.nil?
+
+        key = declaration[:values].empty? ? raw.to_s : declaration[:values].find { |stored, _key| stored.to_s == raw.to_s }&.last
+        return nil unless key
+
+        label = declaration[:label] ? declaration[:label].call(key).to_s : I18n.t("lucid_backoffice.values.#{table}.#{name}.#{key}", default: declaration[:values].empty? ? key : ":#{key}")
+        BadgeState.new(key: key, tone: declaration[:tones][key.to_sym] || Theme.tone_for(key), label: label)
       end
 
       def qualified(schema, table)

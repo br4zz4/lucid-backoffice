@@ -1367,6 +1367,89 @@ class DataIntegrationTest < PanelTest
 
   def signals = dom.css("tbody .lb-signal")
 
+  def declare_badge(**options)
+    path = write_yaml("students:\n  status: public\n")
+    configure_panel(permissions: { 1 => %i[browse reveal] }) { |config| config.classification_path = path }
+    Class.new(Lucid::Backoffice::Resource) do
+      table :students
+      column :status, :badge, **options
+    end
+  end
+
+  def test_list_renders_the_badge_with_the_declared_tone
+    # arrange
+    declare_badge(tones: { teacher: :indigo })
+    insert_student(status: "teacher")
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+    node = dom.at_css("tbody span.lb-badge")
+
+    # assert
+    assert_response :ok
+    assert_equal %w[lb-badge lb-badge-indigo], node["class"].split
+    assert_equal "teacher", node.text.strip
+  end
+
+  def test_list_renders_the_badge_with_the_stable_tone_when_undeclared
+    # arrange
+    declare_badge
+    insert_student(status: "director")
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+    node = dom.at_css("tbody span.lb-badge")
+
+    # assert
+    assert_includes node["class"].split, "lb-badge-#{Lucid::Backoffice::Theme.tone_for("director")}"
+  end
+
+  def test_show_renders_the_badge
+    # arrange
+    declare_badge(tones: { teacher: :magenta })
+    insert_student(status: "teacher")
+
+    # act
+    get "/backoffice/data/students/1", headers: as(1)
+    node = dom.at_css("span.lb-badge")
+
+    # assert
+    assert_response :ok
+    assert_equal %w[lb-badge lb-badge-magenta], node["class"].split
+    assert_equal "teacher", node.text.strip
+  end
+
+  def test_badge_label_uses_the_translation_when_present
+    # arrange
+    declare_badge(tones: { teacher: :lime })
+    insert_student(status: "teacher")
+    I18n.backend.store_translations(:en, lucid_backoffice: { values: { students: { status: { teacher: "Professor" } } } })
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+
+    # assert
+    assert_equal "Professor", dom.at_css("tbody span.lb-badge").text.strip
+  end
+
+  def test_signal_renders_a_palette_tone
+    # arrange
+    path = write_yaml("students:\n  score: public\n")
+    configure_panel(permissions: { 1 => %i[browse reveal] }) { |config| config.classification_path = path }
+    Class.new(Lucid::Backoffice::Resource) do
+      table :students
+      column :score, :signal, tones: { low: :indigo, high: :orange }, values: SIGNAL_VALUES
+    end
+    insert_student(score: 1)
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+    node = dom.at_css("tbody span.lb-signal")
+
+    # assert
+    assert_equal %w[lb-signal lb-signal-indigo], node["class"].split
+  end
+
   def test_list_renders_the_signal_markup_for_a_signal_column
     # arrange
     declare_signal

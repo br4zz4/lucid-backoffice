@@ -963,6 +963,107 @@ class RecordsTest < DataTest
     assert row.all? { |entry| entry.signal.nil? }
   end
 
+  def badge_resource(**options)
+    Class.new(Lucid::Backoffice::Resource) do
+      table :students
+      column :status, :badge, **options
+    end
+  end
+
+  def test_badge_cell_uses_the_declared_tone_and_the_raw_value_as_label
+    # arrange
+    write_classification("students:\n  status: public\n")
+    insert_student(status: "teacher")
+    resource = badge_resource(tones: { teacher: :indigo })
+
+    # act
+    listed = cell(list(resource: resource).rows.first, "status")
+    found = cell(find(1, resource: resource), "status")
+
+    # assert
+    expected = { key: "teacher", tone: :indigo, label: "teacher" }
+    assert_equal expected, { key: listed.badge.key, tone: listed.badge.tone, label: listed.badge.label }
+    assert_equal expected, { key: found.badge.key, tone: found.badge.tone, label: found.badge.label }
+  end
+
+  def test_badge_cell_without_declared_tone_uses_the_stable_tone_for_the_key
+    # arrange
+    write_classification("students:\n  status: public\n")
+    insert_student(status: "director")
+
+    # act
+    badge = cell(list(resource: badge_resource).rows.first, "status").badge
+
+    # assert
+    assert_equal Lucid::Backoffice::Theme.tone_for("director"), badge.tone
+  end
+
+  def test_badge_label_comes_from_i18n_by_table_column_and_key
+    # arrange
+    write_classification("students:\n  status: public\n")
+    insert_student(status: "teacher")
+    I18n.backend.store_translations(:en, lucid_backoffice: { values: { students: { status: { teacher: "Professor" } } } })
+
+    # act
+    badge = cell(list(resource: badge_resource).rows.first, "status").badge
+
+    # assert
+    assert_equal "Professor", badge.label
+  end
+
+  def test_badge_label_uses_the_label_callable
+    # arrange
+    write_classification("students:\n  status: public\n")
+    insert_student(status: "teacher")
+    resource = badge_resource(label: ->(key) { "Rotulo #{key}" })
+
+    # act
+    badge = cell(list(resource: resource).rows.first, "status").badge
+
+    # assert
+    assert_equal "Rotulo teacher", badge.label
+  end
+
+  def test_badge_cell_is_nil_when_masked
+    # arrange
+    configure_minimal
+    insert_student(status: "teacher")
+    resource = badge_resource
+
+    # act
+    listed = cell(list(resource: resource).rows.first, "status")
+    found = cell(find(1, resource: resource), "status")
+
+    # assert
+    assert listed.masked
+    assert_nil listed.badge
+    assert_nil found.badge
+  end
+
+  def test_badge_cell_is_present_once_the_category_is_revealed
+    # arrange
+    write_classification("students:\n  status: contact\n")
+    insert_student(status: "teacher")
+
+    # act
+    badge = cell(list(resource: badge_resource, revealed: ["contact"]).rows.first, "status").badge
+
+    # assert
+    assert_equal "teacher", badge.key
+  end
+
+  def test_cells_without_a_badge_declaration_have_no_badge
+    # arrange
+    write_classification("students:\n  status: public\n")
+    insert_student(status: "teacher")
+
+    # act
+    row = list.rows.first
+
+    # assert
+    assert row.all? { |entry| entry.badge.nil? }
+  end
+
   def test_filter_by_the_raw_value_still_works_on_a_signal_column
     # arrange
     write_classification("students:\n  score: public\n")

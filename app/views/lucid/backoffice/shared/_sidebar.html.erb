@@ -24,13 +24,14 @@
       <% end %>
     <% end %>
   </nav>
-  <% tables = context_tables %>
   <% if allowed?(:browse, { tenant: current_tenant }) %>
     <nav class="lb-nav-data">
-      <h3><%= t("lucid_backoffice.data") %></h3>
-      <% tables.each do |table| %>
-        <% path = table_link(table) %>
-        <a class="lb-nav-table" title="<%= table %>" href="<%= path %>"<%= raw ' aria-current="page"' if lb_current?(path, prefix: true) %>><%= table %></a>
+      <% context_table_groups.each do |group, title, tables| %>
+        <h3<%= raw %( class="lb-tone-#{Lucid::Backoffice::Theme.tone_for(group)}") if group %>><%= title %></h3>
+        <% tables.each do |table| %>
+          <% path = table_link(table) %>
+          <a class="lb-nav-table" title="<%= table %>" href="<%= path %>"<%= raw ' aria-current="page"' if lb_current?(path, prefix: true) %>><%= table %></a>
+        <% end %>
       <% end %>
     </nav>
   <% end %>

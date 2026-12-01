@@ -1,1 +1,1 @@
-<span class="lb-badge lb-badge-<%= (variant || :neutral) %>"><%= text %></span>
+<span class="lb-badge lb-badge-<%= (variant || :neutral) %>"<%= raw " data-lb-revealed" if local_assigns[:revealed] %>><%= text %></span>

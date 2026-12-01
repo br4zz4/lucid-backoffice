@@ -8,6 +8,11 @@ class LayoutIntegrationTest < PanelTest
     create_tenant_schemas
   end
 
+  def teardown
+    I18n.backend.reload!
+    super
+  end
+
   def configure_multi(permissions: { 1 => ALL }, &block)
     configure_panel(permissions: permissions, tenancy: FakeTenancy.new) do |config|
       config.sign_out_path = -> { "/logout" }
@@ -378,6 +383,98 @@ class LayoutIntegrationTest < PanelTest
     assert_equal [true, true, true], on_table
     assert_includes context.text, "Escola beta"
     assert_equal ["/backoffice/tenants/beta/activity"], dom.css("aside.lb-sidebar [aria-current=page]").map { |a| a["href"] }
+  end
+
+  def declare_group(table, group)
+    Class.new(Lucid::Backoffice::Resource) do
+      self.table(table)
+      self.group(group)
+    end
+  end
+
+  def group_titles = dom.css("aside.lb-sidebar h3").map { |h3| h3.text.strip }
+  def group_heading(title) = dom.css("aside.lb-sidebar h3").find { |h3| h3.text.strip == title }
+
+  def hrefs_under(title)
+    heading = group_heading(title)
+    hrefs = []
+    node = heading.next_element
+    while node && node.name != "h3"
+      hrefs.concat(node.name == "a" ? [node["href"]] : node.css("a.lb-nav-table").map { |a| a["href"] })
+      node = node.next_element
+    end
+    hrefs
+  end
+
+  def test_sidebar_groups_tables_by_resource_group_ordered_by_title_with_data_last
+    # arrange
+    configure_multi
+    declare_group(:students, :billing)
+    declare_group(:guardians, :academy)
+
+    # act
+    with_tables("loose") do
+      get "/backoffice", headers: as(1)
+    end
+
+    # assert
+    assert_equal ["Academy", "Billing", shared(:data)], group_titles
+  end
+
+  def test_sidebar_group_title_uses_the_translation_when_present
+    # arrange
+    configure_multi
+    declare_group(:students, :billing)
+    I18n.backend.store_translations(I18n.locale, lucid_backoffice: { groups: { billing: "Cobranca" } })
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_includes group_titles, "Cobranca"
+    refute_includes group_titles, "Billing"
+  end
+
+  def test_sidebar_group_heading_carries_the_group_tone_and_data_has_none
+    # arrange
+    configure_multi
+    declare_group(:students, :billing)
+
+    # act
+    with_tables("loose") do
+      get "/backoffice", headers: as(1)
+    end
+
+    # assert
+    assert_includes group_heading("Billing")["class"].to_s.split, tone_class(:billing)
+    assert_empty group_heading(shared(:data))["class"].to_s.split.grep(/\Alb-tone-/)
+  end
+
+  def test_sidebar_lists_each_table_under_its_group_heading
+    # arrange
+    configure_multi
+    declare_group(:students, :billing)
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    billing = hrefs_under("Billing")
+    assert_includes billing, "/backoffice/data/students"
+    refute_includes billing, "/backoffice/data/guardians"
+    assert_includes hrefs_under(shared(:data)), "/backoffice/data/guardians"
+  end
+
+  def test_sidebar_without_resource_groups_lists_everything_under_data
+    # arrange
+    configure_multi
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal [shared(:data)], group_titles
+    assert_includes table_links, ["students", "/backoffice/data/students"]
   end
 
   def test_data_section_is_hidden_without_browse

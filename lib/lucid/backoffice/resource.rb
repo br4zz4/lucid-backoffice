@@ -58,13 +58,14 @@ module Lucid
 
         def column(name, type = nil, render: nil, from: nil, **options)
           return signal_column(name, **options) if type == :signal
+          return badge_column(name, **options) if type == :badge
 
           raise ArgumentError, "unknown keywords: #{options.keys.map(&:inspect).join(", ")}" if options.any?
 
           display[name.to_s] = { type: type, render: render, from: from&.to_s }
         end
 
-        SIGNAL_TONES = %i[ok warn danger neutral].freeze
+        SIGNAL_TONES = Theme::TONES
 
         # A status shown as a colored dot and a label. +tones+ maps each value key to :ok, :warn, :danger or :neutral;
         # +pulse+ lists the keys that blink (work in progress). The keys come from the model's enum (Rails or enumerize)
@@ -78,6 +79,27 @@ module Lucid
           pulse = Array(pulse).map(&:to_s)
           verify_signal!(name, mapping.values, tones.transform_keys(&:to_s), pulse)
           display[name.to_s] = { type: :signal, render: nil, from: nil, values: mapping, tones: tones, pulse: pulse, label: label }
+        end
+
+        # A value shown as a colored badge. +tones+ maps a value key to a tone (see {Theme::TONES}); a value without
+        # a tone gets a palette tone derived from the value. The keys come from the model's enum unless +values+
+        # maps the stored value to a key; without either, the stored value is the key.
+        def badge_column(name, tones: {}, values: nil, label: nil)
+          mapping = (values || derive_signal_values(name)).transform_values(&:to_s)
+          tones = tones.to_h { |key, tone| [key.to_sym, tone.to_sym] }
+          where = "#{self.name || self}: badge #{name.inspect}"
+          invalid = tones.values - SIGNAL_TONES
+          raise Error::ConfigurationConflict, "#{where} tone #{invalid.first.inspect} must be one of #{SIGNAL_TONES.inspect}" if invalid.any?
+
+          unknown = tones.keys.map(&:to_s) - mapping.values
+          raise Error::ConfigurationConflict, "#{where} cites #{unknown.first.inspect}, which is not a value" if mapping.any? && unknown.any?
+
+          display[name.to_s] = { type: :badge, render: nil, from: nil, values: mapping, tones: tones, label: label }
+        end
+
+        def badge(name)
+          declaration = display[name.to_s]
+          declaration if declaration && declaration[:type] == :badge
         end
 
         def signal_values(name)
