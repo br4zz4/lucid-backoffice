@@ -285,10 +285,14 @@ class BackofficeReleaseTest < Minitest::Test
     source = File.read(File.join(ROOT, "app/assets/lucid_backoffice.js"))
 
     # act
-    leftovers = %w[showModal data-lb-reveal-open].select { |token| source.include?(token) }
+    leftovers = %w[data-lb-reveal-open].select { |token| source.include?(token) }
+    reveal_modals = source.lines.select { |line| line.include?("showModal") && line.match?(/reveal/i) }
+    diagnostics_block = source[/querySelectorAll\("\[data-lb-diagnostics\]"\).*?\n  \}\);/m].to_s
 
     # assert
     assert_empty leftovers
+    assert_empty reveal_modals
+    assert_equal source.scan("showModal").size, diagnostics_block.scan("showModal").size
     assert_includes source, "data-lb-reason-form"
   end
 
