@@ -13,13 +13,25 @@ class BackofficeReleaseTest < Minitest::Test
     assert_operator Gem::Version.new(version), :>=, Gem::Version.new("0.4.0")
   end
 
-  def test_version_is_0_10_0
+  def test_version_is_0_10_1
     # arrange
     # act
     version = Lucid::Backoffice::VERSION
 
     # assert
-    assert_equal "0.10.0", version
+    assert_equal "0.10.1", version
+  end
+
+  def test_changelog_has_a_0_10_1_section_mentioning_reason_disabled
+    # arrange
+    changelog = File.read(File.join(ROOT, "CHANGELOG.md"))
+
+    # act
+    section = changelog[/^## 0\.10\.1\n(.*?)(?=^## |\z)/m, 1]
+
+    # assert
+    assert section, "CHANGELOG.md has no section for 0.10.1"
+    assert_includes section, "reason disabled"
   end
 
   def test_changelog_has_a_0_10_0_section_mentioning_pages_cards_and_the_check_task

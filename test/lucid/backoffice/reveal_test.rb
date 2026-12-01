@@ -786,4 +786,56 @@ class RevealTest < DataTest
     assert_raises(ActiveRecord::RecordInvalid) { grant(Operator.new(1), reason: "curto") }
     assert_equal 0, Reveal.count
   end
+
+  def test_reason_disabled_text_is_not_a_valid_reason_when_required
+    # arrange
+    allow_all
+
+    # act
+    # assert
+    ["reason disabled", "  Reason Disabled  ", "REASON DISABLED"].each do |text|
+      assert_raises(ActiveRecord::RecordInvalid) { grant(Operator.new(1), reason: text) }
+      assert_raises(ActiveRecord::RecordInvalid) { grant_all(Operator.new(1), reason: text) }
+    end
+    assert_equal 0, Reveal.count
+  end
+
+  def test_reason_disabled_text_is_rejected_when_only_another_kind_is_waived
+    # arrange
+    allow_all
+    disable_reason(action: false)
+
+    # act
+    # assert
+    assert_raises(ActiveRecord::RecordInvalid) { grant(Operator.new(1), reason: "reason disabled") }
+    assert_raises(ActiveRecord::RecordInvalid) { grant_all(Operator.new(1), reason: "reason disabled") }
+    assert_equal 0, Reveal.count
+  end
+
+  def test_create_directly_with_reason_disabled_is_invalid_when_required
+    # arrange
+    allow_all
+    attributes = { operator_type: "Operator", operator_id: 1, category: "contact", expires_at: 1.hour.from_now }
+
+    # act
+    reveal = Reveal.new(attributes.merge(reason: "reason disabled"))
+
+    # assert
+    assert_raises(ActiveRecord::RecordInvalid) { Reveal.create!(attributes.merge(reason: "reason disabled")) }
+    refute reveal.valid?
+    assert reveal.errors[:reason].any?
+  end
+
+  def test_grant_with_reveal_disabled_still_records_reason_disabled_for_blank
+    # arrange
+    allow_all
+    disable_reason(reveal: false)
+
+    # act
+    reveal = grant(Operator.new(1), reason: "reason disabled")
+    blank = grant(Operator.new(2), reason: "  ")
+
+    # assert
+    assert_equal ["reason disabled"] * 2, [reveal.reason, blank.reason]
+  end
 end

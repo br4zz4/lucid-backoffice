@@ -86,7 +86,8 @@ module Lucid
         return unless Lucid::Backoffice.configuration.reason_required?(:reveal)
 
         minimum = Lucid::Backoffice.configuration.reveal_reason_min
-        errors.add(:reason, "must have at least #{minimum} characters") if reason.to_s.strip.length < minimum
+        text = reason.to_s.strip
+        errors.add(:reason, "must have at least #{minimum} characters") if text.length < minimum || text.casecmp?(REASON_DISABLED)
       end
 
       def category_known

@@ -1281,4 +1281,60 @@ class ActionRunnerTest < ActionTest
     assert_equal :ok, result.status
     assert_equal "reason disabled", action_events.sole.reason
   end
+
+  def test_reason_disabled_text_is_invalid_when_the_action_kind_is_required
+    # arrange
+    configure_actions
+    account = create_account
+
+    # act
+    results = ["reason disabled", "  Reason Disabled  "].map do |text|
+      run_action(role_action, record: account, params: { role: "coordinator" }, reason: text)
+    end
+
+    # assert
+    assert_equal [:invalid, :invalid], results.map(&:status)
+    assert_equal "teacher", account.reload.role
+    assert_empty action_events
+  end
+
+  def test_reason_disabled_text_is_blank_for_the_following_required_kind_when_only_action_is_waived
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = { action: false }
+    account = create_account
+    action_class = role_action { reason_kind :impersonation }
+
+    # act
+    result = run_action(action_class, record: account, params: { role: "coordinator" }, reason: "reason disabled")
+
+    # assert
+    assert_equal :invalid, result.status
+    assert_equal "teacher", account.reload.role
+    assert_empty action_events
+  end
+
+  def test_action_waived_but_calling_impersonation_start_with_reason_disabled_raises_record_invalid
+    # arrange
+    configure_actions(permissions: %i[run_action reveal impersonate])
+    Lucid::Backoffice.configuration.require_reason = { action: false }
+    Lucid::Backoffice.configuration.impersonation.find_user = ->(_tenant, id) { Struct.new(:id).new(id) }
+    Lucid::Backoffice.configuration.impersonation.duration = 1800
+    impersonation_error = nil
+    action_class = build_action do
+      on :accounts
+      perform do
+        Lucid::Backoffice::Impersonation.start(operator: Operator.new(1), user_id: 7, reason: reason, tenant: "alfa", metadata: {})
+      rescue ActiveRecord::RecordInvalid => error
+        impersonation_error = error
+      end
+    end
+
+    # act
+    run_action(action_class, record: create_account, reason: "")
+
+    # assert
+    assert_kind_of ActiveRecord::RecordInvalid, impersonation_error
+    assert_equal 0, Lucid::Backoffice::Impersonation.count
+  end
 end

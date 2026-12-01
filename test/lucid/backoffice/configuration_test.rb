@@ -745,4 +745,26 @@ class ConfigurationTest < BackofficeTest
     # assert
     assert_equal [""] * 3, reasons
   end
+
+  def test_resolve_reason_with_the_kind_required_treats_reason_disabled_as_blank
+    # arrange
+    config = build_config(true)
+
+    # act
+    reasons = ["reason disabled", "  Reason Disabled  ", "REASON DISABLED"].map { |value| config.resolve_reason(:action, value) }
+
+    # assert
+    assert_equal [""] * 3, reasons
+  end
+
+  def test_resolve_reason_with_the_kind_waived_keeps_a_typed_reason_disabled_text
+    # arrange
+    config = build_config(false)
+
+    # act
+    reason = config.resolve_reason(:action, "reason disabled")
+
+    # assert
+    assert_equal "reason disabled", reason
+  end
 end
