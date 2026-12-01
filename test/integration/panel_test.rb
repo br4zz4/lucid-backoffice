@@ -481,7 +481,7 @@ class PanelIntegrationTest < PanelTest
     assert hrefs[0].start_with?("/backoffice/assets/lucid_backoffice.css?v=#{Lucid::Backoffice::VERSION}")
     assert hrefs[1].start_with?("/backoffice/assets/theme.css?v=#{Lucid::Backoffice::Theme.digest}")
     assert dom.at_css("head script[src^='/backoffice/assets/lucid_backoffice.js?v='][defer]")
-    assert_equal "#000", dom.at_css("meta[name='theme-color']")["content"]
+    assert_equal "#11131c", dom.at_css("meta[name='theme-color']")["content"]
   end
 
   def test_replaced_stylesheet_drops_the_gem_css_and_keeps_theme_and_custom

@@ -245,6 +245,86 @@ class ConfigurationTest < BackofficeTest
     assert_raises(conflict) { config.theme = { bg: "url(http://x)" } }
   end
 
+  def test_color_schemes_default_to_dark_and_light
+    # arrange
+    # act
+    config = Lucid::Backoffice::Configuration.new
+
+    # assert
+    assert_equal %i[dark light], config.color_schemes
+  end
+
+  def test_color_schemes_normalizes_strings_to_symbols
+    # arrange
+    config = Lucid::Backoffice::Configuration.new
+
+    # act
+    config.color_schemes = %w[light dark]
+    both = config.color_schemes
+    config.color_schemes = ["dark"]
+
+    # assert
+    assert_equal %i[light dark], both
+    assert_equal [:dark], config.color_schemes
+  end
+
+  def test_color_schemes_rejects_unknown_scheme_citing_it
+    # arrange
+    config = Lucid::Backoffice::Configuration.new
+
+    # act
+    error = assert_raises(conflict) { config.color_schemes = [:sepia] }
+
+    # assert
+    assert_includes error.message, "sepia"
+    assert_equal %i[dark light], config.color_schemes
+  end
+
+  def test_color_schemes_rejects_empty_and_duplicate_lists
+    # arrange
+    config = Lucid::Backoffice::Configuration.new
+
+    # act
+    # assert
+    assert_raises(conflict) { config.color_schemes = [] }
+    assert_raises(conflict) { config.color_schemes = %i[dark dark] }
+    assert_equal %i[dark light], config.color_schemes
+  end
+
+  def test_theme_accepts_nested_scheme_hashes
+    # arrange
+    config = Lucid::Backoffice::Configuration.new
+
+    # act
+    config.theme = { radius: "6px", light: { bg: "#fafafa" }, "dark" => { bg: "#101010" } }
+
+    # assert
+    assert_equal "6px", config.theme[:radius]
+    assert_equal({ bg: "#fafafa" }, config.theme[:light])
+    assert_equal({ bg: "#101010" }, config.theme[:dark])
+  end
+
+  def test_theme_rejects_unknown_token_inside_a_scheme
+    # arrange
+    config = Lucid::Backoffice::Configuration.new
+
+    # act
+    error = assert_raises(conflict) { config.theme = { light: { foo: "x" } } }
+
+    # assert
+    assert_includes error.message, "foo"
+    assert_equal({}, config.theme)
+  end
+
+  def test_theme_rejects_unsafe_value_inside_a_scheme
+    # arrange
+    config = Lucid::Backoffice::Configuration.new
+
+    # act
+    # assert
+    assert_raises(conflict) { config.theme = { dark: { bg: "red;}</style><script>" } } }
+  end
+
   def test_stylesheet_accepts_default_nil_path_url_and_list
     # arrange
     config = Lucid::Backoffice::Configuration.new
