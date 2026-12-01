@@ -26,7 +26,7 @@ module Lucid
           transaction do
             active.where(operator_type: operator.class.name, operator_id: operator.id).find_each { |previous| previous.end!(reason: "replaced") }
             impersonation = create!(operator_type: operator.class.name, operator_id: operator.id, tenant_identifier: Reveal.tenant_identifier(tenant),
-                                    user_type: user.class.name, user_id: user.id, reason: reason.to_s.strip, metadata: metadata,
+                                    user_type: user.class.name, user_id: user.id, reason: Lucid::Backoffice.configuration.resolve_reason(:impersonation, reason), metadata: metadata,
                                     started_at: Time.current, expires_at: Time.current + config.duration)
             Current.impersonation_id = impersonation.id
             Activity.record(name: "backoffice.impersonation.start", reason: impersonation.reason, actor: operator)
@@ -90,6 +90,8 @@ module Lucid
       private
 
       def reason_long_enough
+        return unless Lucid::Backoffice.configuration.reason_required?(:impersonation)
+
         minimum = Lucid::Backoffice.configuration.reveal_reason_min
         errors.add(:reason, "must have at least #{minimum} characters") if reason.to_s.strip.length < minimum
       end

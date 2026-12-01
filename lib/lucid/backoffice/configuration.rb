@@ -15,6 +15,7 @@ module Lucid
 
       # Reveals.
       attr_accessor :reveal_duration, :reveal_reason_min
+      attr_reader :require_reason
 
       # Whether the app can send email: a callable, or nil to read the ActionMailer settings.
       attr_writer :email_available
@@ -50,6 +51,7 @@ module Lucid
         @page_size = 25
         @reveal_duration = 15 * 60
         @reveal_reason_min = 10
+        @require_reason = REASON_KINDS.to_h { |kind| [kind, true] }
         @activity_retention = 6 * 30 * 24 * 3600
         @activity_purge_batch = 1000
         @title = "Back office"
@@ -78,6 +80,32 @@ module Lucid
           Theme.validate_token!(token, value)
           [token, value.to_s]
         end
+      end
+
+      # Whether an operator must justify a Reveal, an Action or an Impersonation: +true+/+false+ for all three, or
+      # +{ reveal: true, action: false }+ (a missing kind stays required). A waived reason is recorded as
+      # {REASON_DISABLED}.
+      def require_reason=(setting)
+        @require_reason = case setting
+                          when true, false then REASON_KINDS.to_h { |kind| [kind, setting] }
+                          when Hash then reason_settings(setting)
+                          else raise Error::ConfigurationConflict, "config.require_reason takes true, false or a Hash, got #{setting.inspect}"
+                          end
+      end
+
+      def reason_required?(kind)
+        @require_reason.fetch(kind.to_sym)
+      end
+
+      # @return [String] the reason to record: what the operator wrote, or {REASON_DISABLED} when blank and waived
+      def resolve_reason(kind, reason)
+        text = reason.to_s.strip
+        text.empty? && !reason_required?(kind) ? REASON_DISABLED : text
+      end
+
+      # @return [Array<Symbol>] the kinds whose reason is waived
+      def reasons_disabled
+        REASON_KINDS.reject { |kind| reason_required?(kind) }
       end
 
       # The color schemes the panel offers: +%i[dark light]+ (default, the operator toggles) or only one of them.
@@ -139,6 +167,18 @@ module Lucid
       end
 
       private
+
+      def reason_settings(setting)
+        resolved = REASON_KINDS.to_h { |kind| [kind, true] }
+        setting.each do |kind, value|
+          key = kind.to_s.to_sym
+          raise Error::ConfigurationConflict, "config.require_reason has no kind #{kind.inspect}; known: #{REASON_KINDS.join(", ")}" unless REASON_KINDS.include?(key)
+          raise Error::ConfigurationConflict, "config.require_reason[#{key.inspect}] must be true or false, got #{value.inspect}" unless [true, false].include?(value)
+
+          resolved[key] = value
+        end
+        resolved
+      end
 
       def validate_tenancy_search!
         return if [:none, nil, :lucid_tenancy].include?(tenancy)
