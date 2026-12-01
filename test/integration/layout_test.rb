@@ -575,6 +575,80 @@ class LayoutIntegrationTest < PanelTest
     assert_equal "#fafafa", theme_colors.assoc("(prefers-color-scheme: light)").last
   end
 
+  def scheme_toggle = dom.at_css("aside.lb-sidebar button[data-lb-scheme-toggle]")
+
+  def test_sidebar_has_a_scheme_toggle_with_two_hidden_icons
+    # arrange
+    configure_multi
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert scheme_toggle
+    assert_equal 2, scheme_toggle.css("svg").size
+    assert_equal "button", scheme_toggle["type"]
+  end
+
+  def test_scheme_toggle_has_the_hidden_attribute
+    # arrange
+    configure_multi
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert scheme_toggle.has_attribute?("hidden")
+  end
+
+  def test_scheme_toggle_label_is_translated_in_english
+    # arrange
+    configure_multi
+
+    # act
+    I18n.with_locale(:en) { get "/backoffice", headers: as(1) }
+
+    # assert
+    assert_equal "Toggle light/dark theme", scheme_toggle["aria-label"]
+  end
+
+  def test_scheme_toggle_label_is_translated_in_portuguese
+    # arrange
+    configure_multi
+
+    # act
+    I18n.with_locale(:"pt-BR") { get "/backoffice", headers: as(1) }
+
+    # assert
+    assert_equal "Alternar tema claro/escuro", scheme_toggle["aria-label"]
+  end
+
+  def test_javascript_persists_the_scheme_in_a_lax_one_year_cookie
+    # arrange
+    path = "/backoffice/assets/lucid_backoffice.js"
+
+    # act
+    get path
+    source = response.body
+
+    # assert
+    %w[lb_theme SameSite=Lax max-age=31536000 data-lb-scheme-toggle].each do |token|
+      assert_includes source, token
+    end
+  end
+
+  def test_single_scheme_app_has_no_scheme_toggle
+    # arrange
+    configure_multi { |config| config.color_schemes = [:dark] }
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_nil scheme_toggle
+    assert_empty dom.css("[data-lb-scheme-toggle]")
+  end
+
   def test_css_collapses_the_sidebar_behind_the_toggle_on_narrow_screens
     # arrange
     path = "/backoffice/assets/lucid_backoffice.css"

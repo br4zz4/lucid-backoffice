@@ -1059,6 +1059,82 @@ class ActionsIntegrationTest < PanelTest
     refute_includes dom.at_css("a.lb-button[href*='change_user_role']")["class"].split, "lb-button-danger"
   end
 
+  def define_collection_actions(count)
+    count.times do |index|
+      define_action("CollectionAction#{index}") do
+        on :accounts, collection: true
+        label "Coleção #{index}"
+        perform { nil }
+      end
+    end
+  end
+
+  def test_first_collection_action_is_primary_and_the_next_is_secondary
+    # arrange
+    configure_actions
+    define_collection_actions(2)
+
+    # act
+    get "/backoffice/data/accounts", headers: as(1)
+    classes = dom.css(".lb-page-actions a.lb-button").map { |node| node["class"].split }
+
+    # assert
+    assert_equal 2, classes.size
+    assert_includes classes[0], "lb-button-primary"
+    refute_includes classes[0], "lb-button-secondary"
+    assert_includes classes[1], "lb-button-secondary"
+    refute_includes classes[1], "lb-button-primary"
+  end
+
+  def test_record_actions_are_secondary_and_high_danger_is_danger_instead
+    # arrange
+    configure_actions
+    role_action
+    define_action("Wipe") { on :accounts; label "Apagar"; danger :high; perform { nil } }
+    account = create_account
+
+    # act
+    get "/backoffice/data/accounts/#{account.id}", headers: as(1)
+    plain = dom.at_css("a.lb-button[href*='change_user_role']")["class"].split
+    wipe = dom.at_css("a.lb-button[href*='wipe']")["class"].split
+
+    # assert
+    assert_includes plain, "lb-button-secondary"
+    assert_includes wipe, "lb-button-danger"
+    refute_includes wipe, "lb-button-secondary"
+  end
+
+  def test_more_actions_summary_is_a_secondary_button
+    # arrange
+    configure_actions
+    define_record_actions(4)
+    account = create_account
+
+    # act
+    get "/backoffice/data/accounts/#{account.id}", headers: as(1)
+    classes = dom.at_css("details.lb-menu summary")["class"].to_s.split
+
+    # assert
+    assert_includes classes, "lb-button"
+    assert_includes classes, "lb-button-secondary"
+  end
+
+  def test_action_form_execute_is_primary_and_cancel_is_ghost
+    # arrange
+    configure_actions
+    role_action
+    account = create_account
+
+    # act
+    open_preview("change_user_role", { record_id: account.id, fields: { role: "coordinator" } })
+    cancel = dom.css("form a, .lb-form-actions a, a.lb-button-ghost").find { |node| node["class"].to_s.include?("lb-button-ghost") }
+
+    # assert
+    assert_includes execute_button["class"].split, "lb-button-primary"
+    assert cancel, "missing cancel link with lb-button-ghost"
+    assert_includes cancel["class"].split, "lb-button"
+  end
+
   def test_up_to_three_actions_are_all_direct_buttons
     # arrange
     configure_actions

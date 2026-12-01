@@ -35,6 +35,7 @@ pt-BR:
     data: Dados
     activity: Atividade
     sign_out: Sair
+    toggle_scheme: Alternar tema claro/escuro
     tenants: Tenants
     week: Semana
     month: Mês

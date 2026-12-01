@@ -632,15 +632,90 @@ class PanelIntegrationTest < PanelTest
     assert dom.at_css("script[src^='/backoffice/assets/lucid_backoffice.js']")
   end
 
-  def test_default_look_is_black_with_a_lime_accent
+  def static_css
+    get "/backoffice/assets/lucid_backoffice.css"
+    response.body
+  end
+
+  def css_rules(css, selector_pattern)
+    css.scan(/([^{}]*#{selector_pattern}[^{}]*)\{([^}]*)\}/m).map { |selector, body| [selector.strip, body] }
+  end
+
+  def test_static_css_hard_codes_neither_a_black_background_nor_the_lime_accent
     # arrange
-    path = "/backoffice/assets/lucid_backoffice.css"
+    css = nil
 
     # act
-    get path
+    css = static_css
 
     # assert
-    assert_includes response.body, "--lb-bg: #000"
-    assert_includes response.body, "--lb-accent: #c6ff00"
+    refute_includes css, "--lb-bg: #000"
+    refute_includes css, "--lb-accent: #c6ff00"
+    refute_match(/#c6ff00/i, css)
+    refute_match(/background(-color)?:\s*#000\b/i, css)
+  end
+
+  def test_static_css_paints_the_current_sidebar_item_with_the_accent_and_no_shadow
+    # arrange
+    css = static_css
+
+    # act
+    rules = css_rules(css, 'aria-current="page"').select { |selector, _| selector.include?("lb-nav") }
+    body = rules.map(&:last).join(" ")
+
+    # assert
+    refute_empty rules, "missing aria-current rule for the sidebar nav"
+    assert_includes body, "var(--lb-accent)"
+    assert_includes body, "var(--lb-on-accent)"
+    refute_includes body, "box-shadow"
+  end
+
+  def test_static_css_cards_have_a_tinted_background_and_a_full_border_without_a_top_strip
+    # arrange
+    css = static_css
+
+    # act
+    card = css[/\.lb-card\s*\{[^}]*\}/m]
+
+    # assert
+    assert card, "missing .lb-card rule"
+    assert_includes card, "border: 1px solid var(--lb-tone)"
+    assert_match(/color-mix\([^)]*var\(--lb-tone\)\s*10%/, card)
+    refute_match(/\.lb-card::before/, css)
+  end
+
+  def test_static_css_flash_has_no_thick_left_border
+    # arrange
+    css = static_css
+
+    # act
+    flash = css_rules(css, '\.lb-flash\b').map(&:last).join(" ")
+
+    # assert
+    refute_empty flash
+    refute_includes flash, "border-left-width"
+  end
+
+  def test_static_css_defines_the_button_hierarchy
+    # arrange
+    css = static_css
+
+    # act
+    missing = %w[lb-button-primary lb-button-secondary lb-button-danger lb-button-ghost].reject { |name| css.include?(".#{name}") }
+
+    # assert
+    assert_empty missing
+  end
+
+  def test_static_css_toggles_the_scheme_icon_by_the_scheme_attribute
+    # arrange
+    css = static_css
+
+    # act
+    rules = css_rules(css, '\.lb-scheme')
+
+    # assert
+    refute_empty rules, "missing .lb-scheme rules"
+    assert rules.any? { |selector, _| selector.include?("data-lb-scheme") }, "icon toggle must depend on [data-lb-scheme]"
   end
 end

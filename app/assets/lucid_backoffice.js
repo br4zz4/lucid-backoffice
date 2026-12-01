@@ -167,3 +167,17 @@ document.addEventListener("DOMContentLoaded", function () {
     };
   });
 });
+
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll("[data-lb-scheme-toggle]").forEach(function (button) {
+    button.hidden = false;
+    button.addEventListener("click", function () {
+      var html = document.documentElement;
+      var current = html.getAttribute("data-lb-scheme");
+      if (!current) { current = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; }
+      var next = current === "dark" ? "light" : "dark";
+      html.setAttribute("data-lb-scheme", next);
+      document.cookie = "lb_theme=" + next + "; path=/; max-age=31536000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
+    });
+  });
+});
