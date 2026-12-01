@@ -950,6 +950,140 @@ class TenantSearchIntegrationTest < PanelTest
     assert_response :not_found
   end
 
+  def dashboard_codes = dom.css("table.lb-table tr[data-lb-href]").map { |tr| tr.css("td")[1].text.strip }
+  def pager_hrefs = dom.css("nav.lb-pager a").map { |a| a["href"] }
+
+  def test_dashboard_with_search_shows_only_the_first_page_ordered_by_identifier
+    # arrange
+    configure_searchable { |config| config.page_size = 10 }
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_equal (1..10).map { |n| format("t%03d", n) }, dashboard_codes
+    refute_includes response.body, "t011"
+  end
+
+  def test_dashboard_with_search_renders_a_get_form_with_the_q_input_and_submit
+    # arrange
+    configure_searchable { |config| config.page_size = 10 }
+
+    # act
+    get "/backoffice", params: { q: "t05" }, headers: as(1)
+    form = dom.css("form").find { |node| node.at_css("input[name=q]") }
+
+    # assert
+    assert form, "missing search form"
+    assert_equal "get", form["method"].to_s.downcase
+    assert_equal "t05", form.at_css("input[name=q]")["value"]
+    assert_nil form.at_css("input[name=q]")["data-lb-filter-rows"]
+    assert_nil dom.at_css("input[data-lb-filter-rows]")
+    assert form.at_css("button[type=submit], input[type=submit]")
+    assert_includes form.text + form.css("input[type=submit]").map { |n| n["value"] }.join, shared(:search)
+  end
+
+  def test_dashboard_with_search_filters_on_the_server
+    # arrange
+    SearchableTenancy.codes = %w[blue-1 blue-2 azul red-blue zulu]
+    configure_searchable
+
+    # act
+    get "/backoffice", params: { q: "blue" }, headers: as(1)
+
+    # assert
+    assert_equal %w[blue-1 blue-2 red-blue], dashboard_codes
+    refute_includes response.body, "zulu"
+  end
+
+  def test_dashboard_with_search_paginates_on_the_server
+    # arrange
+    configure_searchable { |config| config.page_size = 10 }
+
+    # act
+    get "/backoffice", params: { page: 2 }, headers: as(1)
+
+    # assert
+    assert_equal (11..20).map { |n| format("t%03d", n) }, dashboard_codes
+  end
+
+  def test_dashboard_with_search_clamps_the_page_to_the_valid_range
+    # arrange
+    configure_searchable { |config| config.page_size = 10 }
+
+    # act
+    get "/backoffice", params: { page: 9999 }, headers: as(1)
+    last = dashboard_codes
+    get "/backoffice", params: { page: 0 }, headers: as(1)
+    first = dashboard_codes
+
+    # assert
+    assert_equal (291..300).map { |n| format("t%03d", n) }, last
+    assert_equal (1..10).map { |n| format("t%03d", n) }, first
+  end
+
+  def test_dashboard_pager_keeps_the_query_and_shows_the_total
+    # arrange
+    SearchableTenancy.codes = (1..30).map { |n| format("blue-%02d", n) } + %w[zulu]
+    configure_searchable { |config| config.page_size = 10 }
+
+    # act
+    get "/backoffice", params: { q: "blue" }, headers: as(1)
+
+    # assert
+    assert pager_hrefs.any?
+    assert pager_hrefs.all? { |href| href.include?("q=blue") }
+    assert pager_hrefs.any? { |href| href.include?("page=2") }
+    assert_includes dom.at_css(".lb-pager-range").text, "30"
+  end
+
+  def test_dashboard_heading_count_is_the_search_total
+    # arrange
+    SearchableTenancy.codes = (1..12).map { |n| format("blue-%02d", n) } + %w[zulu azul]
+    configure_searchable { |config| config.page_size = 5 }
+
+    # act
+    get "/backoffice", params: { q: "blue" }, headers: as(1)
+    headings = dom.css("h1, h2, h3").map { |node| node.text.squish }
+
+    # assert
+    assert headings.any? { |text| text.include?("Tenants") && text.include?("12") }, headings.inspect
+  end
+
+  def test_dashboard_with_search_hides_tenants_denied_for_the_operator
+    # arrange
+    SearchableTenancy.codes = %w[publico secreto aberto]
+    configure_searchable do |config|
+      config.authorize = lambda do |_operator, permission, context|
+        tenant = context && context[:tenant]
+        next false if tenant && tenant.code == "secreto"
+
+        ALL.include?(permission)
+      end
+    end
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal %w[aberto publico], dashboard_codes
+    refute_includes response.body, "secreto"
+  end
+
+  def test_dashboard_without_search_keeps_the_client_filter_and_all_tenants
+    # arrange
+    configure_panel(permissions: { 1 => ALL }, tenancy: PlainTenancy.new)
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert dom.at_css("input[type=search][data-lb-filter-rows]")
+    assert_equal 30, dashboard_codes.size
+    assert_empty dom.css("form").select { |node| node.at_css("input[name=q]") }
+  end
+
   def test_javascript_debounces_encodes_and_discards_stale_responses
     # arrange
     path = "/backoffice/assets/lucid_backoffice.js"
