@@ -216,4 +216,30 @@ class ImpersonationStartTest < BackofficeTest
     assert_raises(ActiveRecord::RecordInvalid) { start_impersonation(operator, reason: "") }
     assert_equal 0, Impersonation.count
   end
+
+  def test_reason_disabled_text_raises_record_invalid_when_required
+    # arrange
+    configure_impersonation
+    operator = create_operator
+
+    # act
+    # assert
+    ["reason disabled", "  Reason Disabled  "].each do |text|
+      assert_raises(ActiveRecord::RecordInvalid) { start_impersonation(operator, reason: text) }
+    end
+    assert_equal 0, Impersonation.count
+    assert_empty impersonation_events("backoffice.impersonation.start")
+  end
+
+  def test_reason_disabled_text_is_rejected_when_only_another_kind_is_waived
+    # arrange
+    configure_impersonation
+    Lucid::Backoffice.configuration.require_reason = { action: false }
+    operator = create_operator
+
+    # act
+    # assert
+    assert_raises(ActiveRecord::RecordInvalid) { start_impersonation(operator, reason: "reason disabled") }
+    assert_equal 0, Impersonation.count
+  end
 end

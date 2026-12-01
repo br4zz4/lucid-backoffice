@@ -16,8 +16,9 @@
       </ul>
       <% if remote %>
         <div class="lb-sep"></div>
-        <small class="lb-switcher-heading" data-lb-switcher-heading><%= t("lucid_backoffice.recent_tenants") %></small>
-        <ul data-lb-switcher-list><%= render "lucid/backoffice/tenants/switcher_items", tenants: recent_tenants %></ul>
+        <% recents = recent_tenants %>
+        <small class="lb-switcher-heading" data-lb-switcher-heading<%= raw " hidden" if recents.empty? %>><%= t("lucid_backoffice.recent_tenants") %></small>
+        <ul data-lb-switcher-list><%= render "lucid/backoffice/tenants/switcher_items", tenants: recents unless recents.empty? %></ul>
         <a class="lb-switcher-all" href="<%= lb_root_path %>"><%= t("lucid_backoffice.all_tenants") %></a>
       <% elsif switchable.any? %>
         <div class="lb-sep"></div>

@@ -695,6 +695,20 @@ class PanelIntegrationTest < PanelTest
     refute_match(/\.lb-card::before/, css)
   end
 
+  def test_static_css_scopes_the_nav_data_heading_under_lb_with_the_small_font
+    # arrange
+    css = static_css
+
+    # act
+    rules = css_rules(css, "lb-nav-data h3").reject { |selector, _| selector.include?("::before") }
+    scoped = rules.select { |selector, _| selector.split(",").any? { |part| part.strip == ".lb .lb-nav-data h3" } }
+
+    # assert
+    assert scoped.any? { |_, body| body.include?("font-size: .68rem") }, "missing .lb .lb-nav-data h3 with .68rem"
+    refute_match(/(\A|\})\s*(\.lb-nav-main h3,\s*)?\.lb-nav-data h3\s*\{/, css)
+    refute_match(/(\A|[},])\s*\.lb-nav-data h3\s*\{/, css)
+  end
+
   def test_static_css_flash_has_no_thick_left_border
     # arrange
     css = static_css
@@ -1082,6 +1096,75 @@ class TenantSearchIntegrationTest < PanelTest
     assert dom.at_css("input[type=search][data-lb-filter-rows]")
     assert_equal 30, dashboard_codes.size
     assert_empty dom.css("form").select { |node| node.at_css("input[name=q]") }
+  end
+
+  def recent_heading = switcher.at_css("small[data-lb-switcher-heading]")
+
+  def test_dashboard_switcher_hides_the_recent_heading_when_there_are_no_recents
+    # arrange
+    configure_searchable
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert recent_heading
+    assert recent_heading.has_attribute?("hidden")
+    assert_empty list_links
+    refute_includes response.body, shared(:no_tenant_found)
+  end
+
+  def test_dashboard_switcher_shows_the_recent_heading_with_recents
+    # arrange
+    configure_searchable
+
+    # act
+    visit("t010")
+    get "/backoffice", headers: as(1)
+
+    # assert
+    refute recent_heading.has_attribute?("hidden")
+    assert_equal [tenant_path("t010")], list_links
+  end
+
+  def test_dashboard_search_without_match_shows_the_empty_state_and_keeps_the_form
+    # arrange
+    configure_searchable
+
+    # act
+    get "/backoffice", params: { q: "zzzz" }, headers: as(1)
+    form = dom.css("form").find { |node| node.at_css("input[name=q]") }
+
+    # assert
+    assert_response :ok
+    assert_includes dom.at_css(".lb-empty").text, shared(:no_tenant_found)
+    assert form
+    assert_equal "zzzz", form.at_css("input[name=q]")["value"]
+  end
+
+  def test_dashboard_page_with_every_tenant_denied_still_renders_the_table_and_the_pager
+    # arrange
+    SearchableTenancy.codes = (1..30).map { |n| format("t%03d", n) }
+    configure_searchable do |config|
+      config.page_size = 25
+      config.authorize = lambda do |_operator, permission, context|
+        next false if context && context[:tenant]
+
+        ALL.include?(permission)
+      end
+    end
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_empty dashboard_codes
+    assert dom.at_css("table.lb-table")
+    assert dom.at_css(".lb-tenants-head")
+    assert dom.at_css("nav.lb-pager")
+    assert dom.at_css(".lb-pager-range")
   end
 
   def test_javascript_debounces_encodes_and_discards_stale_responses

@@ -228,7 +228,13 @@ document.addEventListener("DOMContentLoaded", function () {
           fetch(url + "?q=" + encodeURIComponent(term), { credentials: "same-origin", headers: { "Accept": "text/html" } })
             .then(function (response) { if (!response.ok) { throw new Error(response.status); } return response.text(); })
             .then(function (html) { if (seq === latest) { list.innerHTML = html; } })
-            .catch(function () { if (seq === latest) { list.innerHTML = '<p class="lb-none">' + failed + "</p>"; } });
+            .catch(function () {
+              if (seq !== latest) { return; }
+              var note = document.createElement("p");
+              note.className = "lb-none";
+              note.textContent = failed;
+              list.replaceChildren(note);
+            });
         }, 250);
       });
     } else {

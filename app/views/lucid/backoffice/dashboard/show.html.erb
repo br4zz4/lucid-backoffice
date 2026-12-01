@@ -3,7 +3,7 @@
 <% @sections.each do |section| %><%= render "lucid/backoffice/ui/section", section: section, tenant: nil, ctx: @ctx %><% end %>
 <%= render "lucid/backoffice/ui/recent_activity", events: @events %>
 <% searchable = Lucid::Backoffice::Tenancy.searchable?(tenancy) %>
-<% if @tenants.any? || (searchable && @tenant_query.present?) %>
+<% if searchable ? (@tenant_total.positive? || @tenant_query.present?) : @tenants.any? %>
   <% tenant_term = Lucid::Backoffice.configuration.terms.fetch(:tenants, t("lucid_backoffice.tenants")) %>
   <div class="lb-tenants-head">
     <h2><%= tenant_term %> <span class="lb-muted"><%= @tenant_total %></span></h2>
@@ -31,5 +31,6 @@
       </tbody>
     </table>
   </div>
+  <% if searchable && @tenants.empty? %><p class="lb-empty"><%= t("lucid_backoffice.no_tenant_found") %></p><% end %>
   <% if searchable %><%= render "lucid/backoffice/ui/pager", page: @tenant_page, pages: @tenant_pages, total: @tenant_total %><% end %>
 <% end %>

@@ -12,10 +12,11 @@
     <% if @invalid %><p class="lb-flash lb-flash-error"><%= @invalid %></p><% end %>
     <% if @snapshot %>
       <%= render "lucid/backoffice/actions/preview", changes: @changes, listings: @listings %>
-      <% gated = Lucid::Backoffice.configuration.reason_required?(@action_class.reason_kind) || expected.present? %>
+      <% reason_needed = Lucid::Backoffice.configuration.reason_required?(@action_class.reason_kind) %>
+      <% gated = reason_needed || expected.present? %>
       <%= hidden_field_tag :snapshot, @snapshot %>
       <% if @nonce %><%= hidden_field_tag :nonce, @nonce %><% end %>
-      <% if Lucid::Backoffice.configuration.reason_required?(@action_class.reason_kind) %>
+      <% if reason_needed %>
         <label><%= t("lucid_backoffice.reason") %></label>
         <%= text_field_tag :reason, nil, minlength: Lucid::Backoffice.configuration.reveal_reason_min, required: true, data: { lb_reason: true } %>
       <% end %>

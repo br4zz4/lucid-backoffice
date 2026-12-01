@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.1
+
+- **Fix:** with a reason required, the fixed text `reason disabled` is no longer accepted as a reason (it faked a waiver in the activity trail, also when an Action of one kind passed its waived reason to a Reveal or an Impersonation that still required one).
+- **Fix:** the sidebar group titles are small again (the generic `h3` rule overrode them); the tenant-search failure message is inserted as text; the switcher shows the "Recent" heading only when there are recents, and the dashboard keeps the tenant table reachable when a page is entirely denied and says so when a search finds nothing.
+
 ## 0.10.0
 
 - **Feature:** cards on every page. `r.card` takes `format:` (`:number :currency :percent :text`), `tone:`, `link:`, `trend: true` (difference to the previous period), `category:` (masked until revealed) and `partial:` for app HTML; the lambda receives a context (`period`, `range`, `tenant`, `table`, `record`), and `->(period)` lambdas keep working. `on: :tenant` shows it on the tenant overview, a Resource's `card` above the table list and `record_card` above a record. A failing card shows a dash and reports to `Rails.error` (`config.raise_render_errors`, on in test).
