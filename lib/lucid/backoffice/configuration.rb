@@ -22,6 +22,10 @@ module Lucid
       # Whether the dashboard lists the latest activity events (to operators who may view activity).
       attr_accessor :dashboard_activity
 
+      # Diagnostics: who sees them (a callable, default development only), whether they are also emitted as
+      # +diagnostic.lucid_backoffice+ events, and the limits that make a query or a page a problem.
+      attr_accessor :diagnostics, :diagnostic_events, :slow_query_ms, :n_plus_one_threshold, :query_count_threshold
+
       # Whether the app can send email: a callable, or nil to read the ActionMailer settings.
       attr_writer :email_available
 
@@ -59,6 +63,11 @@ module Lucid
         @secret_columns = DEFAULT_SECRET_COLUMNS
         @page_size = 25
         @dashboard_activity = true
+        @diagnostics = -> { Rails.env.development? }
+        @diagnostic_events = false
+        @slow_query_ms = 200
+        @n_plus_one_threshold = 5
+        @query_count_threshold = 50
         @reveal_duration = 15 * 60
         @reveal_reason_min = 10
         @activity_retention = 6 * 30 * 24 * 3600
@@ -144,12 +153,23 @@ module Lucid
           raise Error::ConfigurationConflict, "config.classification_path #{classification_path.inspect} does not exist"
         end
         validate_tenancy_search!
+        validate_diagnostics!
         raise Error::ConfigurationConflict, "config.categories must include public and unclassified" unless (%w[public unclassified] - categories).empty?
 
         self
       end
 
       private
+
+      def validate_diagnostics!
+        raise Error::ConfigurationConflict, "config.diagnostics must respond to call" unless diagnostics.respond_to?(:call)
+        raise Error::ConfigurationConflict, "config.diagnostic_events must be true or false" unless [true, false].include?(diagnostic_events)
+
+        %i[slow_query_ms n_plus_one_threshold query_count_threshold].each do |key|
+          value = public_send(key)
+          raise Error::ConfigurationConflict, "config.#{key} must be a positive Integer, got #{value.inspect}" unless value.is_a?(Integer) && value.positive?
+        end
+      end
 
       def validate_tenancy_search!
         return if [:none, nil, :lucid_tenancy].include?(tenancy)

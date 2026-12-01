@@ -491,4 +491,93 @@ class ConfigurationTest < BackofficeTest
     # assert
     assert_equal false, config.dashboard_activity
   end
+
+
+  def test_diagnostic_defaults
+    # arrange
+    # act
+    config = Lucid::Backoffice::Configuration.new
+
+    # assert
+    assert_respond_to config.diagnostics, :call
+    assert_equal Rails.env.development?, config.diagnostics.call
+    assert_equal false, config.diagnostic_events
+    assert_equal 200, config.slow_query_ms
+    assert_equal 5, config.n_plus_one_threshold
+    assert_equal 50, config.query_count_threshold
+  end
+
+  def test_diagnostics_accepts_a_callable
+    # arrange
+    config = Lucid::Backoffice::Configuration.new
+
+    # act
+    config.diagnostics = -> { true }
+
+    # assert
+    assert_equal true, config.diagnostics.call
+  end
+
+  def test_validate_rejects_diagnostics_that_is_not_callable
+    # arrange
+    config = valid_config
+    config.diagnostics = true
+
+    # act
+    error = assert_raises(conflict) { config.validate! }
+
+    # assert
+    assert_includes error.message, "diagnostics"
+  end
+
+  def test_validate_rejects_limits_that_are_not_positive_integers
+    # arrange
+    # act
+    # assert
+    %i[slow_query_ms n_plus_one_threshold query_count_threshold].each do |limit|
+      [0, -1, 1.5, "10", nil].each do |value|
+        config = valid_config
+        config.public_send(:"#{limit}=", value)
+
+        error = assert_raises(conflict, "#{limit} = #{value.inspect}") { config.validate! }
+
+        assert_includes error.message, limit.to_s
+      end
+    end
+  end
+
+  def test_validate_rejects_diagnostic_events_that_is_not_a_boolean
+    # arrange
+    config = valid_config
+    config.diagnostic_events = "yes"
+
+    # act
+    error = assert_raises(conflict) { config.validate! }
+
+    # assert
+    assert_includes error.message, "diagnostic_events"
+  end
+
+  def test_validate_accepts_custom_diagnostic_settings
+    # arrange
+    config = valid_config
+    config.diagnostics = -> { Rails.env.development? || Rails.env.staging? }
+    config.diagnostic_events = true
+    config.slow_query_ms = 50
+    config.n_plus_one_threshold = 3
+    config.query_count_threshold = 10
+
+    # act
+    result = config.validate!
+
+    # assert
+    assert_same config, result
+  end
+
+  def valid_config
+    config = Lucid::Backoffice::Configuration.new
+    config.current_operator = ->(_request) { :operator }
+    config.authenticate = ->(_request) { true }
+    config
+  end
 end

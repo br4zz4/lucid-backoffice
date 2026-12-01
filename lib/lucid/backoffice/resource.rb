@@ -158,6 +158,7 @@ module Lucid
           fields = names.map(&:to_sym)
           reject_hidden!(:editable, fields)
           types = editable_types(resource_table, fields)
+          @editable_columns = fields.map(&:to_s)
           klass = action_class("edit_#{resource_table}", "Edit")
           klass.on(resource_table)
           klass.label(-> { I18n.t("lucid_backoffice.edit") })
@@ -172,6 +173,14 @@ module Lucid
           @editable = klass
         end
 
+        def editable_columns
+          @editable_columns || []
+        end
+
+        def creatable_columns
+          @creatable_columns || []
+        end
+
         def editable_action
           @editable
         end
@@ -184,6 +193,7 @@ module Lucid
           model = record_model!(:creatable)
           reject_hidden!(:creatable, fields)
           types = editable_types(resource_table, fields)
+          @creatable_columns = fields.map(&:to_s)
           klass = action_class("create_#{resource_table}", "Create")
           klass.on(resource_table, collection: true)
           klass.label(-> { I18n.t("lucid_backoffice.new_record") })

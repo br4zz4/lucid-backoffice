@@ -11,6 +11,7 @@ module Lucid
 
       before_action :lucid_backoffice_authenticate
       before_action :lb_remember_tenant
+      before_action { Diagnostics.warn_once }
 
       rescue_from Lucid::Backoffice::Error::Forbidden do
         render plain: "Forbidden", status: :forbidden
