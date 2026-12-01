@@ -68,3 +68,7 @@ end
 | `destroyable with:` | `destroy_<table>` (`danger :high`) | `:destroy_record` | `record.destroy` |
 
 Validation errors become a readable failure and nothing is written. `creatable` and `destroyable` need an ActiveRecord model for the table and `creatable` refuses hidden columns, both at boot.
+
+## Cards
+
+`card :revenue, label: "Revenue", value: ->(ctx) { ... }` shows a card above the table's list (`ctx.table` is the table, with the period toggle in the page). `record_card :ltv, label: "LTV", value: ->(ctx) { ctx.record.user.purchases.sum(:amount) }` shows it above one record, with `ctx.record` loaded in the current context (no period toggle there; the table needs an ActiveRecord model). Both take the options of `r.card` (see [plugins](plugins.md)); `permission:` is checked in the context of the table.

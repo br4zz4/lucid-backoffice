@@ -15,3 +15,7 @@ The default is layered slate with an indigo accent, in a dark and a light scheme
 5. **Replace the layout**: `config.layout = "backoffice"`. Render `lucid/backoffice/shared/head` inside `<head>` to keep the assets, or write your own tags.
 
 Stylesheet references are paths starting with `/` or `http(s)` URLs; anything else raises `ConfigurationConflict`.
+
+## Cards and icons
+
+The card frame is `lucid/backoffice/ui/_stat_card` (locals `result`, `ctx`, plus `label` and `value`); override it in your app to change every card. Menu icons are the inline SVGs of `Lucid::Backoffice::Icons::NAMES` (Lucide, see `NOTICE`), or an app partial named by `icon: "backoffice/icons/mine"`.

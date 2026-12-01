@@ -19,6 +19,11 @@
 | `require_reason` | `true` | `true`/`false` for Reveal, Action and Impersonation, or `{ reveal: true, action: false, impersonation: true }`; a waived reason is recorded as `reason disabled`. E.g. `config.require_reason = Rails.env.production?`; production with a waived kind logs a warning at boot |
 | `activity_retention` | 6 months | |
 | `activity_purge_batch` | 1000 | |
+| `dashboard_activity` | `true` | the dashboard lists the 10 latest activity events (operators with `view_activity`) |
+| `raise_render_errors` | `Rails.env.test?` | a card or section that fails raises; otherwise it shows a dash and reports to `Rails.error` |
+| `diagnostics` | `-> { Rails.env.development? }` | who sees the [diagnostics](diagnostics.md); outside development also needs `:view_diagnostics` |
+| `diagnostic_events` | `false` | emit `diagnostic.lucid_backoffice` notifications |
+| `slow_query_ms`, `n_plus_one_threshold`, `query_count_threshold` | 200, 5, 50 | limits of the page diagnostics |
 | `title`, `layout`, `terms` | | appearance |
 | `color_schemes` | `[:dark, :light]` | `[:dark]` or `[:light]` offers one scheme (no toggle) |
 | `tenant_color` | nil | `->(tenant) { :magenta }`, a tone of the palette; nil or an unknown tone uses a stable color derived from the identifier |
