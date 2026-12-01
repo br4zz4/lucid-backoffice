@@ -47,7 +47,8 @@ module Lucid
         referer = request.referer.to_s
         return lb_root_path if referer.empty?
 
-        URI.parse(referer).host == request.host ? referer : lb_root_path
+        uri = URI.parse(referer)
+        uri.is_a?(URI::HTTP) && uri.host == request.host ? referer : lb_root_path
       rescue URI::InvalidURIError
         lb_root_path
       end

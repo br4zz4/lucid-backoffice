@@ -105,7 +105,8 @@ module Lucid
         declared = resource&.label_from
         return declared if declared && columns.any? { |column| column.name == declared }
 
-        columns.find { |column| column.name != "id" && %i[string text].include?(column.type) }&.name
+        after_id = columns.drop_while { |column| column.name != "id" }.drop(1)
+        (after_id.empty? ? columns : after_id).find { |column| column.name != "id" && %i[string text].include?(column.type) }&.name
       end
 
       def index_path(**options)
