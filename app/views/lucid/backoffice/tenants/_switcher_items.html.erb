@@ -1,0 +1,5 @@
+<% current_id = current_tenant && tenancy.identifier(current_tenant) %>
+<% tenants.each do |tenant| %>
+  <li><a href="<%= lb_routes.tenant_path(tenant_id: tenancy.identifier(tenant)) %>"<%= raw ' aria-current="true"' if current_id && current_id == tenancy.identifier(tenant) %>><%= render "lucid/backoffice/ui/avatar", tenant: tenant, label: tenancy.label(tenant) %><%= tenancy.label(tenant) %><small><%= tenancy.identifier(tenant) %></small></a></li>
+<% end %>
+<% if tenants.empty? %><p class="lb-none" data-lb-switcher-empty><%= t("lucid_backoffice.no_tenant_found") %></p><% end %>

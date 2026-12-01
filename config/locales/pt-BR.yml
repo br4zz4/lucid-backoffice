@@ -36,6 +36,9 @@ pt-BR:
     no_tenant_found: Nenhum tenant encontrado
     identifier: Identificador
     schema: Schema
+    recent_tenants: Recentes
+    all_tenants: Ver todos
+    search_failed: Não foi possível buscar
     toggle_scheme: Alternar tema claro/escuro
     tenants: Tenants
     week: Semana

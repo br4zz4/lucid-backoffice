@@ -730,3 +730,238 @@ class PanelIntegrationTest < PanelTest
     assert rules.any? { |selector, _| selector.include?("data-lb-scheme") }, "icon toggle must depend on [data-lb-scheme]"
   end
 end
+
+class TenantSearchIntegrationTest < PanelTest
+  ALL = %i[view_dashboard view_tenant].freeze
+
+  class SearchableTenancy < FakeTenancy
+    class << self
+      attr_accessor :codes
+    end
+
+    def tenants = self.class.codes.map { |code| Tenant.new(code) }
+    def schema_for(tenant) = tenant ? "alfa" : "public"
+
+    def search(query, limit:, offset:)
+      term = query.to_s.strip.downcase
+      matching = tenants.select { |tenant| term.empty? || tenant.code.downcase.include?(term) }
+      matching.sort_by(&:code).drop(offset).first(limit)
+    end
+
+    def count(query) = search(query, limit: tenants.size, offset: 0).size
+  end
+
+  class PlainTenancy < FakeTenancy
+    def tenants = (1..30).map { |n| Tenant.new(format("p%02d", n)) }
+    def schema_for(tenant) = tenant ? "alfa" : "public"
+  end
+
+  def setup
+    super
+    create_tenant_schemas
+    SearchableTenancy.codes = (1..300).map { |n| format("t%03d", n) }
+  end
+
+  def shared(key) = I18n.t("lucid_backoffice.#{key}", raise: true)
+  def switcher = dom.at_css("aside.lb-sidebar details.lb-switcher[data-lb-switcher]")
+  def list_links = switcher.css("ul[data-lb-switcher-list] li a").map { |a| a["href"] }
+  def fragment = Nokogiri::HTML.fragment(response.body)
+  def fragment_links = fragment.css("li a").map { |a| a["href"] }
+  def tenant_path(code) = "/backoffice/tenants/#{code}"
+  def visit(*codes) = codes.each { |code| get tenant_path(code), headers: as(1) }
+
+  def configure_searchable(permissions: { 1 => ALL, 2 => %i[view_dashboard] }, &block)
+    configure_panel(permissions: permissions, tenancy: SearchableTenancy.new, &block)
+  end
+
+  def test_switcher_lists_only_the_recents_under_the_recent_heading
+    # arrange
+    configure_searchable
+
+    # act
+    visit("t010", "t020")
+    get tenant_path("t030"), headers: as(1)
+
+    # assert
+    assert_equal %w[t030 t020 t010].map { |code| tenant_path(code) }, list_links
+    assert switcher.css(".lb-switcher-pop small").any? { |node| node.text.squish == shared(:recent_tenants) }
+  end
+
+  def test_switcher_html_does_not_carry_the_other_tenants
+    # arrange
+    configure_searchable
+
+    # act
+    visit("t010", "t020")
+    get tenant_path("t030"), headers: as(1)
+
+    # assert
+    refute_includes response.body, "t150"
+    refute_includes response.body, "t299"
+    refute_includes response.body, "t001"
+  end
+
+  def test_switcher_recents_are_limited_to_five_without_duplicates
+    # arrange
+    configure_searchable
+
+    # act
+    visit("t001", "t002", "t003", "t004", "t005", "t006", "t007")
+    get tenant_path("t003"), headers: as(1)
+
+    # assert
+    assert_equal %w[t003 t007 t006 t005 t004].map { |code| tenant_path(code) }, list_links
+  end
+
+  def test_switcher_search_input_points_at_the_remote_search_and_links_to_see_all
+    # arrange
+    configure_searchable
+
+    # act
+    visit("t010")
+    get tenant_path("t010"), headers: as(1)
+    pop = switcher.at_css(".lb-switcher-pop")
+    see_all = pop.css("a").find { |a| a.text.squish == shared(:all_tenants) }
+
+    # assert
+    assert_equal "/backoffice/context/tenants", pop.at_css("input[data-lb-switcher-search]")["data-lb-switcher-url"]
+    assert see_all
+    assert_equal "/backoffice", see_all["href"]
+  end
+
+  def test_switcher_without_search_keeps_the_full_list_of_version_0_7_0
+    # arrange
+    configure_panel(permissions: { 1 => ALL }, tenancy: PlainTenancy.new)
+
+    # act
+    get tenant_path("p05"), headers: as(1)
+    pop = switcher.at_css(".lb-switcher-pop")
+
+    # assert
+    assert_equal 30, list_links.size
+    assert_nil pop.at_css("input[data-lb-switcher-search]")["data-lb-switcher-url"]
+    assert_empty pop.css("a").select { |a| a.text.squish == shared(:all_tenants) }
+    assert_empty pop.css("small").select { |node| node.text.include?(shared(:recent_tenants)) }
+  end
+
+  def test_search_endpoint_returns_matching_items_case_insensitive_ordered_by_identifier
+    # arrange
+    SearchableTenancy.codes = %w[Blue-2 blue-1 azul red-blue zulu]
+    configure_searchable
+
+    # act
+    get "/backoffice/context/tenants", params: { q: "BLUE" }, headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_equal %w[Blue-2 blue-1 red-blue].sort.map { |code| tenant_path(code) }, fragment_links
+  end
+
+  def test_search_endpoint_returns_at_most_twenty_items
+    # arrange
+    configure_searchable
+
+    # act
+    get "/backoffice/context/tenants", params: { q: "t" }, headers: as(1)
+
+    # assert
+    assert_equal 20, fragment_links.size
+    assert_equal (1..20).map { |n| tenant_path(format("t%03d", n)) }, fragment_links
+  end
+
+  def test_search_endpoint_with_empty_query_lists_the_first_twenty
+    # arrange
+    configure_searchable
+
+    # act
+    get "/backoffice/context/tenants", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_equal 20, fragment_links.size
+  end
+
+  def test_search_endpoint_without_results_renders_the_empty_marker
+    # arrange
+    configure_searchable
+
+    # act
+    get "/backoffice/context/tenants", params: { q: "nada-existe" }, headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_empty fragment_links
+    assert fragment.at_css("p[data-lb-switcher-empty]")
+  end
+
+  def test_search_endpoint_is_a_fragment_that_is_never_cached
+    # arrange
+    configure_searchable
+
+    # act
+    get "/backoffice/context/tenants", params: { q: "t00" }, headers: as(1)
+
+    # assert
+    assert_includes response.headers["Cache-Control"].to_s, "no-store"
+    refute_includes response.body, "<html"
+    refute_includes response.body, "lb-sidebar"
+  end
+
+  def test_search_endpoint_is_forbidden_without_the_global_view_tenant_permission
+    # arrange
+    configure_searchable
+
+    # act
+    get "/backoffice/context/tenants", params: { q: "a" }, headers: as(2)
+
+    # assert
+    assert_response :forbidden
+  end
+
+  def test_search_endpoint_hides_tenants_denied_for_the_operator
+    # arrange
+    SearchableTenancy.codes = %w[publico secreto aberto]
+    configure_searchable do |config|
+      config.authorize = lambda do |_operator, permission, context|
+        tenant = context && context[:tenant]
+        next false if tenant && tenant.code == "secreto"
+
+        ALL.include?(permission)
+      end
+    end
+
+    # act
+    get "/backoffice/context/tenants", params: { q: "" }, headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_equal %w[aberto publico].map { |code| tenant_path(code) }, fragment_links
+    refute_includes response.body, "secreto"
+  end
+
+  def test_search_endpoint_is_not_found_when_the_adapter_has_no_search
+    # arrange
+    configure_panel(permissions: { 1 => ALL }, tenancy: PlainTenancy.new)
+
+    # act
+    get "/backoffice/context/tenants", params: { q: "p" }, headers: as(1)
+
+    # assert
+    assert_response :not_found
+  end
+
+  def test_javascript_debounces_encodes_and_discards_stale_responses
+    # arrange
+    path = "/backoffice/assets/lucid_backoffice.js"
+
+    # act
+    get path
+    body = response.body
+
+    # assert
+    assert_includes body, "data-lb-switcher-url"
+    assert_includes body, "250"
+    assert_includes body, "encodeURIComponent"
+    assert_match(/seq|latest|sequence/i, body)
+  end
+end

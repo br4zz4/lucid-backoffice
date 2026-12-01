@@ -60,6 +60,9 @@
 .lb-switcher-pop li a[aria-current="true"] { background: color-mix(in srgb, var(--lb-indigo) 18%, transparent); }
 .lb-switcher-pop li a small { margin-left: auto; font-size: .62rem; }
 .lb-switcher-pop .lb-sep { margin: .35rem 0; border-top: 1px solid var(--lb-border); }
+.lb-switcher-heading { display: block; margin: .25rem .5rem; }
+.lb .lb-switcher-all { display: block; margin-top: .35rem; padding: .4rem .5rem; border-top: 1px solid var(--lb-border); font-size: .82rem; text-decoration: none; }
+.lb-switcher-pop p.lb-none { padding: .5rem; color: var(--lb-muted); font-size: .82rem; }
 .lb-switcher-pop .lb-none { margin: 0; padding: .5rem; color: var(--lb-muted); font-size: .82rem; }
 .lb-switcher-pop [hidden] { display: none; }
 .lb-tenants-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 2.5rem 0 1rem; }
