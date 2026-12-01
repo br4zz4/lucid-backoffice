@@ -20,6 +20,7 @@ end
 - **Danger:** `danger :high` asks the operator to type the tenant identifier (or the record id).
 - **Execution:** a mandatory reason, the permission of the action (`:run_action` by default), a transaction (`transaction false` to opt out, e.g. HTTP) and one `backoffice.action.<key>` event with the reason.
 - **With a Command:** `perform with: Users::ChangeRole` passes the fields as attributes (plus `record` and `tenant` when the Command declares them). A failure shows `result[:errors].first`, or `lucid_backoffice.actions.<key>.failures.<type>`, or the humanized type. The Command's own event and the action event both stay.
+- **Reason kind:** `reason_kind :impersonation` makes the action follow the `config.require_reason` setting of another kind (`:action` by default).
 - **Reason:** `reason` inside `perform` is the reason the operator typed (the same one recorded in the event).
 - **Redirect:** `redirect_to { |value| url }` sends the operator somewhere after a successful run (for example the one-time URL of an impersonation) instead of back to the screen. The URL comes from the app, never from a parameter.
 - **Featured:** `featured` keeps the action visible in the header when more than three actions fold the rest into the menu. Buttons: the first collection action is primary, the others secondary, and `danger :high` is danger.

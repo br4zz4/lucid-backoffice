@@ -13,3 +13,5 @@ end
 `track` writes the event in the block's transaction (an error records nothing). A result answering `failure?` undoes the writes and records the failure type.
 
 With `require "lucid/backoffice/integrations/lucid_case"` every Command records an event with nothing declared (lucid-case 0.4+); `require "lucid/backoffice/integrations/active_job"` carries the actor into jobs. Include `Lucid::Backoffice::Context` in your controllers to fill the actor and request. `bin/rails lucid:backoffice:purge` deletes events older than `activity_retention`.
+
+When the app waives a reason (`config.require_reason`), the event records the fixed text `reason disabled`, shown in the trail as "Reason disabled".

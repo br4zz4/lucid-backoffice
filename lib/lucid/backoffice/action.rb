@@ -87,6 +87,16 @@ module Lucid
           level ? @danger = level.to_sym : (@danger || :normal)
         end
 
+        # Which setting of +config.require_reason+ governs this action's reason (+:action+, +:reveal+ or
+        # +:impersonation+).
+        def reason_kind(kind = nil)
+          return @reason_kind || :action if kind.nil?
+
+          raise Error::ConfigurationConflict, "reason_kind must be one of #{REASON_KINDS.inspect}, got #{kind.inspect}" unless REASON_KINDS.include?(kind.to_sym)
+
+          @reason_kind = kind.to_sym
+        end
+
         # Keeps the action visible in the header even when the others are folded into the actions menu.
         def featured
           @featured = true

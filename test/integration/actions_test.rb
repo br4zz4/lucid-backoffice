@@ -389,6 +389,115 @@ class ActionsIntegrationTest < PanelTest
     assert_equal ["required", Lucid::Backoffice.configuration.reveal_reason_min.to_s], [reason["required"], reason["minlength"]]
   end
 
+  def test_preview_has_no_reason_field_and_execute_is_enabled_when_reason_is_disabled
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+    role_action
+    account = create_account
+
+    # act
+    open_preview("change_user_role", { record_id: account.id, fields: { role: "coordinator" } })
+
+    # assert
+    assert_response :ok
+    assert_empty dom.css("input[name=reason], textarea[name=reason], [data-lb-reason]")
+    refute execute_button.key?("disabled")
+  end
+
+  def test_preview_without_reason_keeps_the_danger_confirmation_required_and_execute_disabled
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+    role_action { danger :high }
+    account = create_account
+
+    # act
+    open_preview("change_user_role", { record_id: account.id, fields: { role: "coordinator" } })
+
+    # assert
+    assert_empty dom.css("input[name=reason]")
+    assert dom.at_css("input[name=confirmation][data-lb-confirmation]")
+    assert_equal "disabled", execute_button["disabled"]
+  end
+
+  def test_post_without_the_reason_param_runs_and_records_reason_disabled
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+    role_action
+    account = create_account(role: "teacher")
+    snapshot = role_preview(account)
+
+    # act
+    submit_action("change_user_role", role_submission(account, snapshot).except(:reason))
+
+    # assert
+    assert_response :redirect
+    event = action_events.sole
+    assert_equal ["ok", "reason disabled"], [event.outcome, event.reason]
+  end
+
+  def test_only_action_disabled_hides_the_field_for_an_action_and_keeps_it_for_the_default_kind
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = { reveal: false }
+    role_action
+    account = create_account
+
+    # act
+    open_preview("change_user_role", { record_id: account.id, fields: { role: "coordinator" } })
+
+    # assert
+    reason = dom.at_css("input[name=reason]")
+    assert_equal ["required", Lucid::Backoffice.configuration.reveal_reason_min.to_s], [reason["required"], reason["minlength"]]
+    assert_equal "disabled", execute_button["disabled"]
+  end
+
+  def test_action_following_impersonation_keeps_the_reason_field_required_when_action_is_disabled
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = { action: false }
+    role_action { reason_kind :impersonation }
+    account = create_account
+
+    # act
+    open_preview("change_user_role", { record_id: account.id, fields: { role: "coordinator" } })
+
+    # assert
+    reason = dom.at_css("input[name=reason]")
+    assert reason
+    assert_equal ["required", Lucid::Backoffice.configuration.reveal_reason_min.to_s], [reason["required"], reason["minlength"]]
+  end
+
+  def test_action_following_impersonation_hides_the_field_when_impersonation_is_disabled
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = { impersonation: false }
+    role_action { reason_kind :impersonation }
+    account = create_account
+
+    # act
+    open_preview("change_user_role", { record_id: account.id, fields: { role: "coordinator" } })
+
+    # assert
+    assert_empty dom.css("input[name=reason]")
+    refute execute_button.key?("disabled")
+  end
+
+  def test_js_asset_tolerates_an_action_form_without_the_reason_field
+    # arrange
+    source = File.read(File.expand_path("../../app/assets/lucid_backoffice.js", __dir__))
+
+    # act
+    start = source.index("data-lb-action-form")
+
+    # assert
+    assert start
+    assert_includes source[start..], "data-lb-confirmation"
+    assert_match(/if \(!reason\b/, source)
+  end
+
   def test_post_without_or_with_short_reason_is_rejected_and_writes_nothing
     # arrange
     configure_actions

@@ -18,7 +18,7 @@ module Lucid
           identifier = tenant_identifier(tenant)
           transaction do
             reveal = create!(operator_type: operator.class.name, operator_id: operator.id, tenant_identifier: identifier,
-                             category: category.to_s, reason: reason.to_s.strip,
+                             category: category.to_s, reason: Lucid::Backoffice.configuration.resolve_reason(:reveal, reason),
                              expires_at: Time.current + Lucid::Backoffice.configuration.reveal_duration)
             Activity.record(name: "backoffice.reveal.grant", payload: { category: reveal.category }, reason: reveal.reason, actor: operator)
             reveal
@@ -83,6 +83,8 @@ module Lucid
       private
 
       def reason_long_enough
+        return unless Lucid::Backoffice.configuration.reason_required?(:reveal)
+
         minimum = Lucid::Backoffice.configuration.reveal_reason_min
         errors.add(:reason, "must have at least #{minimum} characters") if reason.to_s.strip.length < minimum
       end
