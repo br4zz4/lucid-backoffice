@@ -20,7 +20,7 @@ module Lucid
       end
 
       helper_method :current_operator, :allowed?, :lucid_backoffice_menu, :tenancy, :current_tenant, :lb_routes,
-                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_card_href, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :context_table_groups, :lb_group_tone, :recent_tenants
+                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_card_href, :lb_page_path, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :context_table_groups, :lb_group_tone, :recent_tenants
 
       private
 
@@ -172,6 +172,12 @@ module Lucid
       def lb_card_results(cards, ctx, permission_context = {})
         cards.select { |card| card.permission.nil? || allowed?(card.permission, permission_context) }
              .map { |card| Card.evaluate(card, ctx, revealed: lb_revealed_categories) }
+      end
+
+      def lb_page_path(page)
+        return lb_routes.page_path(page_key: page.key) unless current_tenant
+
+        lb_routes.tenant_page_path(tenant_id: tenancy.identifier(current_tenant), page_key: page.key)
       end
 
       def lb_revealed_categories

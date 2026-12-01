@@ -4,6 +4,7 @@ Lucid::Backoffice::Engine.routes.draw do
   get "assets/theme.css", to: "assets#theme", as: :lb_theme, format: false
   get "assets/:name", to: "assets#show", as: :lb_asset, constraints: { name: /lucid_backoffice\.(css|js)/ }, format: false
   get "activity", to: "activity_events#index", as: :activity
+  get "pages/:page_key", to: "pages#show", as: :page
   get "context/tenants", to: "tenants#search", as: :context_tenants
   post "reveals", to: "reveals#create", as: :reveals
   delete "reveals", to: "reveals#destroy_all", as: :reveals_all
@@ -15,6 +16,7 @@ Lucid::Backoffice::Engine.routes.draw do
   scope "tenants/:tenant_id", constraints: { tenant_id: %r{[^/]+} } do
     get "/", to: "tenants#show", as: :tenant
     get "activity", to: "activity_events#index", as: :tenant_activity
+    get "pages/:page_key", to: "pages#show", as: :tenant_page
     get "data", to: "records#tables", as: :tenant_data
     get "data/:table", to: "records#index", as: :tenant_table
     post "data/:table/query", to: "records#query", as: :tenant_table_query

@@ -11,7 +11,7 @@ module Lucid
     class Card
       FORMATS = %i[number currency percent text].freeze
       PLACES = %i[dashboard tenant].freeze
-      RESOURCE_PLACES = %i[table record].freeze
+      RESOURCE_PLACES = %i[table record page].freeze
       BLANK = "—".freeze
       MINUS = "−".freeze
       GEM_ROOT = File.expand_path("..", __dir__)
