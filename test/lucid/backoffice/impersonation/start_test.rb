@@ -153,4 +153,67 @@ class ImpersonationStartTest < BackofficeTest
     assert_nil first.reload.ended_at
     assert_equal 2, Impersonation.active.count
   end
+
+  def test_default_still_requires_the_reason
+    # arrange
+    configure_impersonation
+    operator = create_operator
+
+    # act
+    # assert
+    assert_raises(ActiveRecord::RecordInvalid) { start_impersonation(operator, reason: nil) }
+    assert_equal 0, Impersonation.count
+  end
+
+  def test_start_with_impersonation_disabled_accepts_a_nil_reason_and_stores_reason_disabled
+    # arrange
+    configure_impersonation
+    Lucid::Backoffice.configuration.require_reason = false
+    operator = create_operator
+
+    # act
+    impersonation, = start_impersonation(operator, reason: nil)
+
+    # assert
+    assert_equal "reason disabled", impersonation.reload.reason
+    assert_equal ["reason disabled"], impersonation_events("backoffice.impersonation.start").map(&:reason)
+  end
+
+  def test_start_with_impersonation_disabled_accepts_a_blank_reason
+    # arrange
+    configure_impersonation
+    Lucid::Backoffice.configuration.require_reason = { impersonation: false }
+    operator = create_operator
+
+    # act
+    impersonation, = start_impersonation(operator, reason: "   ")
+
+    # assert
+    assert_equal "reason disabled", impersonation.reload.reason
+  end
+
+  def test_start_with_impersonation_disabled_keeps_a_typed_reason
+    # arrange
+    configure_impersonation
+    Lucid::Backoffice.configuration.require_reason = false
+    operator = create_operator
+
+    # act
+    impersonation, = start_impersonation(operator, reason: "  investigar chamado  ")
+
+    # assert
+    assert_equal "investigar chamado", impersonation.reload.reason
+  end
+
+  def test_only_another_kind_disabled_keeps_the_impersonation_reason_required
+    # arrange
+    configure_impersonation
+    Lucid::Backoffice.configuration.require_reason = { reveal: false, action: false }
+    operator = create_operator
+
+    # act
+    # assert
+    assert_raises(ActiveRecord::RecordInvalid) { start_impersonation(operator, reason: "") }
+    assert_equal 0, Impersonation.count
+  end
 end

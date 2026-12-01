@@ -557,4 +557,49 @@ class ActionDslTest < ActionTest
     # assert
     assert_equal [true, false], values
   end
+
+  def test_reason_kind_defaults_to_action
+    # arrange
+    action_class = build_action { on :accounts }
+
+    # act
+    kind = action_class.reason_kind
+
+    # assert
+    assert_equal :action, kind
+  end
+
+  def test_reason_kind_stores_the_declared_kind
+    # arrange
+    action_class = build_action do
+      on :accounts
+      reason_kind :impersonation
+    end
+
+    # act
+    kind = action_class.reason_kind
+
+    # assert
+    assert_equal :impersonation, kind
+  end
+
+  def test_reason_kind_accepts_every_known_kind
+    # arrange
+    kinds = %i[reveal action impersonation]
+
+    # act
+    declared = kinds.map { |kind| build_action { reason_kind kind }.reason_kind }
+
+    # assert
+    assert_equal kinds, declared
+  end
+
+  def test_reason_kind_rejects_an_unknown_kind
+    # arrange
+    # act
+    # assert
+    assert_raises(ArgumentError, Lucid::Backoffice::Error::ConfigurationConflict) do
+      build_action { reason_kind :other }
+    end
+  end
 end
