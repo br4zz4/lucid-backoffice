@@ -108,6 +108,8 @@
 .lb-card:nth-child(5n+4) { --lb-tone: var(--lb-lime); }
 .lb-card:nth-child(5n+5) { --lb-tone: var(--lb-magenta); }
 .lb-card-label { margin: 0; color: var(--lb-muted); font-size: .78rem; font-weight: 500; }
+.lb-card-error { --lb-tone: var(--lb-danger); }
+.lb-card-body { margin-top: .35rem; }
 .lb-card-value { margin: .35rem 0 0; font-size: 1.9rem; font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 
 .lb-period { display: flex; gap: .5rem; margin: 0 0 1rem; }

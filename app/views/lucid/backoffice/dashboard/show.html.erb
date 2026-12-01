@@ -5,7 +5,7 @@
     <a href="<%= root_path(period: "month") %>" class="<%= "lb-active" if @period.key == "month" %>"><%= t("lucid_backoffice.month") %></a>
   </p>
   <div class="lb-cards">
-    <% @cards.each do |card, value| %><%= render "lucid/backoffice/ui/stat_card", label: card.label, value: value %><% end %>
+    <% @cards.each do |result| %><%= render "lucid/backoffice/ui/stat_card", result: result, ctx: @ctx, label: result.card.label, value: result.display %><% end %>
   </div>
 <% end %>
 <% searchable = Lucid::Backoffice::Tenancy.searchable?(tenancy) %>

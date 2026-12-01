@@ -1099,3 +1099,160 @@ class TenantSearchIntegrationTest < PanelTest
     assert_match(/seq|latest|sequence/i, body)
   end
 end
+
+class CardsIntegrationTest < PanelTest
+  class ErrorSink
+    attr_reader :reports
+
+    def initialize = @reports = []
+
+    def report(error, handled:, severity:, context:, source: nil)
+      @reports << { error: error, context: context }
+    end
+  end
+
+  def setup
+    super
+    configure_panel(permissions: { 1 => %i[view_dashboard] })
+  end
+
+  def card_nodes = dom.css(".lb-card")
+  def card_value(index = 0) = card_nodes[index].at_css(".lb-card-value").text.squish
+  def card_label(index = 0) = card_nodes[index].at_css(".lb-card-label").text.squish
+
+  def register_card(key = :mrr, **options)
+    Lucid::Backoffice.register(:app) { |panel| panel.card(key, label: "MRR", **options) }
+  end
+
+  def capture_reports
+    sink = ErrorSink.new
+    Rails.error.subscribe(sink)
+    yield
+    sink.reports
+  ensure
+    Rails.error.unsubscribe(sink)
+  end
+
+  def test_dashboard_card_formats_a_currency_value
+    # arrange
+    register_card(format: :currency, value: ->(_ctx) { 1234.5 })
+
+    # act
+    I18n.with_locale(:en) { get "/backoffice", headers: as(1) }
+
+    # assert
+    assert_equal "MRR", card_label
+    assert_equal "$1,234.50", card_value
+  end
+
+  def test_dashboard_card_formats_percent_number_and_text
+    # arrange
+    Lucid::Backoffice.register(:app) do |panel|
+      panel.card(:rate, label: "Rate", format: :percent, value: ->(_ctx) { 12.345 })
+      panel.card(:big, label: "Big", format: :number, value: ->(_ctx) { 1234567 })
+      panel.card(:state, label: "State", format: :text, value: ->(_ctx) { :healthy })
+    end
+
+    # act
+    I18n.with_locale(:en) { get "/backoffice", headers: as(1) }
+
+    # assert
+    assert_equal ["12.3%", "1,234,567", "healthy"], 3.times.map { card_value(_1) }
+  end
+
+  def test_dashboard_card_shows_a_dash_for_nil
+    # arrange
+    register_card(value: ->(_ctx) { nil })
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal "—", card_value
+    assert_empty dom.css(".lb-card-error")
+  end
+
+  def test_dashboard_card_with_a_legacy_period_lambda_follows_the_month_toggle
+    # arrange
+    seen = []
+    register_card(:users, value: lambda { |period|
+      seen << period.key
+      ActiveRecord::Base.lease_connection.select_value(
+        "SELECT COUNT(*) FROM students WHERE created_at BETWEEN #{ActiveRecord::Base.connection.quote(period.range.begin)} " \
+        "AND #{ActiveRecord::Base.connection.quote(period.range.end)}"
+      ).to_i
+    })
+    insert_student(created_at: 2.days.ago)
+    insert_student(created_at: 20.days.ago)
+
+    # act
+    get "/backoffice", params: { period: "month" }, headers: as(1)
+
+    # assert
+    assert_equal "2", card_value
+    assert_equal ["month"], seen
+  end
+
+  def test_dashboard_card_with_a_partial_renders_the_app_html_inside_the_frame
+    # arrange
+    Lucid::Backoffice.register(:app) { |panel| panel.card(:risk, label: "Risk", partial: "backoffice/cards/risk") }
+
+    # act
+    get "/backoffice", params: { period: "week" }, headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_equal 1, card_nodes.size
+    assert_equal "Risk", card_label
+    body = card_nodes.first.at_css("#risk-body")
+    assert body
+    assert_equal "risk", body["data-card"]
+    assert_equal "week", body["data-period"]
+    assert_includes body.text, "Risco Risk week"
+  end
+
+  def test_dashboard_survives_a_failing_card_when_raising_is_off
+    # arrange
+    Lucid::Backoffice.register(:app) do |panel|
+      panel.card(:flaky, label: "Flaky", value: ->(_ctx) { raise "boom" })
+      panel.card(:fine, label: "Fine", value: ->(_ctx) { 5 })
+    end
+    Lucid::Backoffice.configuration.raise_render_errors = false
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_equal 2, card_nodes.size
+    assert_includes card_nodes[0]["class"].split, "lb-card-error"
+    assert_equal "—", card_value(0)
+    assert_equal "5", card_value(1)
+    refute_includes card_nodes[1]["class"].split, "lb-card-error"
+  end
+
+  def test_dashboard_reports_the_failing_card_to_rails_error
+    # arrange
+    register_card(:flaky, value: ->(_ctx) { raise "boom" })
+    Lucid::Backoffice.configuration.raise_render_errors = false
+
+    # act
+    reports = capture_reports { get "/backoffice", headers: as(1) }
+
+    # assert
+    assert_equal ["boom"], reports.map { _1[:error].message }
+    assert_equal [:flaky], reports.map { _1[:context][:card] }
+  end
+
+  def test_dashboard_raises_the_card_failure_when_raising_is_on
+    # arrange
+    register_card(:flaky, value: ->(_ctx) { raise "boom" })
+    Lucid::Backoffice.configuration.raise_render_errors = true
+
+    # act
+    error = assert_raises(RuntimeError) { get "/backoffice", headers: as(1) }
+
+    # assert
+    assert_equal "boom", error.message
+  end
+end
