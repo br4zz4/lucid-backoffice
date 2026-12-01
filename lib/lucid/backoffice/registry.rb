@@ -2,7 +2,7 @@ module Lucid
   module Backoffice
     # What the app and plugins add to the panel: menu items, dashboard cards, tenant sections, permissions.
     module Registry
-      MenuItem = Data.define(:label, :path, :permission, :group)
+      MenuItem = Data.define(:label, :table, :page, :path, :icon, :group, :context, :permission, :location)
       Section = Data.define(:key, :partial, :permission, :on, :location)
       Period = Data.define(:key, :range) do
         def self.for(key)
@@ -29,8 +29,19 @@ module Lucid
           @pages = []
         end
 
-        def menu(label:, path:, permission: :view_dashboard, group: nil)
-          @menu_items << MenuItem.new(label: label, path: path, permission: permission, group: group)
+        def menu(label:, table: nil, page: nil, path: nil, icon: nil, group: nil, context: nil, permission: nil)
+          name = "menu #{label.inspect}"
+          targets = { table: table, page: page, path: path }.compact
+          raise Error::ConfigurationConflict, "#{name} takes exactly one of table:, page: or path:" unless targets.size == 1
+          raise Error::ConfigurationConflict, "#{name} context #{context.inspect} must be one of #{Page::CONTEXTS.inspect}" if context && !Page::CONTEXTS.include?(context)
+
+          if icon.is_a?(Symbol) && !Icons::NAMES.include?(icon)
+            raise Error::ConfigurationConflict, "#{name} icon #{icon.inspect} is not one of #{Icons::NAMES.inspect}"
+          end
+
+          site = caller_locations(1, 1).first
+          @menu_items << MenuItem.new(label: label, table: table&.to_s, page: page&.to_sym, path: path, icon: icon, group: group, context: context,
+                                      permission: permission, location: "#{site.path}:#{site.lineno}")
         end
 
         def card(key, label:, on: :dashboard, **options)
@@ -90,6 +101,9 @@ module Lucid
         Card::PLACES.each do |place|
           duplicate = cards(on: place).group_by(&:key).find { |_key, found| found.size > 1 }
           raise Error::ConfigurationConflict, "card #{duplicate.first.inspect} is declared twice on #{place.inspect}" if duplicate
+        end
+        menu_items.select(&:page).each do |item|
+          raise Error::ConfigurationConflict, "menu #{item.label.inspect} points to page #{item.page.inspect}, which is not declared" unless page(item.page)
         end
         duplicate = pages.group_by(&:key).find { |_key, found| found.size > 1 }
         raise Error::ConfigurationConflict, "page #{duplicate.first.inspect} is declared twice" if duplicate
