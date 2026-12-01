@@ -614,4 +614,46 @@ class ResourceTest < DataTest
     # assert
     assert_match(/purple/, error.message)
   end
+
+  def test_group_accepts_a_tone_color
+    # arrange
+    resource = build { group :colored_ok, color: :orange }
+
+    # act
+    group = resource.group
+
+    # assert
+    assert_equal :colored_ok, group
+  end
+
+  def test_group_rejects_a_color_outside_the_palette
+    # arrange
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { build { group :colored_bad, color: :sepia } }
+
+    # assert
+    assert_includes error.message, "sepia"
+  end
+
+  def test_the_same_group_with_two_different_colors_across_resources_conflicts
+    # arrange
+    build { group :colored_clash, color: :orange }
+
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { build { group :colored_clash, color: :magenta } }
+
+    # assert
+    assert_includes error.message, "colored_clash"
+  end
+
+  def test_the_same_group_with_the_same_color_across_resources_is_fine
+    # arrange
+    build { group :colored_same, color: :lime }
+
+    # act
+    resource = build { group :colored_same, color: :lime }
+
+    # assert
+    assert_equal :colored_same, resource.group
+  end
 end

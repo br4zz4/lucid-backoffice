@@ -19,7 +19,9 @@
 | `activity_retention` | 6 months | |
 | `activity_purge_batch` | 1000 | |
 | `title`, `layout`, `terms` | | appearance |
-| `brand_color` | nil (lime `#c6ff00`) | `#rgb` or `#rrggbb`; text over it is chosen for contrast |
+| `color_schemes` | `[:dark, :light]` | `[:dark]` or `[:light]` offers one scheme (no toggle) |
+| `tenant_color` | nil | `->(tenant) { :magenta }`, a tone of the palette; nil or an unknown tone uses a stable color derived from the identifier |
+| `brand_color` | nil (indigo `#4f46e5`) | `#rgb` or `#rrggbb`; text over it is chosen for contrast |
 | `theme` | `{}` | token overrides, see [customization](customization.md) |
 | `stylesheet` | `:default` | `:default`, a path/URL (or list) that replaces the gem's CSS, or `nil` for none |
 | `extra_stylesheets` | `[]` | loaded after the default (or replacement) CSS |

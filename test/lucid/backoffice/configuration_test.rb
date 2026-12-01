@@ -429,4 +429,25 @@ class ConfigurationTest < BackofficeTest
     assert_equal :default, config.stylesheet
     assert_empty config.extra_stylesheets
   end
+
+  def test_tenant_color_defaults_to_nil
+    # arrange
+    # act
+    config = configure_minimal
+
+    # assert
+    assert_nil config.tenant_color
+  end
+
+  def test_tenant_color_accepts_a_callable
+    # arrange
+    callable = ->(_tenant) { :magenta }
+
+    # act
+    config = configure_minimal { |c| c.tenant_color = callable }
+
+    # assert
+    assert_same callable, config.tenant_color
+    assert_equal :magenta, config.tenant_color.call(:any)
+  end
 end

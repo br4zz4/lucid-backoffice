@@ -36,8 +36,20 @@ module Lucid
           name ? @table = name.to_s : @table
         end
 
-        def group(name = nil)
-          name ? @group = name.to_sym : @group
+        # The sidebar group of the table. +color+ is the tone of the group's marker (see {Theme::TONES}); without it
+        # the tone is derived from the group name.
+        def group(name = nil, color: nil)
+          return @group unless name
+
+          @group = name.to_sym
+          declare_group_color!(@group, color.to_sym) if color
+          @group
+        end
+
+        def group_color(group = nil)
+          return @group_color if group.nil?
+
+          Resource.registry.find { |resource| resource.group == group.to_sym && resource.group_color }&.group_color
         end
 
         def columns(*names)
@@ -228,6 +240,15 @@ module Lucid
           klass.define_singleton_method(:key) { key }
           klass.define_singleton_method(:name) { "Lucid::Backoffice::#{prefix}#{resource_table.to_s.camelize}" }
           klass
+        end
+
+        def declare_group_color!(group, color)
+          raise Error::ConfigurationConflict, "#{self.name || self}: group color #{color.inspect} must be one of #{Theme::TONES.inspect}" unless Theme::TONES.include?(color)
+
+          other = Resource.registry.find { |resource| !resource.equal?(self) && resource.group == group && resource.group_color && resource.group_color != color }
+          raise Error::ConfigurationConflict, "group #{group.inspect} has two colors: #{other.group_color.inspect} and #{color.inspect}" if other
+
+          @group_color = color
         end
 
         def derive_signal_values(name)

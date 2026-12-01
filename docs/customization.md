@@ -6,10 +6,10 @@ The default layout is made of partials you can override in your app: `lucid/back
 
 ## Look
 
-The default is black with a lime accent (inspired by brazza.tech), using system font stacks and no external requests.
+The default is layered slate with an indigo accent, in a dark and a light scheme, using system font stacks and no external requests. Without a choice the panel follows the system; the moon/sun button at the foot of the sidebar switches and saves the choice in the `lb_theme` cookie. `config.color_schemes = [:dark]` (or `[:light]`) offers one scheme and hides the button. To bring back the old black and lime look: `config.brand_color = "#c6ff00"`, `config.color_schemes = [:dark]`, `config.theme = { bg: "#000", surface: "#0a0a0a", raised: "#141414" }`.
 
 1. **Accent**: `config.brand_color = "#ff0066"` (`#rgb`/`#rrggbb`). The text over it switches between black and white for contrast.
-2. **Tokens**: `config.theme = { bg: "#0b0b0f", radius: "6px" }`. Tokens: `bg surface raised border text muted accent on_accent ok warn danger font_sans font_mono radius`, each the CSS variable `--lb-<token>` (underscores become dashes). Values are plain CSS (no `url(`, `;`, `{}`, `<>`), checked at boot.
+2. **Tokens**: `config.theme = { bg: "#0b0b0f", radius: "6px" }`. Tokens: `bg surface raised border border_strong text muted accent on_accent ok warn danger indigo orange yellow lime magenta font_sans font_mono radius`, each the CSS variable `--lb-<token>` (underscores become dashes). `config.theme = { light: { bg: "#fafafa" } }` overrides a token of one scheme only. Values are plain CSS (no `url(`, `;`, `{}`, `<>`), checked at boot.
 3. **Extra CSS**: `config.extra_stylesheets = ["/backoffice.css"]`, loaded last, to adjust anything with the `lb-*` classes.
 4. **Replace the CSS**: `config.stylesheet = ["/my-backoffice.css"]` serves only yours (`nil` serves none). The tokens are still emitted, so your CSS may use `var(--lb-accent)`.
 5. **Replace the layout**: `config.layout = "backoffice"`. Render `lucid/backoffice/shared/head` inside `<head>` to keep the assets, or write your own tags.

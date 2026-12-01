@@ -22,6 +22,7 @@ end
 - **With a Command:** `perform with: Users::ChangeRole` passes the fields as attributes (plus `record` and `tenant` when the Command declares them). A failure shows `result[:errors].first`, or `lucid_backoffice.actions.<key>.failures.<type>`, or the humanized type. The Command's own event and the action event both stay.
 - **Reason:** `reason` inside `perform` is the reason the operator typed (the same one recorded in the event).
 - **Redirect:** `redirect_to { |value| url }` sends the operator somewhere after a successful run (for example the one-time URL of an impersonation) instead of back to the screen. The URL comes from the app, never from a parameter.
+- **Featured:** `featured` keeps the action visible in the header when more than three actions fold the rest into the menu. Buttons: the first collection action is primary, the others secondary, and `danger :high` is danger.
 - **Editable:** `editable :name, :city` on a Resource, optionally `with: Organization::Update`.
 
 Bulk actions are not supported yet.

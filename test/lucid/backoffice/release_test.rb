@@ -13,13 +13,13 @@ class BackofficeReleaseTest < Minitest::Test
     assert_operator Gem::Version.new(version), :>=, Gem::Version.new("0.4.0")
   end
 
-  def test_version_is_0_6_2
+  def test_version_is_0_7_0
     # arrange
     # act
     version = Lucid::Backoffice::VERSION
 
     # assert
-    assert_equal "0.6.2", version
+    assert_equal "0.7.0", version
   end
 
   def test_changelog_has_a_0_6_0_section_mentioning_signal
@@ -250,6 +250,41 @@ class BackofficeReleaseTest < Minitest::Test
     # assert
     assert_includes links, "docs/actions.md"
     assert_includes links, "docs/impersonation.md"
+    assert_empty missing
+  end
+
+  def test_changelog_has_a_0_7_0_section_with_breaking_mentioning_the_new_accent_and_color_schemes
+    # arrange
+    changelog = File.read(File.join(ROOT, "CHANGELOG.md"))
+
+    # act
+    section = changelog[/^## 0\.7\.0\n(.*?)(?=^## |\z)/m, 1]
+    breaking = section && section[/^### Breaking\n(.*?)(?=^### |\z)/m, 1]
+
+    # assert
+    assert section, "CHANGELOG.md has no section for 0.7.0"
+    assert breaking, "0.7.0 has no ### Breaking section"
+    assert_includes breaking, "#4f46e5"
+    assert_includes breaking, "color_schemes"
+  end
+
+  def test_docs_describe_the_ui_refresh
+    # arrange
+    expectations = {
+      "docs/customization.md" => %w[color_schemes lb_theme],
+      "docs/resources.md" => %w[tones color:],
+      "docs/actions.md" => %w[featured],
+      "docs/configuration.md" => %w[tenant_color color_schemes],
+      "docs/tenancy.md" => %w[switcher]
+    }
+
+    # act
+    missing = expectations.flat_map do |path, terms|
+      content = File.read(File.join(ROOT, path))
+      terms.reject { |term| content.include?(term) }.map { |term| "#{path}: #{term}" }
+    end
+
+    # assert
     assert_empty missing
   end
 end

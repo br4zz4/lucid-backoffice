@@ -2,7 +2,13 @@
 <% entries = tenancy.with(tenant) { actions.map { |a| instance = a.new(record: record, tenant: tenant); [a, instance.visible?, instance.visible? ? instance.unavailable_reason : nil] } } %>
 <% entries = entries.select { |_a, visible, _reason| visible } %>
 <% if entries.any? %>
-  <% inline, menu = entries.size > 3 ? [entries.first(1), entries.drop(1)] : [entries, []] %>
+  <% if entries.size > 3
+    pinned = entries.select { |a, _visible, _reason| a.featured? }
+    inline = pinned.any? ? pinned : entries.first(1)
+    menu = entries - inline
+  else
+    inline, menu = entries, []
+  end %>
   <div class="lb-actions">
     <% inline.each_with_index do |(a, _visible, reason), index| %>
       <% path = lb_routes.new_action_path(action_key: a.key, record_id: record&.id, tenant_id: tenant && tenancy.identifier(tenant)) %>

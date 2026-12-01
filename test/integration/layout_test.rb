@@ -871,4 +871,99 @@ class LayoutIntegrationTest < PanelTest
     assert block, "missing @media (max-width: 40rem)"
     assert_includes block, ".lb-sidebar-toggle"
   end
+
+  def declare_colored_group(table, group, color)
+    Class.new(Lucid::Backoffice::Resource) do
+      self.table(table)
+      self.group(group, color: color)
+    end
+  end
+
+  def test_sidebar_group_heading_uses_the_declared_color_instead_of_the_hash_tone
+    # arrange
+    configure_multi
+    declare_colored_group(:students, :invoicing, :orange)
+
+    # act
+    get "/backoffice", headers: as(1)
+    classes = group_heading("Invoicing")["class"].to_s.split
+
+    # assert
+    assert_includes classes, "lb-tone-orange"
+    assert_equal ["lb-tone-orange"], classes.grep(/\Alb-tone-/)
+  end
+
+  def tenant_avatar_classes
+    switch_items.map { |a| a.at_css(".lb-avatar")["class"].split }
+  end
+
+  def test_tenant_color_callable_sets_the_avatar_tone
+    # arrange
+    configure_multi { |config| config.tenant_color = ->(_tenant) { :magenta } }
+
+    # act
+    get "/backoffice", headers: as(1)
+    list = tenant_avatar_classes
+    get "/backoffice/tenants/alfa", headers: as(1)
+    summary = switcher.at_css("summary .lb-avatar")["class"].split
+
+    # assert
+    assert list.all? { |classes| classes.include?("lb-tone-magenta") }
+    assert_includes summary, "lb-tone-magenta"
+  end
+
+  def test_tenant_color_receives_the_tenant_so_it_can_vary_per_tenant
+    # arrange
+    configure_multi { |config| config.tenant_color = ->(tenant) { tenant.code == "alfa" ? :lime : :orange } }
+
+    # act
+    get "/backoffice", headers: as(1)
+    list = tenant_avatar_classes
+
+    # assert
+    assert_includes list[0], "lb-tone-lime"
+    assert_includes list[1], "lb-tone-orange"
+  end
+
+  def test_tenant_color_returning_nil_falls_back_to_the_hash_tone
+    # arrange
+    configure_multi { |config| config.tenant_color = ->(_tenant) { nil } }
+
+    # act
+    get "/backoffice", headers: as(1)
+    list = tenant_avatar_classes
+
+    # assert
+    assert_response :success
+    assert_includes list[0], tone_class("alfa")
+    assert_includes list[1], tone_class("beta")
+  end
+
+  def test_tenant_color_outside_the_palette_falls_back_to_the_hash_tone
+    # arrange
+    configure_multi { |config| config.tenant_color = ->(_tenant) { :sepia } }
+
+    # act
+    get "/backoffice", headers: as(1)
+    list = tenant_avatar_classes
+
+    # assert
+    assert_response :success
+    assert_includes list[0], tone_class("alfa")
+    assert_includes list[1], tone_class("beta")
+  end
+
+  def test_tenant_color_that_raises_falls_back_to_the_hash_tone
+    # arrange
+    configure_multi { |config| config.tenant_color = ->(_tenant) { raise "boom" } }
+
+    # act
+    get "/backoffice", headers: as(1)
+    list = tenant_avatar_classes
+
+    # assert
+    assert_response :success
+    assert_includes list[0], tone_class("alfa")
+    assert_includes list[1], tone_class("beta")
+  end
 end

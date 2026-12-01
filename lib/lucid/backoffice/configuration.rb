@@ -26,7 +26,7 @@ module Lucid
       Impersonation = Struct.new(:find_user, :sign_in, :sign_out, :entry_url, :return_url, :duration, :tenant_for_request, :read_only_except)
 
       # Appearance.
-      attr_accessor :title, :layout, :terms
+      attr_accessor :title, :layout, :terms, :tenant_color
       attr_reader :brand_color, :theme, :stylesheet, :extra_stylesheets, :color_schemes
 
       STYLESHEET_REFERENCE = %r{\A(/(?!/)|https?://)[^\s"'<>\\]*\z}

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.0
+
+- **Feature:** light and dark color schemes. Without a choice the panel follows the system; the moon/sun button at the foot of the sidebar switches and saves the choice in the `lb_theme` cookie (no flash on load). `config.color_schemes = [:dark]` (or `[:light]`) offers a single scheme and hides the button.
+- **Feature:** layered design (slate backgrounds, distinct surfaces), a button hierarchy (primary, secondary, danger, ghost), cards and flashes with a tinted background and a thin colored border, and a palette (`indigo orange yellow lime magenta`) as theme tokens.
+- **Feature:** a row of a record list leads to the record (Cmd/Ctrl-click and middle click open a new tab; selecting text does not navigate). The id is a pill and the label column is bold.
+- **Feature:** the context card became a switcher with search; the tenant list of the dashboard is a table with search and clickable rows. Tenants get an avatar with initials and a stable color (`config.tenant_color = ->(tenant) { :magenta }` to choose).
+- **Feature:** `column :plan, :badge, tones: { pro: :indigo }` renders a badge (tones optional; a value without a tone gets a palette tone derived from it). `column ..., :signal` accepts every tone.
+- **Feature:** the sidebar groups tables by the Resource `group`, with `group :billing, color: :orange`. Tables without a group stay under "Data".
+- **Feature:** `featured` on an Action keeps it visible in the header when the others fold into the actions menu.
+- **Feature:** `config.theme = { radius: "6px", light: { bg: "#fafafa" } }` overrides tokens of a single scheme.
+
+### Breaking
+
+- The default accent is indigo `#4f46e5` (was lime `#c6ff00`), `ok` is green `#22c55e` and the backgrounds are no longer black. To keep the old look: `config.brand_color = "#c6ff00"`, `config.color_schemes = [:dark]` and `config.theme = { bg: "#000", surface: "#0a0a0a", raised: "#141414" }`.
+- `Lucid::Backoffice::Theme::DEFAULTS` was removed; use `Theme.tokens(config, scheme: :dark)`.
+- The classes `lb-context-leave`, `lb-context-switch` and `lb-enter` were removed (leaving a tenant is choosing the shared context in the switcher).
+
 ## 0.6.2
 
 - **Chore:** compatible with lucid-case 2.0. The activity observer keeps reading the complete `input` and `content` of each case (observers are unchanged in 2.0). The test Gemfile uses lucid-case `v2.0.1`.

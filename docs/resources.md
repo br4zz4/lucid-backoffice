@@ -18,9 +18,13 @@ end
 
 `search` names the columns the text search covers (default: every text column). A hidden column (`hide`, `secret_columns`) can never be searched; a masked one is searched only while the operator has revealed its category. `filter` suggests the filters of the "+ Filter" menu. `association :items, table: :purchase_items, foreign_key: :purchase_id` adds a table to "Related". Foreign keys of the database and `x_id` => `xs` are found by themselves. `label` and `column ... render:` take `from:` so the value is masked by the category of its source column, and without `from:` it counts as `unclassified`.
 
+## Badges and groups
+
+`column :plan, :badge, tones: { pro: :indigo, team: :orange }` shows the value as a badge. `tones` is optional; a value without a tone gets a palette tone derived from the value, always the same. The keys come from the model's enum, or `values: { 0 => "free" }`; without either the stored value is the key. Tones: `ok warn danger neutral indigo orange yellow lime magenta`. `group :billing, color: :orange` puts the table under a sidebar group with a colored marker (the title is the I18n key `lucid_backoffice.groups.billing`); a group declared with two colors fails the boot.
+
 ## Status as a signal
 
-`column :status, :signal` shows a status as a colored dot and a label (green, amber, red or gray), blinking while work is in progress:
+`column :status, :signal` shows a status as a colored dot and a label (green, amber, red, gray or any palette tone), blinking while work is in progress:
 
 ```ruby
 class SubdomainProvisionings < Lucid::Backoffice::Resource
@@ -32,7 +36,7 @@ end
 ```
 
 - **Keys:** read from the model's enum (a Rails `enum`, or enumerize through `enumerized_attributes`), so the stored `2` shows as `succeeded`. For a column without an enum, pass `values: { 0 => "off", 1 => "on" }` (stored value to key).
-- **Tones:** `:ok` (green), `:warn` (amber), `:danger` (red), `:neutral` (gray). Every key needs a tone, and a `tones` or `pulse` key that is not a value, or an unknown tone, fails the boot with `ConfigurationConflict`.
+- **Tones:** `:ok` (green), `:warn` (amber), `:danger` (red), `:neutral` (gray), `:indigo`, `:orange`, `:yellow`, `:lime`, `:magenta`. Every key needs a tone, and a `tones` or `pulse` key that is not a value, or an unknown tone, fails the boot with `ConfigurationConflict`.
 - **Pulse:** the keys that blink; the animation is off under `prefers-reduced-motion`.
 - **Label:** `label: ->(key) { ... }`, else the I18n key `lucid_backoffice.values.<table>.<column>.<key>`, else `:key`. Keep the translations in your project.
 - **Masked cells** show no signal. Filters and search keep working on the stored value.
