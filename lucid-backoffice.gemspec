@@ -17,7 +17,7 @@ Gem::Specification.new do |spec|
   spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/CHANGELOG.md"
   spec.metadata["rubygems_mfa_required"] = "true"
 
-  spec.files = Dir["lib/**/*", "app/**/*", "config/**/*", "docs/**/*.md", "README.md", "CHANGELOG.md", "LICENSE"]
+  spec.files = Dir["lib/**/*", "app/**/*", "config/**/*", "docs/**/*.md", "README.md", "CHANGELOG.md", "LICENSE", "NOTICE"]
   spec.require_paths = ["lib"]
 
   spec.add_dependency "activerecord", ">= 7.2", "< 9.0"

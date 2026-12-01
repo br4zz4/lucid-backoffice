@@ -20,7 +20,7 @@ module Lucid
       end
 
       helper_method :current_operator, :allowed?, :lucid_backoffice_menu, :tenancy, :current_tenant, :lb_routes,
-                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_card_href, :lb_page_path, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :context_table_groups, :lb_group_tone, :recent_tenants
+                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_card_href, :lb_page_path, :lb_menu_href, :lb_menu_groups, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :context_table_groups, :lb_group_tone, :recent_tenants
 
       private
 
@@ -100,7 +100,38 @@ module Lucid
       end
 
       def lucid_backoffice_menu
-        Lucid::Backoffice::Registry.menu_items.select { |item| allowed?(item.permission) }
+        Lucid::Backoffice::Registry.menu_items.select { |item| lb_menu_visible?(item) }
+      end
+
+      def lb_menu_visible?(item)
+        page = item.page && Registry.page(item.page)
+        return false if item.page && page.nil?
+
+        context = item.context || (page ? page.context : (item.table ? :any : :shared))
+        return false unless lb_context_fits?(context)
+
+        if item.table
+          context_tables.include?(item.table) && allowed?(item.permission || :browse, { tenant: current_tenant, table: item.table })
+        else
+          allowed?(item.permission || page&.permission || :view_dashboard, { tenant: current_tenant })
+        end
+      end
+
+      def lb_context_fits?(context)
+        { shared: current_tenant.nil?, tenant: !current_tenant.nil?, any: true }.fetch(context)
+      end
+
+      def lb_menu_href(item)
+        return table_link(item.table) if item.table
+        return lb_page_path(Registry.page(item.page)) if item.page
+
+        item.path.respond_to?(:call) ? item.path.call(current_tenant) : item.path
+      end
+
+      def lb_menu_groups
+        grouped = lucid_backoffice_menu.group_by(&:group)
+        ungrouped = grouped.delete(nil) || []
+        [[nil, nil, ungrouped]] + grouped.map { |group, items| [group, t("lucid_backoffice.groups.#{group}", default: group.to_s.humanize), items] }
       end
 
       def lb_root_path

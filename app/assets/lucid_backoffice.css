@@ -23,8 +23,8 @@
 .lb .lb-sidebar .lb-nav-main a, .lb .lb-sidebar .lb-nav-data a { display: block; margin: 0; padding: .4rem .6rem; border: 0; border-radius: 8px; color: var(--lb-muted); font-size: .86rem; font-weight: 500; line-height: 1.35; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb .lb-sidebar .lb-nav-main a:hover, .lb .lb-sidebar .lb-nav-data a:hover { color: var(--lb-text); background: var(--lb-raised); }
 .lb .lb-sidebar .lb-nav-main a[aria-current="page"], .lb .lb-sidebar .lb-nav-data a[aria-current="page"] { background: var(--lb-accent); color: var(--lb-on-accent); }
-.lb-nav-data h3 { display: flex; align-items: center; gap: .45rem; margin: 1rem .5rem .35rem; padding: 0; border: 0; font-family: var(--lb-font-sans); font-size: .68rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--lb-muted); }
-.lb-nav-data h3::before { content: ""; width: .45rem; height: .45rem; border-radius: 2px; background: var(--lb-tone, var(--lb-muted)); }
+.lb-nav-main h3, .lb-nav-data h3 { display: flex; align-items: center; gap: .45rem; margin: 1rem .5rem .35rem; padding: 0; border: 0; font-family: var(--lb-font-sans); font-size: .68rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--lb-muted); }
+.lb-nav-main h3::before, .lb-nav-data h3::before { content: ""; width: .45rem; height: .45rem; border-radius: 2px; background: var(--lb-tone, var(--lb-muted)); }
 .lb-nav-table { font-family: var(--lb-font-mono); font-size: .78rem !important; }
 .lb-sidebar-foot { margin-top: auto; padding-top: .75rem; display: flex; align-items: center; justify-content: flex-end; border-top: 1px solid var(--lb-border); }
 .lb-scheme { display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; padding: 0; border: 1px solid var(--lb-border); border-radius: 10px; background: var(--lb-raised); color: var(--lb-text); cursor: pointer; }
@@ -308,3 +308,6 @@
   .lb-signal-pulse .lb-signal-dot { animation: none; }
   .lb *, .lb *::before, .lb *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+.lb .lb-sidebar .lb-nav-main a { display: flex; align-items: center; gap: .55rem; }
+.lb-icon { width: 1rem; height: 1rem; flex: none; }

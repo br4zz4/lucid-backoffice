@@ -1139,4 +1139,444 @@ class LayoutIntegrationTest < PanelTest
     assert_includes list[0], tone_class("alfa")
     assert_includes list[1], tone_class("beta")
   end
+
+  def declare_menu(&block) = Lucid::Backoffice.register(:menus, &block)
+
+  def main_nav = dom.at_css("aside.lb-sidebar nav.lb-nav-main")
+  def main_links = main_nav.css("a").map { |a| [a.text.strip, a["href"]] }
+  def main_hrefs = main_links.map(&:last)
+  def main_titles = main_nav.css("h3").map { |h3| h3.text.strip }
+  def main_heading(title) = main_nav.css("h3").find { |h3| h3.text.strip == title }
+
+  def main_hrefs_under(title)
+    hrefs = []
+    node = main_heading(title).next_element
+    while node && node.name != "h3"
+      hrefs.concat(node.name == "a" ? [node["href"]] : node.css("a").map { |a| a["href"] })
+      node = node.next_element
+    end
+    hrefs
+  end
+
+  def with_tenant_only_table
+    connection.execute("CREATE TABLE alfa.rooms (id bigserial PRIMARY KEY)")
+    yield
+  ensure
+    connection.execute("DROP TABLE IF EXISTS alfa.rooms")
+  end
+
+  def declare_menu_page(key, context)
+    Lucid::Backoffice.register(:pages) do |panel|
+      panel.page(key, label: key.to_s.capitalize, context: context, permission: :view_dashboard) do |page|
+        page.card(:calls, label: "Calls", value: ->(_ctx) { 1 })
+      end
+    end
+  end
+
+  def test_menu_item_pointing_to_a_table_shows_in_both_contexts_after_overview_and_activity
+    # arrange
+    configure_multi
+    declare_menu { |panel| panel.menu(label: "Alunos", table: :students) }
+
+    # act
+    get "/backoffice", headers: as(1)
+    shared_links = main_links
+    get "/backoffice/tenants/alfa", headers: as(1)
+    tenant_links = main_links
+
+    # assert
+    assert_equal [shared(:overview), shared(:activity), "Alunos"], shared_links.map(&:first)
+    assert_equal "/backoffice/data/students", shared_links.last.last
+    assert_equal [shared(:tenant_overview), shared(:activity), "Alunos"], tenant_links.map(&:first)
+    assert_equal "/backoffice/tenants/alfa/data/students", tenant_links.last.last
+  end
+
+  def test_menu_item_pointing_to_a_table_missing_from_the_context_is_hidden
+    # arrange
+    configure_multi
+    declare_menu { |panel| panel.menu(label: "Salas", table: :rooms) }
+
+    # act
+    with_tenant_only_table do
+      get "/backoffice", headers: as(1)
+      shared_labels = main_links.map(&:first)
+      get "/backoffice/tenants/alfa", headers: as(1)
+      tenant_links = main_links
+
+      # assert
+      refute_includes shared_labels, "Salas"
+      assert_includes tenant_links, ["Salas", "/backoffice/tenants/alfa/data/rooms"]
+    end
+  end
+
+  def test_menu_item_pointing_to_a_table_is_hidden_without_browse
+    # arrange
+    configure_multi(permissions: { 1 => ALL, 2 => %i[view_dashboard view_tenant view_activity] })
+    declare_menu { |panel| panel.menu(label: "Alunos", table: :students) }
+
+    # act
+    get "/backoffice", headers: as(2)
+    denied = main_links.map(&:first)
+    get "/backoffice", headers: as(1)
+
+    # assert
+    refute_includes denied, "Alunos"
+    assert_includes main_links.map(&:first), "Alunos"
+  end
+
+  def test_menu_table_permission_is_evaluated_with_the_tenant_and_the_table
+    # arrange
+    contexts = []
+    configure_multi do |config|
+      config.authorize = lambda do |_operator, permission, context|
+        contexts << context if permission == :browse
+        true
+      end
+    end
+    declare_menu { |panel| panel.menu(label: "Alunos", table: :students) }
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    assert contexts.any? { |context| context[:tenant]&.code == "alfa" && context[:table].to_s == "students" }
+  end
+
+  def test_menu_item_pointing_to_a_table_keeps_the_table_in_its_data_group
+    # arrange
+    configure_multi
+    declare_menu { |panel| panel.menu(label: "Alunos", table: :students) }
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_includes table_links, ["students", "/backoffice/data/students"]
+  end
+
+  def test_menu_item_pointing_to_a_table_is_current_on_that_table
+    # arrange
+    configure_multi
+    declare_menu { |panel| panel.menu(label: "Alunos", table: :students) }
+
+    # act
+    get "/backoffice/data/students", headers: as(1)
+
+    # assert
+    assert_includes main_nav.css("a[aria-current=page]").map { |a| a["href"] }, "/backoffice/data/students"
+  end
+
+  def test_menu_item_pointing_to_a_shared_page_shows_only_in_the_shared_context
+    # arrange
+    configure_multi
+    declare_menu_page(:billing, :shared)
+    declare_menu { |panel| panel.menu(label: "Billing", page: :billing) }
+
+    # act
+    get "/backoffice", headers: as(1)
+    shared_links = main_links
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    assert_includes shared_links, ["Billing", "/backoffice/pages/billing"]
+    refute_includes main_links.map(&:first), "Billing"
+  end
+
+  def test_menu_item_pointing_to_a_tenant_page_shows_only_inside_a_tenant
+    # arrange
+    configure_multi
+    declare_menu_page(:usage, :tenant)
+    declare_menu { |panel| panel.menu(label: "Usage", page: :usage) }
+
+    # act
+    get "/backoffice", headers: as(1)
+    shared_labels = main_links.map(&:first)
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    refute_includes shared_labels, "Usage"
+    assert_includes main_links, ["Usage", "/backoffice/tenants/alfa/pages/usage"]
+  end
+
+  def test_menu_item_pointing_to_an_any_page_shows_in_both_contexts
+    # arrange
+    configure_multi
+    declare_menu_page(:overall, :any)
+    declare_menu { |panel| panel.menu(label: "Overall", page: :overall) }
+
+    # act
+    get "/backoffice", headers: as(1)
+    shared_links = main_links
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    assert_includes shared_links, ["Overall", "/backoffice/pages/overall"]
+    assert_includes main_links, ["Overall", "/backoffice/tenants/alfa/pages/overall"]
+  end
+
+  def test_menu_item_pointing_to_a_page_follows_the_page_permission
+    # arrange
+    configure_multi(permissions: { 1 => ALL + %i[view_billing], 2 => %i[view_dashboard view_tenant] })
+    Lucid::Backoffice.register(:pages) do |panel|
+      panel.page(:billing, label: "Billing", permission: :view_billing) { |page| page.card(:mrr, label: "MRR", value: ->(_ctx) { 1 }) }
+      panel.menu(label: "Billing", page: :billing)
+    end
+
+    # act
+    get "/backoffice", headers: as(2)
+    denied = main_links.map(&:first)
+    get "/backoffice", headers: as(1)
+
+    # assert
+    refute_includes denied, "Billing"
+    assert_includes main_links.map(&:first), "Billing"
+  end
+
+  def test_menu_item_pointing_to_a_page_is_current_on_that_page
+    # arrange
+    configure_multi
+    declare_menu_page(:billing, :shared)
+    declare_menu { |panel| panel.menu(label: "Billing", page: :billing) }
+
+    # act
+    get "/backoffice/pages/billing", headers: as(1)
+
+    # assert
+    assert_equal ["/backoffice/pages/billing"], dom.css("aside.lb-sidebar [aria-current=page]").map { |a| a["href"] }
+  end
+
+  def test_menu_item_with_a_path_defaults_to_the_shared_context
+    # arrange
+    configure_multi
+    declare_menu { |panel| panel.menu(label: "Docs", path: "/backoffice/docs") }
+
+    # act
+    get "/backoffice", headers: as(1)
+    shared_links = main_links
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    assert_includes shared_links, ["Docs", "/backoffice/docs"]
+    refute_includes main_links.map(&:first), "Docs"
+  end
+
+  def test_menu_item_with_a_callable_path_receives_the_current_tenant
+    # arrange
+    configure_multi
+    declare_menu { |panel| panel.menu(label: "Painel", path: ->(tenant) { "/backoffice/ext/#{tenant.code}" }, context: :tenant) }
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+    in_alfa = main_links
+    get "/backoffice/tenants/beta", headers: as(1)
+
+    # assert
+    assert_includes in_alfa, ["Painel", "/backoffice/ext/alfa"]
+    assert_includes main_links, ["Painel", "/backoffice/ext/beta"]
+  end
+
+  def test_menu_item_with_a_path_defaults_to_view_dashboard
+    # arrange
+    configure_multi(permissions: { 1 => ALL, 2 => %i[view_tenant view_activity] })
+    declare_menu { |panel| panel.menu(label: "Docs", path: "/backoffice/docs") }
+
+    # act
+    get "/backoffice/activity", headers: as(2)
+    denied = main_links.map(&:first)
+    get "/backoffice", headers: as(1)
+
+    # assert
+    refute_includes denied, "Docs"
+    assert_includes main_links.map(&:first), "Docs"
+  end
+
+  def test_menu_item_with_an_explicit_permission_is_hidden_without_it
+    # arrange
+    configure_multi
+    declare_menu { |panel| panel.menu(label: "Secreto", path: "/backoffice/secreto", permission: :view_secret) }
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    refute_includes main_links.map(&:first), "Secreto"
+  end
+
+  def test_menu_item_with_an_explicit_context_any_shows_everywhere
+    # arrange
+    configure_multi
+    declare_menu { |panel| panel.menu(label: "Docs", path: "/backoffice/docs", context: :any) }
+
+    # act
+    get "/backoffice", headers: as(1)
+    shared_labels = main_links.map(&:first)
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    assert_includes shared_labels, "Docs"
+    assert_includes main_links.map(&:first), "Docs"
+  end
+
+  def test_menu_item_with_a_symbol_icon_renders_an_inline_svg_inside_the_link
+    # arrange
+    configure_multi
+    declare_menu { |panel| panel.menu(label: "Docs", path: "/backoffice/docs", icon: :book) }
+
+    # act
+    get "/backoffice", headers: as(1)
+    link = main_nav.css("a").find { |a| a["href"] == "/backoffice/docs" }
+    svg = link.at_css("svg")
+
+    # assert
+    assert svg
+    assert_equal "true", svg["aria-hidden"]
+    assert_includes response.body, 'viewBox="0 0 24 24"'
+    assert_equal "0 0 24 24", svg["viewbox"]
+    assert_equal "currentColor", svg["stroke"]
+    assert_includes link.text, "Docs"
+  end
+
+  def test_menu_item_without_an_icon_has_no_svg
+    # arrange
+    configure_multi
+    declare_menu { |panel| panel.menu(label: "Docs", path: "/backoffice/docs") }
+
+    # act
+    get "/backoffice", headers: as(1)
+    link = main_nav.css("a").find { |a| a["href"] == "/backoffice/docs" }
+
+    # assert
+    assert_nil link.at_css("svg")
+  end
+
+  def test_menu_item_with_a_string_icon_renders_the_app_partial
+    # arrange
+    configure_multi
+    declare_menu { |panel| panel.menu(label: "Docs", path: "/backoffice/docs", icon: "backoffice/icons/x") }
+
+    # act
+    get "/backoffice", headers: as(1)
+    link = main_nav.css("a").find { |a| a["href"] == "/backoffice/docs" }
+
+    # assert
+    assert link.at_css("i.dummy-icon")
+    assert_nil link.at_css("svg")
+  end
+
+  def test_menu_items_without_group_come_before_the_group_headings
+    # arrange
+    configure_multi
+    declare_menu do |panel|
+      panel.menu(label: "Agrupado", path: "/backoffice/a", group: :ops)
+      panel.menu(label: "Solto", path: "/backoffice/s")
+    end
+
+    # act
+    get "/backoffice", headers: as(1)
+    hrefs = main_hrefs
+    nav = main_nav
+    first_heading_position = nav.children.index(nav.css("h3").find { |h3| h3.text.strip == "Ops" })
+    loose_position = nav.children.index(nav.css("a").find { |a| a["href"] == "/backoffice/s" })
+
+    # assert
+    assert_operator hrefs.index("/backoffice/s"), :<, hrefs.index("/backoffice/a")
+    assert_operator loose_position, :<, first_heading_position
+  end
+
+  def test_menu_groups_follow_the_order_of_first_declaration_with_items_under_each_heading
+    # arrange
+    configure_multi
+    declare_menu do |panel|
+      panel.menu(label: "Z1", path: "/backoffice/z1", group: :zeta)
+      panel.menu(label: "A1", path: "/backoffice/a1", group: :alpha)
+      panel.menu(label: "Z2", path: "/backoffice/z2", group: :zeta)
+    end
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal %w[Zeta Alpha], main_titles
+    assert_equal %w[/backoffice/z1 /backoffice/z2], main_hrefs_under("Zeta")
+    assert_equal %w[/backoffice/a1], main_hrefs_under("Alpha")
+  end
+
+  def test_menu_group_title_uses_the_translation_when_present
+    # arrange
+    configure_multi
+    I18n.backend.store_translations(I18n.locale, lucid_backoffice: { groups: { ops: "Operacao" } })
+    declare_menu { |panel| panel.menu(label: "A", path: "/backoffice/a", group: :ops) }
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal ["Operacao"], main_titles
+  end
+
+  def test_menu_group_without_a_declared_color_uses_the_hash_tone
+    # arrange
+    configure_multi
+    declare_menu { |panel| panel.menu(label: "A", path: "/backoffice/a", group: :ops) }
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_includes main_heading("Ops")["class"].to_s.split, tone_class(:ops)
+  end
+
+  def test_menu_group_shares_the_resource_group_color
+    # arrange
+    configure_multi
+    declare_colored_group(:students, :billing, :orange)
+    declare_menu { |panel| panel.menu(label: "Faturas", path: "/backoffice/faturas", group: :billing) }
+
+    # act
+    get "/backoffice", headers: as(1)
+    classes = main_heading("Billing")["class"].to_s.split
+
+    # assert
+    assert_equal ["lb-tone-orange"], classes.grep(/\Alb-tone-/)
+  end
+
+  def test_menu_group_shares_the_resource_group_title_translation
+    # arrange
+    configure_multi
+    declare_group(:students, :billing)
+    I18n.backend.store_translations(I18n.locale, lucid_backoffice: { groups: { billing: "Cobranca" } })
+    declare_menu { |panel| panel.menu(label: "Faturas", path: "/backoffice/faturas", group: :billing) }
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal ["Cobranca"], main_titles
+    assert_includes group_titles, "Cobranca"
+  end
+
+  def test_menu_items_show_in_the_tenant_sidebar_with_groups
+    # arrange
+    configure_multi
+    declare_menu { |panel| panel.menu(label: "Docs", path: "/backoffice/docs", context: :any, group: :ops) }
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    assert_equal ["Ops"], main_titles
+    assert_equal %w[/backoffice/docs], main_hrefs_under("Ops")
+  end
+
+  def test_panel_without_tenancy_shows_menu_items_in_the_shared_context
+    # arrange
+    configure_panel(permissions: { 1 => ALL }) { |config| config.tenancy = :none }
+    declare_menu { |panel| panel.menu(label: "Alunos", table: :students) }
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_includes main_links, ["Alunos", "/backoffice/data/students"]
+  end
 end

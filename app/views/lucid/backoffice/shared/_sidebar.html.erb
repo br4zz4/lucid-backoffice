@@ -19,8 +19,13 @@
       <% if allowed?(:view_activity, { tenant: current_tenant }) %>
         <a href="<%= lb_routes.activity_path %>"<%= raw ' aria-current="page"' if lb_current?(lb_routes.activity_path) %>><%= t("lucid_backoffice.activity") %></a>
       <% end %>
-      <% lucid_backoffice_menu.each do |item| %>
-        <a href="<%= item.path %>"<%= raw ' aria-current="page"' if lb_current?(item.path) %>><%= item.label %></a>
+    <% end %>
+    <% lb_menu_groups.each do |group, title, items| %>
+      <% next if items.empty? %>
+      <% if group %><h3 class="lb-tone-<%= lb_group_tone(group) %>"><%= title %></h3><% end %>
+      <% items.each do |item| %>
+        <% href = lb_menu_href(item) %>
+        <a href="<%= href %>"<%= raw ' aria-current="page"' if lb_current?(href) %>><% if item.icon.is_a?(Symbol) %><%= Lucid::Backoffice::Icons.svg(item.icon) %><% elsif item.icon %><%= render item.icon %><% end %><%= item.label %></a>
       <% end %>
     <% end %>
   </nav>
