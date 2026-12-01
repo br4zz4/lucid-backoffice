@@ -11,7 +11,7 @@ certainty: high
 
 > **TLDR**: a gem 0.10.0 transforma o card do dashboard em um bloco que o app usa em qualquer página: home, visão do tenant, lista, registro e pages próprias. O card mostra um valor calculado (com formato, tom, link, tendência e máscara) ou HTML do app. A home ganha seções e atividade recente. O `r.menu` passa a apontar para tabela, page ou path, com ícone, grupo e contexto. Um diagnóstico mostra configuração errada e queries problemáticas: em dev sempre, em staging e produção quando o app liga, e redigido fora de dev.
 
-Depende de: `20261130213000_ui_refresh_schemes_palette.md` (0.7.0: tons, paleta, sidebar agrupada, tabela de tenants), `20261130213100_server_side_tenant_search.md` (0.8.0) e `20261130213200_optional_reason.md` (0.9.0). Esta pilha parte da `main` **depois** da tag `v0.9.0`. Adoção no app: `lunetamagica/docs/specs/20261130213300_luneta_backoffice_best.md`. Glossário: `docs/CONTEXT.md` (Card, Section, Menu item, Page, Diagnostic, Tone). Decisão: `docs/adr/0003-diagnostics-outside-development.md`.
+Depende de: `20261130213000_ui_refresh_schemes_palette.md` (0.7.0: tons, paleta, sidebar agrupada, tabela de tenants), que é **obrigatória**. Esta pilha parte da `main` atualizada (`git pull --rebase`) que contenha `v0.7.0`. `20261130213100_server_side_tenant_search.md` (0.8.0) e `20261130213200_optional_reason.md` (0.9.0) **não** bloqueiam: se ainda não estiverem na `main`, a pilha segue, e quem mergear depois faz o rebase. Os pontos de contato são `dashboard/show` e `DashboardController` (0.8.0), e `configuration.rb`, `engine.rb` e as views de atividade (0.9.0). **Versão:** a release desta pilha é a próxima minor livre depois da maior tag existente no momento do PR 9 (0.10.0 se a `v0.9.0` já existir, 0.9.0 se só a `v0.8.0` existir). O texto abaixo usa "0.10.0" como esse número. Adoção no app: `lunetamagica/docs/specs/20261130213300_luneta_backoffice_best.md`. Glossário: `docs/CONTEXT.md` (Card, Section, Menu item, Page, Diagnostic, Tone). Decisão: `docs/adr/0003-diagnostics-outside-development.md`.
 
 # what
 
@@ -268,7 +268,7 @@ Repo: gem em `~/workspace/br4zz4/lucid-backoffice`. Testes locais só dos arquiv
 - **Erros de render:** `config.raise_render_errors` (padrão `Rails.env.test?`) vale para cards e seções.
 - **Testes:** o tester escreve os testes vermelhos de cada PR a partir dos cenários (só ele edita `test/**`).
 
-## PR 1 — Card: objeto, contexto, formatos, partial e falha (branch: `feat/cards-1`, base: `main` com `v0.9.0`)
+## PR 1 — Card: objeto, contexto, formatos, partial e falha (branch: `feat/cards-1`, base: `main` com `v0.7.0`)
 **Entrega:** `Card` e `Card::Context`. O `r.card` aceita `partial:`, `format:` passa a valer e falha de card não derruba a home. Só o dashboard usa.
 **Arquivos:** Create `lib/lucid/backoffice/card.rb`; Modify `lib/lucid/backoffice.rb` (require), `lib/lucid/backoffice/registry.rb`, `lib/lucid/backoffice/configuration.rb` (`raise_render_errors`), `lib/lucid/backoffice/engine.rb` (`after_initialize` → `Registry.validate!`), `app/controllers/lucid/backoffice/dashboard_controller.rb`, `app/views/lucid/backoffice/ui/_stat_card.html.erb`, `app/views/lucid/backoffice/dashboard/show.html.erb`, `app/assets/lucid_backoffice.css` (`.lb-card-error`) — Test `test/lucid/backoffice/card_test.rb`, `test/lucid/backoffice/configuration_test.rb`, `test/integration/panel_test.rb`.
 **Passos:**
@@ -504,7 +504,7 @@ Merge in this order: #<pr1> #<pr2> #<pr3> #<pr4> #<pr5> #<pr6> #<pr7> #<pr8> #<p
 - [ ] Banner `FINISHED` impresso como última saída (`br4zz4:finish`, Step 7), só com todos os itens acima marcados
 - [ ] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
 - [ ] Último PR liga a funcionalidade e remove código temporário (`Registry::Card` antigo removido no PR 1; sem código morto)
-- [ ] Pilha parte da `main` com `v0.9.0` (`git merge-base --is-ancestor v0.9.0 feat/cards-1`)
+- [ ] Pilha parte da `main` com `v0.7.0` (`git merge-base --is-ancestor v0.7.0 feat/cards-1`) e a versão do PR 9 é a próxima minor livre (`git tag --list 'v0.*' --sort=-v:refname | head -1` conferido antes do bump)
 - [ ] Cenário "card calculado com formato": teste dos 4 formatos e do nil
 - [ ] Cenário "lambda antigo com period": teste de integração com `->(period) { period.range }` e `?period=month`
 - [ ] Cenário "declaração inválida falha no boot": testes de `Card.build`/`Registry.validate!` para cada opção citada
