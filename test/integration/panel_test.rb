@@ -1434,4 +1434,103 @@ class CardsIntegrationTest < PanelTest
     # assert
     refute_includes response.body, "zef@secreto-exemplo.test"
   end
+
+  class SpyTenancy < FakeTenancy
+    HealthStub = Struct.new(:provisioned?, :ok?)
+
+    attr_reader :entered
+
+    def initialize = @entered = []
+
+    def with(tenant)
+      @entered << tenant&.code
+      yield
+    end
+
+    def health(_tenant) = HealthStub.new(true, true)
+  end
+
+  def configure_tenant_cards(permissions: %i[view_dashboard view_tenant])
+    create_tenant_schemas
+    @spy = SpyTenancy.new
+    configure_panel(permissions: { 1 => permissions }, tenancy: @spy)
+  end
+
+  def test_tenant_card_runs_inside_the_tenant_with_the_tenant_in_the_context
+    # arrange
+    configure_tenant_cards
+    seen = []
+    Lucid::Backoffice.register(:app) do |panel|
+      panel.card(:mrr, label: "MRR", on: :tenant, value: lambda { |ctx|
+        seen << [ctx.tenant.code, ctx.table, ctx.record]
+        42
+      })
+    end
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_equal [["alfa", nil, nil]], seen
+    assert_includes @spy.entered, "alfa"
+    assert_equal "MRR", card_label
+    assert_equal "42", card_value
+  end
+
+  def test_tenant_card_does_not_appear_on_the_dashboard
+    # arrange
+    configure_tenant_cards
+    Lucid::Backoffice.register(:app) { |panel| panel.card(:mrr, label: "MRR", on: :tenant, value: ->(_ctx) { 1 }) }
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_empty card_nodes
+  end
+
+  def test_tenant_card_requires_view_dashboard_evaluated_with_the_tenant
+    # arrange
+    configure_tenant_cards(permissions: %i[view_tenant])
+    called = false
+    Lucid::Backoffice.register(:app) do |panel|
+      panel.card(:mrr, label: "MRR", on: :tenant, value: ->(_ctx) { called = true })
+    end
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    assert_empty card_nodes
+    refute called
+  end
+
+  def test_tenant_overview_shows_the_period_toggle_and_orders_header_cards_health
+    # arrange
+    configure_tenant_cards
+    Lucid::Backoffice.register(:app) { |panel| panel.card(:mrr, label: "MRR", on: :tenant, value: ->(_ctx) { 1 }) }
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+    hrefs = dom.css("p.lb-period a").map { |a| a["href"] }
+    order = dom.css("h1, .lb-cards, section.lb-section").map { |node| node.name == "h1" ? :header : (node["class"].include?("lb-cards") ? :cards : :health) }
+
+    # assert
+    assert_equal ["?period=week", "?period=month"], hrefs.map { |href| href[/\?period=\w+/] }
+    assert_equal %i[header cards health], order.first(3)
+  end
+
+  def test_tenant_overview_without_cards_has_no_cards_nor_period
+    # arrange
+    configure_tenant_cards
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert_empty dom.css(".lb-cards")
+    assert_empty dom.css(".lb-period")
+  end
 end

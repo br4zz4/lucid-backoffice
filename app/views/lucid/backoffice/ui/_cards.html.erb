@@ -1,0 +1,6 @@
+<% if results.any? %>
+  <% if local_assigns.fetch(:period, nil) %><%= render "lucid/backoffice/ui/period", period: period %><% end %>
+  <div class="lb-cards">
+    <% results.each do |result| %><%= render "lucid/backoffice/ui/stat_card", result: result, ctx: ctx, label: result.card.label, value: result.display %><% end %>
+  </div>
+<% end %>

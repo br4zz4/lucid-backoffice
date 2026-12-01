@@ -1,0 +1,5 @@
+<p class="lb-period">
+  <% %w[week month].each do |key| %>
+    <a href="<%= "#{request.path}?#{request.query_parameters.merge("period" => key).to_query}" %>" class="<%= "lb-active" if period.key == key %>"><%= t("lucid_backoffice.#{key}") %></a>
+  <% end %>
+</p>

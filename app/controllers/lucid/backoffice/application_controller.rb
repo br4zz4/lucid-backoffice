@@ -168,6 +168,12 @@ module Lucid
         href[:filter].present? ? "#{base}?#{{ filter: href[:filter] }.to_query}" : base
       end
 
+      # Evaluates +cards+ the operator may see, in +ctx+; a card with a permission needs it in the page's context.
+      def lb_card_results(cards, ctx, permission_context = {})
+        cards.select { |card| card.permission.nil? || allowed?(card.permission, permission_context) }
+             .map { |card| Card.evaluate(card, ctx, revealed: lb_revealed_categories) }
+      end
+
       def lb_revealed_categories
         Reveal.categories_for(operator: current_operator, tenant: current_tenant)
       end

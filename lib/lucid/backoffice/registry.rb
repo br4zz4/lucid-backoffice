@@ -32,8 +32,10 @@ module Lucid
           @menu_items << MenuItem.new(label: label, path: path, permission: permission, group: group)
         end
 
-        def card(key, label:, **options)
-          @cards << Lucid::Backoffice::Card.build(key, label: label, **options)
+        def card(key, label:, on: :dashboard, **options)
+          raise Error::ConfigurationConflict, "card #{key.inspect} on: #{on.inspect} must be one of #{Card::PLACES.inspect}" unless Card::PLACES.include?(on)
+
+          @cards << Lucid::Backoffice::Card.build(key, label: label, on: on, **options)
         end
 
         def tenant_section(name, partial:, permission: :view_tenant)
