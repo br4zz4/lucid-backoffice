@@ -1,6 +1,6 @@
 require "data_helper"
 
-class AppLinkTenancy
+class AppLinkUnitTenancy
   Tenant = Struct.new(:code)
   TENANTS = [Tenant.new("alfa"), Tenant.new("beta")].freeze
 
@@ -15,15 +15,15 @@ class AppLinkTenancy
   def with(_tenant) = yield
 end
 
-class AppLinkTenantTableTenancy < AppLinkTenancy
+class AppLinkTenantTableTenancy < AppLinkUnitTenancy
   def tenant_table = Lucid::Backoffice::Tenancy::TenantTable.new(table: "guardians", identifier_column: "name")
 end
 
 class AppLinkTest < DataTest
   AppLink = Lucid::Backoffice::AppLink
   Resource = Lucid::Backoffice::Resource
-  ALFA = AppLinkTenancy::Tenant.new("alfa")
-  BETA = AppLinkTenancy::Tenant.new("beta")
+  ALFA = AppLinkUnitTenancy::Tenant.new("alfa")
+  BETA = AppLinkUnitTenancy::Tenant.new("beta")
 
   def setup
     super
@@ -52,7 +52,7 @@ class AppLinkTest < DataTest
     AppLink.resolve(table: table, id: id, tenant: tenant, revealed: revealed)
   end
 
-  def configure_bases(tenant_link: nil, entry_url: nil, shared: nil, hosts: nil, tenancy: AppLinkTenancy.new, &extra)
+  def configure_bases(tenant_link: nil, entry_url: nil, shared: nil, hosts: nil, tenancy: AppLinkUnitTenancy.new, &extra)
     configure_minimal do |config|
       config.tenancy = tenancy
       config.tenant_app_link = tenant_link if tenant_link
