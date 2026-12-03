@@ -22,7 +22,7 @@ module Lucid
       end
 
       helper_method :current_operator, :allowed?, :lucid_backoffice_menu, :tenancy, :current_tenant, :lb_routes,
-                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_card_href, :lb_page_path, :lb_menu_href, :lb_menu_groups, :lb_diagnostics_visible?, :lb_diagnostics, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :context_table_groups, :lb_group_tone, :recent_tenants
+                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_card_href, :lb_page_path, :lb_menu_href, :lb_menu_groups, :lb_diagnostics_visible?, :lb_diagnostics, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :lb_app_link_offered?, :lb_record_app_link_path, :lb_tenant_app_link_path, :context_table_groups, :lb_group_tone, :recent_tenants
 
       private
 
@@ -243,6 +243,24 @@ module Lucid
 
       def lb_revealed_categories
         Reveal.categories_for(operator: current_operator, tenant: current_tenant)
+      end
+
+      # Whether the App link of +table+ is offered to the operator in the current context (declared, allowed, readable).
+      def lb_app_link_offered?(table)
+        AppLink.offered?(table: table.to_s, tenant: current_tenant, operator: current_operator, revealed: lb_revealed_categories)
+      end
+
+      def lb_record_app_link_path(table, id)
+        return lb_routes.record_app_link_path(table: table, id: id) unless current_tenant
+
+        lb_routes.tenant_record_app_link_path(tenant_id: tenancy.identifier(current_tenant), table: table, id: id)
+      end
+
+      # The App link of the home of +tenant+, nil when the operator may not follow it or the app gave no base.
+      def lb_tenant_app_link_path(tenant)
+        return nil unless tenant && AppLink.tenant_offered?(tenant: tenant, operator: current_operator)
+
+        lb_routes.tenant_app_link_path(tenant_id: tenancy.identifier(tenant))
       end
 
       def lb_current?(path, prefix: false)

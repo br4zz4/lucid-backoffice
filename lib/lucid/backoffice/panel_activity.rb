@@ -15,6 +15,14 @@ module Lucid
         record("backoffice.view", table, id, tenant)
       end
 
+      # The operator followed an App link: the table and record (or the tenant home) and where it led by kind,
+      # never the URL, which may hold a column value.
+      def app_link(tenant: nil, table: nil, id: nil)
+        Current.tenant_identifier ||= Reveal.tenant_identifier(tenant)
+        subjects = table ? [{ "type" => "Table", "name" => table.to_s, "id" => id }.compact] : []
+        Activity.record(name: "backoffice.app_link.open", subjects: subjects, payload: { target: table ? "record" : "tenant" })
+      end
+
       def record(name, table, id, tenant, payload = nil)
         Current.tenant_identifier ||= Reveal.tenant_identifier(tenant)
         Activity.record(name: name, subjects: [{ "type" => "Table", "name" => table.to_s, "id" => id }.compact], **{ payload: payload }.compact)
