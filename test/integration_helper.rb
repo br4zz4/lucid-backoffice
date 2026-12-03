@@ -21,6 +21,10 @@ class FakeTenancy
   def with(_tenant) = yield
 end
 
+class AppLinkTenancy < FakeTenancy
+  def tenant_table = Lucid::Backoffice::Tenancy::TenantTable.new(table: "organizations", identifier_column: "subdomain")
+end
+
 class PanelTest < ActionDispatch::IntegrationTest
   MASKED = "•••••".freeze
   SECRETS = { cpf: "987.654.321-00", name: "Zeferino Distinto", email: "zef@secreto-exemplo.test", notes: "nota-privada-xyz",

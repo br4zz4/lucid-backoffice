@@ -13,6 +13,7 @@
     <% if local_assigns[:subtitle].present? %><div class="lb-page-sub"><%= subtitle %></div><% end %>
   </div>
   <div class="lb-page-actions">
+    <% if local_assigns[:app_link] %><%= render "lucid/backoffice/ui/app_link", path: app_link %><% end %>
     <% if local_assigns[:target] %>
       <%= render "lucid/backoffice/ui/actions", target: target, record: local_assigns[:record], tenant: local_assigns[:tenant], collection: local_assigns.fetch(:collection, false) %>
     <% end %>

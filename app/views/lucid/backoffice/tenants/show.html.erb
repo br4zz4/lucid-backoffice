@@ -1,7 +1,7 @@
 <%= render "lucid/backoffice/ui/page_header",
       title: safe_join([tenancy.label(@tenant), " ", content_tag(:small, tenancy.identifier(@tenant))]),
       crumbs: lb_context_crumbs.tap { |crumbs| crumbs[-1] = [crumbs[-1][0], nil] },
-      target: "tenant", record: nil, tenant: @tenant %>
+      target: "tenant", record: nil, tenant: @tenant, app_link: lb_tenant_app_link_path(@tenant) %>
 <%= render "lucid/backoffice/ui/cards", results: @cards, ctx: @ctx, period: @period %>
 <% if @health %>
   <section class="lb-section">

@@ -16,9 +16,11 @@
       <input type="search" placeholder="<%= t("lucid_backoffice.search_tenants") %>" aria-label="<%= t("lucid_backoffice.search_tenants") %>" data-lb-filter-rows>
     <% end %>
   </div>
+  <% app_paths = @tenants.to_h { |tenant| [tenancy.identifier(tenant), lb_tenant_app_link_path(tenant)] } %>
+  <% any_app_link = app_paths.values.any? %>
   <div class="lb-table-wrap">
     <table class="lb-table">
-      <thead><tr><th><%= tenant_term %></th><th><%= t("lucid_backoffice.identifier") %></th><th><%= t("lucid_backoffice.schema") %></th></tr></thead>
+      <thead><tr><th><%= tenant_term %></th><th><%= t("lucid_backoffice.identifier") %></th><th><%= t("lucid_backoffice.schema") %></th><% if any_app_link %><th class="lb-row-links"></th><% end %></tr></thead>
       <tbody>
         <% @tenants.each do |tenant| %>
           <% path = tenant_path(tenant_id: tenancy.identifier(tenant)) %>
@@ -26,6 +28,7 @@
             <td class="lb-label-cell"><span class="lb-tenant-cell"><%= render "lucid/backoffice/ui/avatar", tenant: tenant, label: tenancy.label(tenant) %><a href="<%= path %>"><%= tenancy.label(tenant) %></a></span></td>
             <td><span class="lb-id"><%= tenancy.identifier(tenant) %></span></td>
             <td class="lb-muted"><%= tenancy.schema_for(tenant) %></td>
+            <% if any_app_link %><td class="lb-row-links"><% if (app_path = app_paths[tenancy.identifier(tenant)]) %><%= render "lucid/backoffice/ui/row_links", app_path: app_path %><% end %></td><% end %>
           </tr>
         <% end %>
       </tbody>

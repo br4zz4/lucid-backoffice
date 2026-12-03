@@ -1613,3 +1613,104 @@ class LayoutIntegrationTest < PanelTest
     assert_includes main_links, ["Alunos", "/backoffice/data/students"]
   end
 end
+
+class AppLinkIconLayoutTest < PanelTest
+  def setup
+    super
+    Lucid::Backoffice::Resource.reset!
+    create_tenant_schemas
+  end
+
+  def teardown
+    Lucid::Backoffice::Resource.reset!
+    I18n.backend.reload!
+    super
+  end
+
+  def configure_icon
+    configure_panel(permissions: { 1 => %i[view_dashboard view_tenant open_app_link] }, tenancy: FakeTenancy.new) do |config|
+      config.impersonation.entry_url = ->(tenant) { "https://#{tenant.code}.entry.test" }
+    end
+  end
+
+  def icon = dom.at_css("a.lb-icon-button.lb-app-link")
+
+  def test_icon_title_and_aria_label_are_translated_to_portuguese
+    # arrange
+    configure_icon
+
+    # act
+    I18n.with_locale(:"pt-BR") { get "/backoffice/tenants/alfa", headers: as(1) }
+
+    # assert
+    assert_equal "Abrir no app", icon["title"]
+    assert_equal "Abrir no app", icon["aria-label"]
+  end
+
+  def test_icon_title_and_aria_label_are_translated_to_english
+    # arrange
+    configure_icon
+
+    # act
+    I18n.with_locale(:en) { get "/backoffice/tenants/alfa", headers: as(1) }
+
+    # assert
+    assert_equal "Open in app", icon["title"]
+    assert_equal "Open in app", icon["aria-label"]
+  end
+
+  def test_icon_contains_the_svg_with_the_icon_class
+    # arrange
+    configure_icon
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    refute_nil icon.at_css("svg.lb-icon")
+  end
+
+  def test_icon_opens_in_a_new_tab_safely
+    # arrange
+    configure_icon
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    assert_equal "_blank", icon["target"]
+    assert_equal "noopener noreferrer", icon["rel"]
+    assert_equal "/backoffice/tenants/alfa/app", icon["href"]
+  end
+
+  def test_dashboard_icon_sits_inside_the_clickable_tenant_row_cell
+    # arrange
+    configure_icon
+
+    # act
+    get "/backoffice", headers: as(1)
+    document = dom
+    row = document.at_css("table.lb-table tbody tr[data-lb-href]")
+    link = row.at_css("a.lb-icon-button.lb-app-link")
+
+    # assert
+    refute_nil link
+    assert_equal "td", link.parent.name
+    assert_equal "tr", link.parent.parent.name
+  end
+
+  def test_no_icon_markup_or_extra_column_without_permission
+    # arrange
+    configure_panel(permissions: { 1 => %i[view_dashboard view_tenant] }, tenancy: FakeTenancy.new) do |config|
+      config.impersonation.entry_url = ->(tenant) { "https://#{tenant.code}.entry.test" }
+    end
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_nil icon
+    assert_empty dom.css("td.lb-row-links")
+    assert_equal 3, dom.css("table.lb-table tbody tr").first.css("td").size
+  end
+end
