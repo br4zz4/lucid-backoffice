@@ -327,6 +327,33 @@ module Lucid
           @record_cards || []
         end
 
+        # Where the record lives in the host app: a path (or http(s) URL) with +{column}+ placeholders read from the
+        # row and escaped, joined to the base of the context. +tenant:+ names the column holding the identifier of the
+        # tenant whose base to use. A block (+from:+ lists the columns it reads) receives the row and the tenant.
+        # The link is offered only while every column it depends on is public or revealed.
+        #
+        #   app_link "/schools/{id}"
+        #   app_link "/billing", tenant: :org_subdomain
+        def app_link(template = nil, tenant: nil, from: nil, &block)
+          return @app_link if template.nil? && block.nil? && tenant.nil? && from.nil?
+
+          where = "#{name || self}: app_link"
+          raise Error::ConfigurationConflict, "#{where} takes a template or a block, not both" if template && block
+          raise Error::ConfigurationConflict, "#{where} needs a template or a block" unless template || block
+          raise Error::ConfigurationConflict, "#{where} with a block needs from:" if block && from.nil?
+          if template && !AppLink.valid_template?(template)
+            raise Error::ConfigurationConflict, "#{where} #{template.inspect} must be a path starting with / (not //) or an http(s) URL"
+          end
+
+          declaration = AppLink::Declaration.new(template: template, tenant_column: tenant&.to_s, from: Array(from).map(&:to_s), block: block)
+          reject_hidden!(:app_link, declaration.columns)
+          @app_link = declaration
+        end
+
+        def app_link_declaration
+          @app_link
+        end
+
         def association(name, table:, foreign_key:)
           (@associations ||= []) << Association.new(name: name.to_sym, table: table.to_s, foreign_key: foreign_key.to_s)
         end

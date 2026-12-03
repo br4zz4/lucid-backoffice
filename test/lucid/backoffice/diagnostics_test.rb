@@ -622,4 +622,57 @@ class DiagnosticsTest < DataTest
     assert_equal 0, status
     assert_includes out, "No configuration problems"
   end
+
+  def test_app_link_placeholder_on_a_missing_column_has_suggestion_and_location
+    # arrange
+    resource { app_link "/users/{emial}" }
+
+    # act
+    problem = only_problem
+
+    # assert
+    assert_equal :name, problem.kind
+    assert_match(/app_link/, problem.subject)
+    assert_match(/emial/, problem.subject)
+    assert_equal "column not found in users", problem.message
+    assert_equal "email", problem.suggestion
+    assert_match(/diagnostics_test\.rb:\d+\z/, problem.location)
+  end
+
+  def test_app_link_from_on_a_missing_column_is_reported
+    # arrange
+    resource { app_link(from: [:emial]) { |row, _tenant| "/u/#{row['emial']}" } }
+
+    # act
+    problem = only_problem
+
+    # assert
+    assert_equal "column not found in users", problem.message
+    assert_equal "email", problem.suggestion
+    assert_match(/diagnostics_test\.rb:\d+\z/, problem.location)
+  end
+
+  def test_app_link_tenant_on_a_missing_column_is_reported
+    # arrange
+    resource { app_link "/u", tenant: :emial }
+
+    # act
+    problem = only_problem
+
+    # assert
+    assert_equal "column not found in users", problem.message
+    assert_equal "email", problem.suggestion
+    assert_match(/diagnostics_test\.rb:\d+\z/, problem.location)
+  end
+
+  def test_app_link_on_existing_columns_is_not_reported
+    # arrange
+    resource { app_link "/users/{email}", tenant: :name }
+
+    # act
+    found = problems
+
+    # assert
+    assert_empty found
+  end
 end

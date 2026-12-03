@@ -763,4 +763,149 @@ class ResourceTest < DataTest
     # assert
     assert_equal [:a], resource.cards.map(&:key)
   end
+
+  def conflict(&block)
+    assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { build(&block) }
+  end
+
+  def test_app_link_stores_the_declaration
+    # arrange
+    configure_minimal
+    write_classification("students:\n  name: public\n")
+
+    # act
+    resource = build { app_link "/students/{name}" }
+
+    # assert
+    refute_nil resource.app_link_declaration
+  end
+
+  def test_app_link_without_declaration_is_nil
+    # arrange
+    configure_minimal
+
+    # act
+    resource = build
+
+    # assert
+    assert_nil resource.app_link_declaration
+  end
+
+  def test_app_link_accepts_relative_and_absolute_templates
+    # arrange
+    configure_minimal
+    write_classification("students:\n  name: public\n")
+
+    # act
+    relative = build { app_link "/students/{name}" }
+    absolute = build { app_link "https://{name}.x.test/" }
+
+    # assert
+    refute_nil relative.app_link_declaration
+    refute_nil absolute.app_link_declaration
+  end
+
+  def test_app_link_rejects_invalid_templates
+    # arrange
+    configure_minimal
+
+    # act
+    errors = ["schools/{id}", "javascript:alert(1)", "//evil.test/{id}"].map do |template|
+      conflict { app_link template }
+    end
+
+    # assert
+    assert_equal 3, errors.size
+  end
+
+  def test_app_link_over_a_secret_named_column_conflicts_naming_it
+    # arrange
+    configure_minimal
+
+    # act
+    error = conflict { app_link "/s/{password_digest}" }
+
+    # assert
+    assert_match(/password_digest/, error.message)
+  end
+
+  def test_app_link_over_a_hidden_column_conflicts_naming_it
+    # arrange
+    configure_minimal
+
+    # act
+    error = conflict do
+      hide :cpf
+      app_link "/s/{cpf}"
+    end
+
+    # assert
+    assert_match(/cpf/, error.message)
+  end
+
+  def test_app_link_over_a_secret_category_column_conflicts_naming_it
+    # arrange
+    path = write_yaml("students:\n  notes: secret\n")
+    configure_minimal do |config|
+      config.categories = %w[public unclassified contact secret]
+      config.secret_columns = /\Anever_matches\z/
+      config.classification_path = path
+    end
+
+    # act
+    error = conflict { app_link "/s/{notes}" }
+
+    # assert
+    assert_match(/notes/, error.message)
+  end
+
+  def test_app_link_from_a_hidden_column_conflicts_naming_it
+    # arrange
+    configure_minimal
+
+    # act
+    error = conflict do
+      hide :cpf
+      app_link(from: [:cpf]) { |row, _tenant| "/s/#{row['cpf']}" }
+    end
+
+    # assert
+    assert_match(/cpf/, error.message)
+  end
+
+  def test_app_link_tenant_column_hidden_conflicts_naming_it
+    # arrange
+    configure_minimal
+
+    # act
+    error = conflict do
+      hide :cpf
+      app_link "/s", tenant: :cpf
+    end
+
+    # assert
+    assert_match(/cpf/, error.message)
+  end
+
+  def test_app_link_with_a_block_needs_from
+    # arrange
+    configure_minimal
+
+    # act
+    error = conflict { app_link { |_row, _tenant| "/s" } }
+
+    # assert
+    assert_match(/app_link with a block needs from:/, error.message)
+  end
+
+  def test_app_link_with_a_block_accepts_an_empty_from
+    # arrange
+    configure_minimal
+
+    # act
+    resource = build { app_link(from: []) { |_row, _tenant| "/s" } }
+
+    # assert
+    refute_nil resource.app_link_declaration
+  end
 end

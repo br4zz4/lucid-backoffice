@@ -397,4 +397,15 @@ class LucidTenancyAdapterTest < DataTest
     refute health.ok?
     assert_equal ["guardians"], health.missing_tables
   end
+
+  def test_tenant_table_describes_the_tenant_class
+    # arrange
+    # act
+    table = @adapter.tenant_table
+
+    # assert
+    assert_equal Lucid::Backoffice::Tenancy::TenantTable.new(table: BoOrganization.table_name.split(".").last, identifier_column: "subdomain"), table
+    assert_equal ORGANIZATIONS, table.table
+    assert_equal "subdomain", table.identifier_column
+  end
 end
