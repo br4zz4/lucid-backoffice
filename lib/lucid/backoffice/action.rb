@@ -189,6 +189,17 @@ module Lucid
 
       def email_available? = Lucid::Backoffice.configuration.email_available?
 
+      # @return [String, nil] the path (and query) of the App link of the record this action runs on, as the app
+      #   knows it, without host. nil when the table has none, it is not a plain path or it reads a column that is
+      #   not public. Meant for +Impersonation.start(landing:)+.
+      def app_link_path
+        table = self.class.target
+        return nil if record.nil? || table.nil?
+
+        row = record.respond_to?(:attributes) ? record.attributes.transform_keys(&:to_s) : record.to_h.transform_keys(&:to_s)
+        AppLink.path_for(table: table, row: row, tenant: tenant)
+      end
+
       # Coerces the params into the declared fields.
       # @raise [ArgumentError] a value is invalid or a required field is missing
       def prepare!

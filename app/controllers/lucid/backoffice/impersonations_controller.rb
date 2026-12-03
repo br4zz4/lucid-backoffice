@@ -6,7 +6,7 @@ module Lucid
       def enter
         config = Lucid::Backoffice.configuration.impersonation
         tenant = config.tenant_for_request&.call(request)
-        impersonation = Impersonation.enter(params[:token].to_s, tenant_identifier: tenant)
+        impersonation, landing = Impersonation.enter(params[:token].to_s, tenant_identifier: tenant)
         user = config.find_user.call(tenant, impersonation.user_id) or raise Records::NotFound, "no such user"
         reset_session
         session[:lucid_backoffice_impersonation_id] = impersonation.id
@@ -14,7 +14,7 @@ module Lucid
         Current.impersonation_id = impersonation.id
         Current.actor = impersonation.operator_record
         Activity.record(name: "backoffice.impersonation.enter", reason: impersonation.reason, actor: impersonation.operator_record)
-        redirect_to "/"
+        redirect_to landing
       rescue Records::NotFound
         render plain: "Not found", status: :not_found
       end

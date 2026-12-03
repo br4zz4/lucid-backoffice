@@ -205,4 +205,56 @@ class ImpersonationEntryTest < ActionDispatch::IntegrationTest
     assert_redirected_to "http://admin.example.test/backoffice"
     assert_equal [true], @signed_out
   end
+
+  def test_entry_redirects_to_the_signed_landing
+    # arrange
+    impersonation, url = start_impersonation(@operator, landing: "/schools/7?tab=users")
+
+    # act
+    enter(url)
+
+    # assert
+    assert_redirected_to "/schools/7?tab=users"
+    assert_equal impersonation.id, session[:lucid_backoffice_impersonation_id]
+    assert_equal [USER_ID], @signed_in
+  end
+
+  def test_entry_without_landing_still_redirects_home
+    # arrange
+    _, url = start_impersonation(@operator)
+
+    # act
+    enter(url)
+
+    # assert
+    assert_redirected_to "/"
+  end
+
+  def test_entry_with_an_invalid_landing_redirects_home
+    # arrange
+    unsafe = ["https://evil.test/x", "//evil.test", "/\\evil", "javascript:x"]
+
+    # act
+    locations = unsafe.map do |value|
+      _, url = start_impersonation(@operator, landing: value)
+      enter(url)
+      response.headers["Location"]
+    end
+
+    # assert
+    assert_equal ["http://alfa.example.test/"] * unsafe.size, locations
+  end
+
+  def test_entry_with_the_old_integer_token_is_not_found
+    # arrange
+    impersonation, = start_impersonation(@operator)
+
+    # act
+    enter(forge_token(impersonation.id))
+
+    # assert
+    assert_response :not_found
+    assert_empty @signed_in
+    assert_nil impersonation.reload.entered_at
+  end
 end

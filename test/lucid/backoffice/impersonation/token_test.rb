@@ -26,7 +26,7 @@ class ImpersonationTokenTest < BackofficeTest
     entry_time = Time.current.change(usec: 0) + 5.seconds
 
     # act
-    entered = travel_to(entry_time) { Impersonation.enter(token_from(url), tenant_identifier: TENANT) }
+    entered, = travel_to(entry_time) { Impersonation.enter(token_from(url), tenant_identifier: TENANT) }
 
     # assert
     assert_equal impersonation, entered
@@ -67,7 +67,7 @@ class ImpersonationTokenTest < BackofficeTest
     travel 59.seconds
 
     # assert
-    assert_equal impersonation, Impersonation.enter(token, tenant_identifier: TENANT)
+    assert_equal impersonation, Impersonation.enter(token, tenant_identifier: TENANT).first
   end
 
   def test_tampered_token_is_not_found
@@ -135,5 +135,77 @@ class ImpersonationTokenTest < BackofficeTest
 
     # act / assert
     assert_raises(NotFound) { Impersonation.enter(token_from(old_url), tenant_identifier: TENANT) }
+  end
+
+  def test_enter_returns_the_impersonation_and_the_signed_landing
+    # arrange
+    impersonation, url = start_impersonation(@operator, landing: "/schools/7?tab=users")
+
+    # act
+    entered, landing = Impersonation.enter(token_from(url), tenant_identifier: TENANT)
+
+    # assert
+    assert_equal impersonation, entered
+    assert_equal "/schools/7?tab=users", landing
+    refute_nil impersonation.reload.entered_at
+  end
+
+  def test_enter_without_landing_returns_the_root
+    # arrange
+    _, url = start_impersonation(@operator)
+
+    # act
+    _, landing = Impersonation.enter(token_from(url), tenant_identifier: TENANT)
+
+    # assert
+    assert_equal "/", landing
+  end
+
+  def test_enter_turns_an_unsafe_landing_into_the_root
+    # arrange
+    unsafe = ["https://evil.test/x", "//evil.test", "/\\evil", "javascript:x", "/a b", "/a\\b", ""]
+
+    # act
+    landings = unsafe.map do |value|
+      _, url = start_impersonation(@operator, landing: value)
+      Impersonation.enter(token_from(url), tenant_identifier: TENANT).last
+    end
+
+    # assert
+    assert_equal ["/"] * unsafe.size, landings
+  end
+
+  def test_enter_keeps_a_safe_landing_with_query_and_fragment
+    # arrange
+    _, url = start_impersonation(@operator, landing: "/painel?x=1#topo")
+
+    # act
+    _, landing = Impersonation.enter(token_from(url), tenant_identifier: TENANT)
+
+    # assert
+    assert_equal "/painel?x=1#topo", landing
+  end
+
+  def test_token_with_the_old_integer_payload_is_not_found
+    # arrange
+    impersonation, = start_impersonation(@operator)
+    token = forge_token(impersonation.id)
+
+    # act
+    error = assert_raises(NotFound) { Impersonation.enter(token, tenant_identifier: TENANT) }
+
+    # assert
+    assert_equal "invalid token", error.message
+    assert_nil impersonation.reload.entered_at
+  end
+
+  def test_token_with_a_payload_without_id_is_not_found
+    # arrange
+    start_impersonation(@operator)
+    token = forge_token({ "landing" => "/x" })
+
+    # act
+    # assert
+    assert_raises(NotFound) { Impersonation.enter(token, tenant_identifier: TENANT) }
   end
 end

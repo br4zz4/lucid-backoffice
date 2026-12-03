@@ -19,7 +19,7 @@ module Lucid
         # @raise [Error::Forbidden] the operator may not impersonate
         # @raise [ActiveRecord::RecordInvalid] the reason is too short
         # @raise [Records::NotFound] the user does not exist in the tenant
-        def start(operator:, user_id:, reason:, tenant: nil, metadata: {})
+        def start(operator:, user_id:, reason:, tenant: nil, metadata: {}, landing: nil)
           Authorization.authorize!(operator, :impersonate, { tenant: tenant, user_id: user_id })
           config = Lucid::Backoffice.configuration.impersonation
           user = config.find_user.call(tenant, user_id) or raise Records::NotFound, "no such user"
@@ -30,21 +30,24 @@ module Lucid
                                     started_at: Time.current, expires_at: Time.current + config.duration)
             Current.impersonation_id = impersonation.id
             Activity.record(name: "backoffice.impersonation.start", reason: impersonation.reason, actor: operator)
-            [impersonation, entry_url(impersonation, tenant)]
+            [impersonation, entry_url(impersonation, tenant, landing)]
           end
         end
 
-        # Consumes the one-time token: marks the entry and returns the impersonation.
+        # Consumes the one-time token: marks the entry and returns the impersonation and where it lands in the app.
+        # @return [Array(Impersonation, String)]
         # @raise [Records::NotFound] the token is invalid, expired, reused or for another tenant
         def enter(token, tenant_identifier: nil)
-          id = verifier.verify(token, purpose: PURPOSE)
-          impersonation = lock.find_by(id: id)
+          payload = verifier.verify(token, purpose: PURPOSE)
+          raise Records::NotFound, "invalid token" unless payload.is_a?(Hash)
+
+          impersonation = lock.find_by(id: payload["id"])
           valid = impersonation && impersonation.entered_at.nil? && impersonation.active? &&
                   (tenant_identifier.nil? || impersonation.tenant_identifier == tenant_identifier.to_s)
           raise Records::NotFound, "invalid token" unless valid
 
           impersonation.update!(entered_at: Time.current)
-          impersonation
+          [impersonation, safe_landing(payload["landing"])]
         rescue ActiveSupport::MessageVerifier::InvalidSignature
           raise Records::NotFound, "invalid token"
         end
@@ -53,8 +56,14 @@ module Lucid
           active.where(user_type: user.class.name, user_id: user.id).order(:id).last
         end
 
-        def entry_url(impersonation, tenant)
-          token = verifier.generate(impersonation.id, purpose: PURPOSE, expires_in: TOKEN_TTL)
+        # @return [String] +landing+ when it is a path of the app (one slash, no host), else the root
+        def safe_landing(landing)
+          landing.to_s.match?(AppLink::RELATIVE) ? landing.to_s : "/"
+        end
+
+        def entry_url(impersonation, tenant, landing = nil)
+          payload = { "id" => impersonation.id, "landing" => safe_landing(landing) }
+          token = verifier.generate(payload, purpose: PURPOSE, expires_in: TOKEN_TTL)
           base = Lucid::Backoffice.configuration.impersonation.entry_url&.call(tenant).to_s
           "#{base}/lucid_backoffice/impersonation/enter?token=#{CGI.escape(token)}"
         end
