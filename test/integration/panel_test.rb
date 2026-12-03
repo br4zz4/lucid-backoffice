@@ -1982,3 +1982,300 @@ class SectionsAndActivityIntegrationTest < PanelTest
     assert_equal order.sort, order
   end
 end
+
+class AppLinkUiIntegrationTest < PanelTest
+  Resource = Lucid::Backoffice::Resource
+  ENTRY = ->(tenant) { "https://#{tenant.code}.entry.test" }
+  ICON = "a.lb-icon-button.lb-app-link".freeze
+  OPEN = %i[view_dashboard view_tenant browse open_app_link].freeze
+  VIEW = %i[view_dashboard view_tenant browse].freeze
+
+  def setup
+    super
+    Resource.reset!
+    connection.execute("DROP TABLE IF EXISTS public.organizations CASCADE")
+    connection.execute("CREATE TABLE public.organizations (id bigserial PRIMARY KEY, subdomain varchar, name varchar)")
+    connection.execute("CREATE TABLE public.plans (id bigserial PRIMARY KEY, code varchar, tenant_code varchar)")
+    create_tenant_schemas
+  end
+
+  def teardown
+    connection.execute("DROP TABLE IF EXISTS public.organizations CASCADE")
+    connection.execute("DROP TABLE IF EXISTS public.plans CASCADE")
+    Resource.reset!
+    super
+  end
+
+  def configure_links(classification: "organizations:\n  subdomain: public\nplans:\n  code: public\n", entry: true, &block)
+    path = write_yaml(classification)
+    configure_panel(permissions: { 1 => OPEN, 2 => VIEW }, tenancy: AppLinkTenancy.new) do |config|
+      config.classification_path = path
+      config.impersonation.entry_url = ENTRY if entry
+      block&.call(config)
+    end
+  end
+
+  def declare(table, &block)
+    Class.new(Resource) do
+      self.table table
+      class_eval(&block)
+    end
+  end
+
+  def insert(table, **values)
+    columns = values.keys.map { |name| connection.quote_column_name(name) }.join(", ")
+    quoted = values.values.map { |value| connection.quote(value) }.join(", ")
+    connection.select_value("INSERT INTO #{table} (#{columns}) VALUES (#{quoted}) RETURNING id").to_i
+  end
+
+  def header_cells = dom.css("table.lb-table thead tr th")
+  def row_links = dom.css("table.lb-table tbody tr td.lb-row-links")
+
+  def test_tenant_home_icon_is_in_the_tenant_overview_header
+    # arrange
+    configure_links
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    icon = dom.at_css(".lb-page-head #{ICON}")
+    refute_nil icon
+    assert_equal "/backoffice/tenants/alfa/app", icon["href"]
+    assert_equal "_blank", icon["target"]
+    assert_equal "noopener noreferrer", icon["rel"]
+  end
+
+  def test_tenant_home_icon_is_in_the_last_column_of_the_dashboard_tenants_table
+    # arrange
+    configure_links
+
+    # act
+    get "/backoffice", headers: as(1)
+    rows = dom.css("table.lb-table tbody tr[data-lb-href]")
+
+    # assert
+    assert_equal ["/backoffice/tenants/alfa/app", "/backoffice/tenants/beta/app"], rows.map { |tr| tr.css("td").last.at_css(ICON)["href"] }
+    assert_equal rows.first.css("td").size, header_cells.size
+    assert_equal "", header_cells.last.text.strip
+  end
+
+  def test_tenant_home_icon_is_absent_without_permission
+    # arrange
+    configure_links
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(2)
+    get "/backoffice", headers: as(2)
+
+    # assert
+    assert_empty dom.css(ICON)
+  end
+
+  def test_tenant_home_icon_is_absent_without_a_base
+    # arrange
+    configure_links(entry: false)
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+    overview = dom.css(ICON)
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_empty overview
+    assert_empty dom.css(ICON)
+  end
+
+  def test_tenant_home_icon_appears_with_an_explicit_tenant_app_link_and_no_entry_url
+    # arrange
+    configure_links(entry: false) { |config| config.tenant_app_link = ->(tenant) { "https://#{tenant.code}.explicit.test" } }
+
+    # act
+    get "/backoffice/tenants/alfa", headers: as(1)
+
+    # assert
+    assert_equal "/backoffice/tenants/alfa/app", dom.at_css(".lb-page-head #{ICON}")["href"]
+  end
+
+  def test_dashboard_tenants_table_keeps_its_columns_without_permission
+    # arrange
+    configure_links
+    get "/backoffice", headers: as(2)
+    baseline = header_cells.size
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal baseline + 1, header_cells.size
+    assert_equal baseline, dom.css("table.lb-table tbody tr").first.css("td").size - 1
+  end
+
+  def test_show_has_the_icon_in_the_page_actions_for_the_tenant_class_table
+    # arrange
+    configure_links
+    id = insert("public.organizations", subdomain: "beta", name: "Beta")
+
+    # act
+    get "/backoffice/data/organizations/#{id}", headers: as(1)
+
+    # assert
+    icon = dom.at_css(".lb-page-actions #{ICON}")
+    refute_nil icon
+    assert_equal "/backoffice/data/organizations/#{id}/app", icon["href"]
+    assert_equal "_blank", icon["target"]
+    assert_equal "noopener noreferrer", icon["rel"]
+  end
+
+  def test_list_has_the_icon_in_the_last_column_and_an_empty_header
+    # arrange
+    configure_links
+    first = insert("public.organizations", subdomain: "alfa", name: "Alfa")
+    second = insert("public.organizations", subdomain: "beta", name: "Beta")
+
+    # act
+    get "/backoffice/data/organizations", headers: as(1)
+    rows = dom.css("table.lb-table tbody tr")
+
+    # assert
+    assert_equal ["/backoffice/data/organizations/#{first}/app", "/backoffice/data/organizations/#{second}/app"],
+                 rows.map { |tr| tr.css("td").last.at_css(ICON)["href"] }
+    assert rows.all? { |tr| tr.css("td").last["class"].to_s.split.include?("lb-row-links") }
+    assert_equal "", header_cells.last.text.strip
+    assert_equal rows.first.css("td").size, header_cells.size
+  end
+
+  def test_list_icon_lives_inside_the_clickable_row
+    # arrange
+    configure_links
+    insert("public.organizations", subdomain: "alfa", name: "Alfa")
+
+    # act
+    get "/backoffice/data/organizations", headers: as(1)
+    row = dom.at_css("table.lb-table tbody tr[data-lb-href]")
+
+    # assert
+    refute_nil row
+    refute_nil row.at_css("td.lb-row-links a.lb-app-link")
+  end
+
+  def test_declared_template_shows_the_icon_in_a_tenant_scoped_list_and_show
+    # arrange
+    configure_links
+    declare(:students) { app_link "/students/{id}" }
+    id = connection.select_value("SELECT id FROM alfa.students LIMIT 1").to_i
+
+    # act
+    get "/backoffice/tenants/alfa/data/students", headers: as(1)
+    list_href = dom.at_css("table.lb-table tbody tr td.lb-row-links #{ICON.delete_prefix('a')}")
+    get "/backoffice/tenants/alfa/data/students/#{id}", headers: as(1)
+    show_href = dom.at_css(".lb-page-actions #{ICON}")
+
+    # assert
+    assert_equal "/backoffice/tenants/alfa/data/students/#{id}/app", list_href["href"]
+    assert_equal "/backoffice/tenants/alfa/data/students/#{id}/app", show_href["href"]
+  end
+
+  def test_no_icon_without_permission_and_same_number_of_columns
+    # arrange
+    configure_links
+    insert("public.organizations", subdomain: "alfa", name: "Alfa")
+    id = connection.select_value("SELECT id FROM public.organizations LIMIT 1").to_i
+    get "/backoffice/data/organizations", headers: as(1)
+    with_icon = header_cells.size
+
+    # act
+    get "/backoffice/data/organizations", headers: as(2)
+    list_icons = dom.css(ICON)
+    list_row_links = row_links
+    list_columns = header_cells.size
+    get "/backoffice/data/organizations/#{id}", headers: as(2)
+
+    # assert
+    assert_empty list_icons
+    assert_empty list_row_links
+    assert_equal with_icon - 1, list_columns
+    assert_empty dom.css(ICON)
+  end
+
+  def test_no_icon_without_declaration_and_no_extra_column
+    # arrange
+    configure_links
+    insert("public.plans", code: "p1")
+    id = connection.select_value("SELECT id FROM public.plans LIMIT 1").to_i
+
+    # act
+    get "/backoffice/data/plans", headers: as(1)
+    list_icons = dom.css(ICON)
+    list_row_links = row_links
+    list_columns = header_cells.size
+    get "/backoffice/data/plans/#{id}", headers: as(1)
+
+    # assert
+    assert_empty list_icons
+    assert_empty list_row_links
+    assert_equal 3, list_columns
+    assert_empty dom.css(ICON)
+  end
+
+  def test_masked_dependent_column_hides_the_icon_everywhere
+    # arrange
+    configure_links(classification: "plans:\n  code: contact\n")
+    declare(:plans) { app_link "/plans/{code}" }
+    id = insert("public.plans", code: "p1")
+
+    # act
+    get "/backoffice/data/plans", headers: as(1)
+    list_icons = dom.css(ICON)
+    list_row_links = row_links
+    list_columns = header_cells.size
+    get "/backoffice/data/plans/#{id}", headers: as(1)
+
+    # assert
+    assert_empty list_icons
+    assert_empty list_row_links
+    assert_equal 3, list_columns
+    assert_empty dom.css(ICON)
+  end
+
+  def test_revealed_dependent_column_shows_the_icon
+    # arrange
+    configure_links(classification: "plans:\n  code: contact\n")
+    declare(:plans) { app_link "/plans/{code}" }
+    id = insert("public.plans", code: "p1")
+    Lucid::Backoffice::Reveal.create!(operator_type: PanelOperator.name, operator_id: 1,
+                                      tenant_identifier: Lucid::Backoffice::Reveal.tenant_identifier(nil), category: "contact",
+                                      reason: "test reveal reason", expires_at: 1.hour.from_now)
+
+    # act
+    get "/backoffice/data/plans", headers: as(1)
+
+    # assert
+    assert_equal "/backoffice/data/plans/#{id}/app", dom.at_css("table.lb-table tbody tr td.lb-row-links #{ICON.delete_prefix('a')}")["href"]
+  end
+
+  def test_final_url_never_appears_in_the_html
+    # arrange
+    configure_links { |config| config.shared_app_link = "https://shared.test" }
+    declare(:plans) { app_link "/plans/{code}" }
+    id = insert("public.plans", code: "p1")
+    bodies = []
+
+    # act
+    get "/backoffice", headers: as(1)
+    bodies << response.body
+    get "/backoffice/tenants/alfa", headers: as(1)
+    bodies << response.body
+    get "/backoffice/data/plans", headers: as(1)
+    bodies << response.body
+    get "/backoffice/data/plans/#{id}", headers: as(1)
+    bodies << response.body
+
+    # assert
+    bodies.each do |body|
+      refute_includes body, "entry.test"
+      refute_includes body, "shared.test"
+      refute_includes body, "/plans/p1"
+    end
+  end
+end

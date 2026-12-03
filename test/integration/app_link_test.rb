@@ -1,9 +1,5 @@
 require "integration_helper"
 
-class AppLinkTenancy < FakeTenancy
-  def tenant_table = Lucid::Backoffice::Tenancy::TenantTable.new(table: "organizations", identifier_column: "subdomain")
-end
-
 class AppLinkIntegrationTest < PanelTest
   Resource = Lucid::Backoffice::Resource
   ENTRY = ->(tenant) { "https://#{tenant.code}.entry.test" }
