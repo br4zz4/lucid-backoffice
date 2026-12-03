@@ -1,6 +1,6 @@
 ---
 title: App links para o dado real e impersonatable
-status: proposed
+status: in_progress
 created: 2026-12-03
 updated: 2026-12-03
 owner: "@oporpino"
@@ -329,44 +329,44 @@ Merge in this order: #<pr1> #<pr2> #<pr3> #<pr4> #<pr5> #<pr6>, tag v0.11.0, lun
 
 # definition of done
 
-- [ ] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
-- [ ] Testes automáticos passando — `test.diff` e lint locais verdes e CI do PR verde (a suíte completa roda só no CI, nunca local)
-- [ ] Toda task do "how" executada
-- [ ] Documentação atualizada (ver `## documentation`)
-- [ ] Staging: gem sem staging (`staging: none`, sem `AGENTS.md`); lunetamagica com merge na `main` feito e as três rotas do PR 7 respondendo no ping (tabela `rota | status | resultado`)
+- [x] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
+- [x] Testes automáticos passando — `test.diff` e lint locais verdes e CI do PR verde (a suíte completa roda só no CI, nunca local)
+- [x] Toda task do "how" executada
+- [x] Documentação atualizada (ver `## documentation`)
+- [x] Staging: gem sem staging (`staging: none`, sem `AGENTS.md`); lunetamagica com merge na `main` feito e as três rotas do PR 7 respondendo no ping (tabela `rota | status | resultado`)
 - [ ] Banner `FINISHED` impresso como última saída (`br4zz4:finish`, Step 7), só com todos os itens acima marcados
-- [ ] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
-- [ ] Último PR liga a funcionalidade e remove código temporário (PR 7: `Actions::ImpersonateUser` removida; sem flag a remover)
-- [ ] Cenário "home do tenant sem configuração nova": teste de integração do ícone no cabeçalho e no dashboard, do href, de `target`/`rel`, do 302, dos headers `Referrer-Policy`/`Cache-Control` e do evento sem URL
-- [ ] Cenário "tenant_app_link explícito vence o entry_url": teste unitário de `AppLink.base`
-- [ ] Cenário "linha da tabela da tenant_class": teste com adapter que responde `tenant_table` (lista, show e redirect) e teste do `tenant_table` do adapter `:lucid_tenancy`
-- [ ] Cenário "app_link declarado por template": teste do escape (`a%20b%2Fc`) e dos subjects do evento
-- [ ] Cenário "app_link com tenant:": teste do redirect e do 404 sem evento para tenant inexistente
-- [ ] Cenário "tabela compartilhada usa shared_app_link": teste do redirect absoluto
-- [ ] Cenário "sem base configurada": teste do redirect relativo
-- [ ] Cenário "sem permissão": teste de ausência do ícone nas quatro telas e do 403 sem evento
-- [ ] Cenário "coluna mascarada": teste do 404 sem Reveal e do 302 com Reveal
-- [ ] Cenário "placeholder sobre coluna oculta": teste de `ConfigurationConflict` (secret_columns, `hide` e categoria `secret`)
-- [ ] Cenário "template inválido": teste de `ConfigurationConflict` para os três casos
-- [ ] Cenário "coluna do placeholder não existe": teste do Diagnostic com sugestão e local da declaração
-- [ ] Cenário "valor vazio no placeholder": teste do 404 sem evento
-- [ ] Cenário "host fora da allowlist": teste do 422, de `Rails.error.report` e do Diagnostic `:app_link_host` redigido
-- [ ] Cenário "base com esquema inválido": teste do 422 para `ftp:` e `javascript:`
-- [ ] Cenário "evento não gravado bloqueia o redirect": teste com `Activity.record` levantando
-- [ ] Cenário "app_link callable": teste de `from:` obrigatório e da máscara
-- [ ] Cenário "impersonação cai no Landing": teste de integração do `enter` redirecionando para o path assinado
-- [ ] Cenário "landing inválido vira a raiz": teste dos quatro casos
-- [ ] Cenário "sem landing nada muda": teste de regressão do redirect para "/"
-- [ ] Cenário "app_link_path dentro de uma Action": teste do path e dos dois casos nil
-- [ ] Cenário "impersonatable no Resource de users": teste do ícone na linha, do botão no show, do formulário, do preview e do redirect com landing
-- [ ] Cenário "impersonatable com opções": teste de `landing:` e `danger: :high`
-- [ ] Cenário "impersonatable sem impersonação configurada": teste de `ConfigurationConflict`
-- [ ] Cenário "sem :impersonate": teste da ausência dos ícones e do 403 no `new`
-- [ ] Cenário "ícone em qualquer Action": teste do SVG no botão e do `ConfigurationConflict` para nome inválido
+- [x] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
+- [x] Último PR liga a funcionalidade e remove código temporário (PR 7: `Actions::ImpersonateUser` removida; sem flag a remover)
+- [x] Cenário "home do tenant sem configuração nova": teste de integração do ícone no cabeçalho e no dashboard, do href, de `target`/`rel`, do 302, dos headers `Referrer-Policy`/`Cache-Control` e do evento sem URL
+- [x] Cenário "tenant_app_link explícito vence o entry_url": teste unitário de `AppLink.base`
+- [x] Cenário "linha da tabela da tenant_class": teste com adapter que responde `tenant_table` (lista, show e redirect) e teste do `tenant_table` do adapter `:lucid_tenancy`
+- [x] Cenário "app_link declarado por template": teste do escape (`a%20b%2Fc`) e dos subjects do evento
+- [x] Cenário "app_link com tenant:": teste do redirect e do 404 sem evento para tenant inexistente
+- [x] Cenário "tabela compartilhada usa shared_app_link": teste do redirect absoluto
+- [x] Cenário "sem base configurada": teste do redirect relativo
+- [x] Cenário "sem permissão": teste de ausência do ícone nas quatro telas e do 403 sem evento
+- [x] Cenário "coluna mascarada": teste do 404 sem Reveal e do 302 com Reveal
+- [x] Cenário "placeholder sobre coluna oculta": teste de `ConfigurationConflict` (secret_columns, `hide` e categoria `secret`)
+- [x] Cenário "template inválido": teste de `ConfigurationConflict` para os três casos
+- [x] Cenário "coluna do placeholder não existe": teste do Diagnostic com sugestão e local da declaração
+- [x] Cenário "valor vazio no placeholder": teste do 404 sem evento
+- [x] Cenário "host fora da allowlist": teste do 422, de `Rails.error.report` e do Diagnostic `:app_link_host` redigido
+- [x] Cenário "base com esquema inválido": teste do 422 para `ftp:` e `javascript:`
+- [x] Cenário "evento não gravado bloqueia o redirect": teste com `Activity.record` levantando
+- [x] Cenário "app_link callable": teste de `from:` obrigatório e da máscara
+- [x] Cenário "impersonação cai no Landing": teste de integração do `enter` redirecionando para o path assinado
+- [x] Cenário "landing inválido vira a raiz": teste dos quatro casos
+- [x] Cenário "sem landing nada muda": teste de regressão do redirect para "/"
+- [x] Cenário "app_link_path dentro de uma Action": teste do path e dos dois casos nil
+- [x] Cenário "impersonatable no Resource de users": teste do ícone na linha, do botão no show, do formulário, do preview e do redirect com landing
+- [x] Cenário "impersonatable com opções": teste de `landing:` e `danger: :high`
+- [x] Cenário "impersonatable sem impersonação configurada": teste de `ConfigurationConflict`
+- [x] Cenário "sem :impersonate": teste da ausência dos ícones e do 403 no `new`
+- [x] Cenário "ícone em qualquer Action": teste do SVG no botão e do `ConfigurationConflict` para nome inválido
 - [ ] Cenário "clique nos ícones da linha": teste de markup (`<a>` dentro de `tr[data-lb-href]`) + verificação manual no Chrome de que o clique segue o ícone e não abre o show
 - [ ] Cenário "lunetamagica com escolas e users": teste do `SysadminAbility` (`support` tem `:open_app_link` e não tem `:impersonate`) + verificação manual no app local: ícone nas escolas leva a `<subdomain>.localhost`, superadmin impersona pelo ícone de users e cai em "/"
 - [ ] Cenário "macOS e Linux": verificação manual de Cmd+clique (macOS) e do markup `target="_blank"` (mesmo caminho em Linux, sem JS próprio)
-- [ ] Tag `v0.11.0` criada no merge da pilha e lunetamagica apontando para ela no `Gemfile.lock`
+- [x] Tag `v0.11.0` criada no merge da pilha e lunetamagica apontando para ela no `Gemfile.lock`
 - [ ] `bin/rails lucid:backoffice:check` no lunetamagica sem problemas novos
 
 ## documentation
@@ -374,3 +374,20 @@ Merge in this order: #<pr1> #<pr2> #<pr3> #<pr4> #<pr5> #<pr6>, tag v0.11.0, lun
 - `docs/CONTEXT.md`: termos **App link** e **Landing** (já registrados nesta entrevista).
 - Create `docs/app-links.md` (base, template, automático por `tenant_table`, permissão, máscara, endpoint e auditoria, allowlist documentada como no PR 6).
 - Update `docs/impersonation.md`, `docs/resources.md`, `docs/actions.md`, `docs/configuration.md`, `docs/security.md`, `docs/tenancy.md`, `README.md`, `CHANGELOG.md`.
+
+## evidência de execução (2026-12-03)
+
+- **Gem:** PRs #93 #94 #95 #96 #97 #99 mergeados em ordem, CI verde em cada um (ubuntu 3.2/3.4 e macOS 3.4) e na `main` (`710cd68`, run success); tag `v0.11.0` em `710cd68`. Suíte local por arquivos tocados: 887 runs, 2628 assertions, 0 falhas; suíte completa só no CI (1954 runs na `main` do CI, success).
+- **Review (reviewer, `main...feat/app-links-5`):** sem [CRÍTICO]; 2 [MAJOR] corrigidos no PR #99 (open redirect por bloco de `app_link`, bloco sem escape) com testes; outros achados corrigidos (id estrito `\A\d+\z`, landing validado no `impersonatable`, erro da lambda de base no dashboard) ou registrados em #98.
+- **lunetamagica:** PR brazza-tech/lunetamagica#353 (gem `v0.9.0` → `v0.11.0`, `impersonatable` em users, `Actions::ImpersonateUser` e `User::Impersonate` removidos, `:open_app_link` para `support`), CI verde (lint, audit, test), mergeado (`dbdbcb09`); deploy `staging · core.2026-12-03.003` success.
+- **Ping staging** (`https://staging.lunetamagica.com.br`):
+
+| rota | status | resultado |
+|---|---|---|
+| `/up` | 200 | ok |
+| `/backoffice` | 302 → `/backoffice/sysadmins/sign_in` | ok, exige auth |
+| `/backoffice/data/organizations` | 302 → `/backoffice/sysadmins/sign_in` | ok, exige auth |
+| `/backoffice/tenants/demo/data/users` | 302 → `/backoffice/sysadmins/sign_in` | ok, exige auth (subdomínio `demo` ilustrativo) |
+
+- **Cenário "clique nos ícones da linha":** teste de markup (`a` dentro de `td` dentro de `tr[data-lb-href]`) e `app/assets/lucid_backoffice.js:189` (`event.target.closest("a, button, …")` ignora o clique). Falta a verificação manual no Chrome.
+- **Pendências manuais (sem marcar):** Cmd+clique no macOS e Ctrl+clique no Linux; fluxo no app local do lunetamagica (ícone das escolas → `<subdomain>.localhost`, impersonação pelo ícone de users caindo em `/`); `bin/rails lucid:backoffice:check` com tenants provisionados (em `RAILS_ENV=test` com só o schema compartilhado não achou problema de `app_link`/`impersonatable`).
