@@ -106,6 +106,15 @@ module Lucid
           !!@featured
         end
 
+        # An icon (see {Icons::NAMES}) shown before the label of the action's button.
+        def icon(name = nil)
+          return @icon unless name
+
+          raise Error::ConfigurationConflict, "icon #{name.inspect} must be one of #{Icons::NAMES.inspect}" unless Icons::NAMES.include?(name.to_sym)
+
+          @icon = name.to_sym
+        end
+
         def transaction(value = nil)
           value.nil? ? (@transaction.nil? ? true : @transaction) : @transaction = value
         end

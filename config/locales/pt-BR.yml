@@ -9,6 +9,8 @@ pt-BR:
       short: "%d/%m %H:%M"
   lucid_backoffice:
     open_in_app: "Abrir no app"
+    impersonate: "Ver como este usuário"
+    impersonate_preview: "Usuário #%{id} em %{tenant}, somente leitura e mascarado por %{minutes} minutos"
     masked_data: Dados mascarados
     reveal_title_in: "Revelar dados de %{context}"
     reveal_all: "Revelar por %{minutes} min"

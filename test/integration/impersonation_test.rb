@@ -225,4 +225,17 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     assert_empty page_views
     assert_empty Lucid::Backoffice::Activity::Event.where.not(impersonation_id: nil).where.not(name: "backoffice.impersonation.start")
   end
+
+  def test_entry_with_a_landing_lands_on_it_and_the_banner_shows_there
+    # arrange
+    _, url = start_impersonation(@operator, landing: "/app/page")
+
+    # act
+    get url
+    follow_redirect!
+
+    # assert
+    assert_equal "/app/page", path
+    assert_select ".lb-impersonation-banner"
+  end
 end

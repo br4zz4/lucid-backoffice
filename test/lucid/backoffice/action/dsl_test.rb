@@ -698,4 +698,44 @@ class ActionDslTest < ActionTest
     # assert
     assert_nil path
   end
+
+  def test_icon_is_nil_by_default
+    # arrange
+    action_class = build_action { on :accounts }
+
+    # act
+    icon = action_class.icon
+
+    # assert
+    assert_nil icon
+  end
+
+  def test_icon_stores_a_valid_name_as_a_symbol
+    # arrange
+    action_class = build_action do
+      on :accounts
+      icon "mail"
+    end
+
+    # act
+    icon = action_class.icon
+
+    # assert
+    assert_equal :mail, icon
+  end
+
+  def test_icon_with_an_unknown_name_conflicts_listing_the_valid_names
+    # arrange
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) do
+      build_action do
+        on :accounts
+        icon :inexistente
+      end
+    end
+
+    # assert
+    assert_includes error.message, "inexistente"
+    Lucid::Backoffice::Icons::NAMES.each { |name| assert_includes error.message, name.to_s }
+  end
 end

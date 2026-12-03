@@ -244,6 +244,42 @@ module Lucid
           @destroyable
         end
 
+        # Adds a "View as this user" action: starts an Impersonation of the record and sends the operator to the
+        # app, at +landing:+ (a path) or, by default, at the App link of the record. Needs +config.impersonation+
+        # (find_user and sign_in) and the permission +:impersonate+; +danger: :high+ asks to type the id.
+        def impersonatable(landing: nil, danger: nil, &block)
+          resource_table = table
+          settings = Lucid::Backoffice.configuration.impersonation
+          unless settings.find_user.respond_to?(:call) && settings.sign_in.respond_to?(:call)
+            raise Error::ConfigurationConflict, "#{name || self}: impersonatable needs config.impersonation.find_user and sign_in"
+          end
+
+          record_model!(:impersonatable)
+          klass = action_class("impersonate_#{resource_table}", "Impersonate")
+          klass.on(resource_table)
+          klass.label(-> { I18n.t("lucid_backoffice.impersonate") })
+          klass.permission(:impersonate)
+          klass.reason_kind(:impersonation)
+          klass.featured
+          klass.icon(:log_in)
+          klass.danger(danger) if danger
+          klass.preview do |p|
+            minutes = Lucid::Backoffice.configuration.impersonation.duration.to_i / 60
+            label = tenant ? Tenancy.adapter.label(tenant) : I18n.t("lucid_backoffice.shared")
+            p.list(I18n.t("lucid_backoffice.impersonate"), [I18n.t("lucid_backoffice.impersonate_preview", id: record.id, tenant: label, minutes: minutes)])
+          end
+          klass.perform do
+            Impersonation.start(operator: Current.actor, tenant: tenant, user_id: record.id, reason: reason, landing: landing || app_link_path)
+          end
+          klass.redirect_to { |(_impersonation, url)| url }
+          klass.class_eval(&block) if block
+          @impersonatable = klass
+        end
+
+        def impersonatable_action
+          @impersonatable
+        end
+
         def action_class(key, prefix)
           resource_table = table
           klass = Class.new(Action)

@@ -1756,3 +1756,453 @@ class ActionsIntegrationTest < PanelTest
     assert_empty dom.css("details.lb-menu")
   end
 end
+
+class Member < ActiveRecord::Base
+end
+
+class ImpersonatableIntegrationTest < PanelTest
+  Resource = Lucid::Backoffice::Resource
+  Action = Lucid::Backoffice::Action
+  KEY = "impersonate_members".freeze
+  REASON = "investigar chamado 123".freeze
+  ALL = %i[impersonate browse view_dashboard view_tenant].freeze
+  NONE = %i[browse view_dashboard view_tenant].freeze
+
+  class SchemaTenancy < FakeTenancy
+    def with(tenant)
+      connection = ActiveRecord::Base.lease_connection
+      previous = connection.schema_search_path
+      connection.schema_search_path = "#{schema_for(tenant)}, public"
+      yield
+    ensure
+      connection.schema_search_path = previous
+    end
+  end
+
+  def setup
+    super
+    Resource.reset!
+    Action.reset!
+    create_tenant_schemas
+    connection.execute("CREATE TABLE alfa.members (id bigserial PRIMARY KEY, name varchar)")
+    connection.execute("INSERT INTO alfa.members (id, name) VALUES (7, 'Zef')")
+    Member.reset_column_information
+    @signed_in = []
+    Lucid::Backoffice::Impersonation.delete_all
+    ImpersonationOperator.delete_all
+    [1, 2].each { |id| ImpersonationOperator.create!(id: id, name: "op#{id}") }
+  end
+
+  def teardown
+    Lucid::Backoffice::Impersonation.delete_all
+    ImpersonationOperator.delete_all
+    Resource.reset!
+    Action.reset!
+    Member.reset_column_information
+    super
+  end
+
+  def configure_impersonatable(permissions: { 1 => ALL, 2 => NONE }, classification: nil, &block)
+    signed_in = @signed_in
+    path = write_yaml(classification || "members:\n  name: public\n")
+    configure_panel(permissions: permissions, tenancy: SchemaTenancy.new) do |config|
+      config.classification_path = path
+      config.current_operator = ->(controller) { (id = controller.request.headers["X-Operator"]) && ImpersonationOperator.find_by(id: id) }
+      config.impersonation.find_user = ->(_tenant, id) { id.to_i == 7 ? ImpersonatedUser.new(7) : nil }
+      config.impersonation.sign_in = ->(controller, user) { signed_in << user.id && controller.session[:signed_in_user] = user.id }
+      config.impersonation.entry_url = ->(tenant) { "http://#{tenant.code}.example.test" }
+      config.impersonation.tenant_for_request = ->(_request) { "alfa" }
+      config.impersonation.duration = 30 * 60
+      block&.call(config)
+    end
+  end
+
+  def declare(&block)
+    Class.new(Resource) do
+      table :members
+      class_eval(&block)
+    end
+  end
+
+  def new_path(record_id: 7) = "/backoffice/actions/#{KEY}/new?record_id=#{record_id}&tenant_id=alfa"
+
+  def impersonate_icon = dom.at_css("td.lb-row-links a.lb-icon-button.lb-impersonate")
+
+  def preview_snapshot
+    get new_path, headers: as(1)
+    dom.at_css("input[name=snapshot]")["value"]
+  end
+
+  def execute(snapshot, **extra)
+    post "/backoffice/actions/#{KEY}", params: { record_id: 7, tenant_id: "alfa", snapshot: snapshot, reason: REASON }.merge(extra), headers: as(1)
+  end
+
+  def token_payload
+    token = Rack::Utils.parse_query(URI.parse(response.headers["Location"]).query).fetch("token")
+    Rails.application.message_verifier(Lucid::Backoffice::Impersonation::PURPOSE).verify(token, purpose: Lucid::Backoffice::Impersonation::PURPOSE)
+  end
+
+  def test_list_shows_the_impersonate_icon_in_the_last_column
+    # arrange
+    configure_impersonatable
+    declare { impersonatable }
+
+    # act
+    get "/backoffice/tenants/alfa/data/members", headers: as(1)
+    icon = impersonate_icon
+    cells = dom.css("table.lb-table tbody tr").first.css("td")
+
+    # assert
+    refute_nil icon
+    assert_includes cells.last["class"].to_s.split, "lb-row-links"
+    refute_nil cells.last.at_css("a.lb-impersonate")
+    uri = URI.parse(icon["href"])
+    assert_equal "/backoffice/actions/#{KEY}/new", uri.path
+    assert_equal({ "record_id" => "7", "tenant_id" => "alfa" }, Rack::Utils.parse_query(uri.query))
+    refute_nil icon.at_css("svg.lb-icon")
+    assert_equal "", dom.css("table.lb-table thead tr th").last.text.strip
+  end
+
+  def test_list_icon_title_and_aria_label_are_translated
+    # arrange
+    configure_impersonatable
+    declare { impersonatable }
+
+    # act
+    I18n.with_locale(:"pt-BR") { get "/backoffice/tenants/alfa/data/members", headers: as(1) }
+    pt = impersonate_icon
+    I18n.with_locale(:en) { get "/backoffice/tenants/alfa/data/members", headers: as(1) }
+    en = impersonate_icon
+
+    # assert
+    assert_equal ["Ver como este usuário"] * 2, [pt["title"], pt["aria-label"]]
+    assert_equal ["View as this user"] * 2, [en["title"], en["aria-label"]]
+  end
+
+  def test_list_shows_both_icons_when_the_operator_can_open_the_app_link
+    # arrange
+    configure_impersonatable(permissions: { 1 => ALL + %i[open_app_link], 2 => NONE }) do |config|
+      config.shared_app_link = "https://shared.test"
+      config.tenant_app_link = ->(tenant) { "https://#{tenant.code}.app.test" }
+    end
+    declare do
+      app_link "/members/{id}"
+      impersonatable
+    end
+
+    # act
+    get "/backoffice/tenants/alfa/data/members", headers: as(1)
+    links = dom.css("table.lb-table tbody tr").first.css("td.lb-row-links a")
+
+    # assert
+    assert_equal 2, links.size
+    assert links.any? { |link| link["class"].to_s.include?("lb-app-link") }
+    assert links.any? { |link| link["class"].to_s.include?("lb-impersonate") }
+  end
+
+  def test_list_without_the_impersonate_permission_has_no_icon_and_no_extra_column
+    # arrange
+    configure_impersonatable
+    declare { impersonatable }
+    get "/backoffice/tenants/alfa/data/members", headers: as(1)
+    with_icon = dom.css("table.lb-table thead tr th").size
+
+    # act
+    get "/backoffice/tenants/alfa/data/members", headers: as(2)
+
+    # assert
+    assert_nil impersonate_icon
+    assert_empty dom.css("td.lb-row-links")
+    assert_equal with_icon - 1, dom.css("table.lb-table thead tr th").size
+  end
+
+  def test_table_without_impersonatable_has_no_impersonate_icon
+    # arrange
+    configure_impersonatable
+    declare { columns :id, :name }
+
+    # act
+    get "/backoffice/tenants/alfa/data/members", headers: as(1)
+
+    # assert
+    assert_nil impersonate_icon
+    assert_empty dom.css("td.lb-row-links")
+  end
+
+  def test_show_has_the_featured_button_with_icon_before_the_label
+    # arrange
+    configure_impersonatable
+    declare { impersonatable }
+
+    # act
+    I18n.with_locale(:"pt-BR") { get "/backoffice/tenants/alfa/data/members/7", headers: as(1) }
+    button = dom.at_css(".lb-page-actions a.lb-button[href*='#{KEY}']")
+
+    # assert
+    refute_nil button
+    assert_equal "Ver como este usuário", button.text.strip
+    assert_equal "svg", button.children.find(&:element?).name
+    assert_includes button.at_css("svg")["class"], "lb-icon"
+    assert_includes button["href"], "record_id=7"
+  end
+
+  def test_show_without_the_impersonate_permission_has_no_button
+    # arrange
+    configure_impersonatable
+    declare { impersonatable }
+
+    # act
+    get "/backoffice/tenants/alfa/data/members/7", headers: as(2)
+
+    # assert
+    assert_response :ok
+    assert_empty dom.css("a[href*='#{KEY}']")
+  end
+
+  def test_new_without_the_impersonate_permission_is_forbidden
+    # arrange
+    configure_impersonatable
+    declare { impersonatable }
+
+    # act
+    get new_path, headers: as(2)
+
+    # assert
+    assert_response :forbidden
+  end
+
+  def test_preview_shows_the_user_the_tenant_and_the_duration_in_minutes
+    # arrange
+    configure_impersonatable
+    declare { impersonatable }
+
+    # act
+    get new_path, headers: as(1)
+    text = dom.at_css("section.lb-section")&.text.to_s.squish
+
+    # assert
+    assert_response :ok
+    assert_includes text, "#7"
+    assert_includes text, "Escola alfa"
+    assert_includes text, "30"
+  end
+
+  def test_new_asks_for_a_reason_by_default
+    # arrange
+    configure_impersonatable
+    declare { impersonatable }
+
+    # act
+    get new_path, headers: as(1)
+
+    # assert
+    refute_nil dom.at_css("[name=reason]")
+  end
+
+  def test_execute_starts_the_impersonation_and_redirects_to_the_entry_url
+    # arrange
+    configure_impersonatable
+    declare { impersonatable }
+    snapshot = preview_snapshot
+
+    # act
+    execute(snapshot)
+
+    # assert
+    assert_response :redirect
+    assert response.headers["Location"].start_with?("http://alfa.example.test/lucid_backoffice/impersonation/enter?token=")
+    impersonation = Lucid::Backoffice::Impersonation.last
+    assert_equal ["ImpersonationOperator", 1, "alfa", 7], [impersonation.operator_type, impersonation.operator_id, impersonation.tenant_identifier, impersonation.user_id]
+    assert_equal REASON, impersonation.reason
+  end
+
+  def test_execute_lands_on_the_root_without_an_app_link_or_landing
+    # arrange
+    configure_impersonatable
+    declare { impersonatable }
+    snapshot = preview_snapshot
+
+    # act
+    execute(snapshot)
+
+    # assert
+    assert_equal "/", token_payload["landing"].presence || "/"
+  end
+
+  def test_execute_lands_on_the_app_link_path_of_the_record
+    # arrange
+    configure_impersonatable
+    declare do
+      app_link "/members/{id}"
+      impersonatable
+    end
+    snapshot = preview_snapshot
+
+    # act
+    execute(snapshot)
+
+    # assert
+    assert_equal "/members/7", token_payload["landing"]
+  end
+
+  def test_execute_lands_on_the_declared_landing_over_the_app_link
+    # arrange
+    configure_impersonatable
+    declare do
+      app_link "/members/{id}"
+      impersonatable landing: "/painel"
+    end
+    snapshot = preview_snapshot
+
+    # act
+    execute(snapshot)
+
+    # assert
+    assert_equal "/painel", token_payload["landing"]
+  end
+
+  def test_entering_with_the_redirect_signs_in_and_goes_to_the_landing
+    # arrange
+    configure_impersonatable
+    declare do
+      app_link "/members/{id}"
+      impersonatable
+    end
+    snapshot = preview_snapshot
+    execute(snapshot)
+    entry = URI.parse(response.headers["Location"])
+
+    # act
+    get "#{entry.path}?#{entry.query}"
+
+    # assert
+    assert_redirected_to "/members/7"
+    assert_equal [7], @signed_in
+  end
+
+  def test_danger_high_requires_typing_a_confirmation
+    # arrange
+    configure_impersonatable
+    declare { impersonatable danger: :high }
+    snapshot = preview_snapshot
+    expected = dom.at_css("form[data-lb-action-form]")["data-lb-expected"]
+
+    # act
+    execute(snapshot)
+    without_confirmation = Lucid::Backoffice::Impersonation.count
+    execute(snapshot, confirmation: expected)
+
+    # assert
+    assert_predicate expected, :present?
+    assert_equal 0, without_confirmation
+    assert_equal 1, Lucid::Backoffice::Impersonation.count
+  end
+
+  def test_normal_danger_has_no_confirmation_to_type
+    # arrange
+    configure_impersonatable
+    declare { impersonatable }
+
+    # act
+    get new_path, headers: as(1)
+
+    # assert
+    assert_equal "", dom.at_css("form[data-lb-action-form]")["data-lb-expected"].to_s
+  end
+
+  def test_execute_without_the_impersonate_permission_is_forbidden_and_starts_nothing
+    # arrange
+    configure_impersonatable
+    declare { impersonatable }
+    snapshot = preview_snapshot
+
+    # act
+    post "/backoffice/actions/#{KEY}", params: { record_id: 7, tenant_id: "alfa", snapshot: snapshot, reason: REASON }, headers: as(2)
+
+    # assert
+    assert_response :forbidden
+    assert_equal 0, Lucid::Backoffice::Impersonation.count
+  end
+end
+
+class ActionIconIntegrationTest < PanelTest
+  Action = Lucid::Backoffice::Action
+
+  def setup
+    super
+    Action.reset!
+    Account.delete_all
+  end
+
+  def teardown
+    Action.reset!
+    Account.delete_all
+    super
+  end
+
+  def define_icon_actions(count, icon: :mail)
+    count.times do |index|
+      klass = Class.new(Action)
+      klass.define_singleton_method(:name) { "IconAction#{index}" }
+      klass.class_eval do
+        on :accounts
+        label "Ação #{index}"
+        self.icon icon if icon
+        perform { nil }
+      end
+    end
+  end
+
+  def configure_icons
+    path = write_yaml(ActionTest::CLASSIFICATION)
+    configure_panel(permissions: { 1 => %i[run_action browse view_dashboard view_tenant] }) { |config| config.classification_path = path }
+  end
+
+  def test_header_button_shows_the_icon_svg_before_the_label
+    # arrange
+    configure_icons
+    define_icon_actions(1)
+    account = Account.create!(role: "teacher", nickname: "Mia", level: 1)
+
+    # act
+    get "/backoffice/data/accounts/#{account.id}", headers: as(1)
+    button = dom.at_css(".lb-page-actions a.lb-button")
+
+    # assert
+    refute_nil button
+    assert_equal "svg", button.children.find(&:element?).name
+    assert_includes button.at_css("svg")["class"], "lb-icon"
+    assert_equal "Ação 0", button.text.strip
+  end
+
+  def test_menu_items_show_the_icon_svg_before_the_label
+    # arrange
+    configure_icons
+    define_icon_actions(4)
+    account = Account.create!(role: "teacher", nickname: "Mia", level: 1)
+
+    # act
+    get "/backoffice/data/accounts/#{account.id}", headers: as(1)
+    items = dom.css("details.lb-menu .lb-menu-list a")
+
+    # assert
+    assert_equal 3, items.size
+    items.each do |item|
+      assert_equal "svg", item.children.find(&:element?).name
+      assert_includes item.at_css("svg")["class"], "lb-icon"
+    end
+  end
+
+  def test_action_without_icon_renders_no_svg
+    # arrange
+    configure_icons
+    define_icon_actions(1, icon: nil)
+    account = Account.create!(role: "teacher", nickname: "Mia", level: 1)
+
+    # act
+    get "/backoffice/data/accounts/#{account.id}", headers: as(1)
+
+    # assert
+    assert_empty dom.css(".lb-page-actions a.lb-button svg")
+  end
+end

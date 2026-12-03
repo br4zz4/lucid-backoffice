@@ -1,1 +1,2 @@
+<% if local_assigns[:impersonate_path] %><a class="lb-icon-button lb-impersonate" href="<%= impersonate_path %>" title="<%= t("lucid_backoffice.impersonate") %>" aria-label="<%= t("lucid_backoffice.impersonate") %>"><%= Lucid::Backoffice::Icons.svg(:log_in) %></a><% end %>
 <% if local_assigns[:app_path] %><%= render "lucid/backoffice/ui/app_link", path: app_path %><% end %>
