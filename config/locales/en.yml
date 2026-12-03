@@ -1,5 +1,6 @@
 en:
   lucid_backoffice:
+    open_in_app: "Open in app"
     masked_data: Masked data
     reveal_title_in: "Reveal data of %{context}"
     reveal_all: "Reveal for %{minutes} min"

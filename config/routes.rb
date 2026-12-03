@@ -21,10 +21,13 @@ Lucid::Backoffice::Engine.routes.draw do
     get "data/:table", to: "records#index", as: :tenant_table
     post "data/:table/query", to: "records#query", as: :tenant_table_query
     get "data/:table/:id", to: "records#show", as: :tenant_record
+    get "data/:table/:id/app", to: "app_links#record", as: :tenant_record_app_link
+    get "app", to: "app_links#tenant", as: :tenant_app_link
   end
 
   get "data", to: "records#tables", as: :data
   get "data/:table", to: "records#index", as: :table
   post "data/:table/query", to: "records#query", as: :table_query
   get "data/:table/:id", to: "records#show", as: :record
+  get "data/:table/:id/app", to: "app_links#record", as: :record_app_link
 end
