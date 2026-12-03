@@ -539,7 +539,7 @@ class AppLinkIntegrationTest < PanelTest
     # arrange
     configure_links
     insert("public.plans", id: 5, code: "p1")
-    catalog = /information_schema|pg_(class|attribute|catalog|index|namespace|constraint)|\bplans\b/
+    catalog = /information_schema|\bplans\b/
 
     # act
     statements = nil
