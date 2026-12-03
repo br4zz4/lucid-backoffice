@@ -119,7 +119,7 @@ class ImpersonationStartTest < BackofficeTest
 
     # assert
     assert url.start_with?("http://alfa.example.test/lucid_backoffice/impersonation/enter?token=")
-    assert_equal impersonation.id, Impersonation.verifier.verify(token_from(url), purpose: Impersonation::PURPOSE)
+    assert_equal impersonation.id, Impersonation.verifier.verify(token_from(url), purpose: Impersonation::PURPOSE)["id"]
   end
 
   def test_new_impersonation_of_same_operator_ends_the_previous_as_replaced
@@ -241,5 +241,48 @@ class ImpersonationStartTest < BackofficeTest
     # assert
     assert_raises(ActiveRecord::RecordInvalid) { start_impersonation(operator, reason: "reason disabled") }
     assert_equal 0, Impersonation.count
+  end
+
+  def test_start_with_landing_returns_the_impersonation_and_an_entry_url_without_a_loose_landing_param
+    # arrange
+    configure_impersonation
+    operator = create_operator
+
+    # act
+    impersonation, url = start_impersonation(operator, landing: "/schools/7?tab=users")
+
+    # assert
+    assert_instance_of Impersonation, impersonation
+    query = Rack::Utils.parse_query(URI.parse(url).query)
+    assert_equal ["token"], query.keys
+    refute_includes url, "schools"
+  end
+
+  def test_landing_travels_signed_inside_the_token
+    # arrange
+    configure_impersonation
+    operator = create_operator
+
+    # act
+    impersonation, url = start_impersonation(operator, landing: "/schools/7")
+    payload = impersonation_verifier.verify(token_from(url), purpose: Impersonation::PURPOSE)
+
+    # assert
+    assert_equal impersonation.id, payload["id"]
+    assert_equal "/schools/7", payload["landing"]
+  end
+
+  def test_start_without_landing_signs_a_nil_landing
+    # arrange
+    configure_impersonation
+    operator = create_operator
+
+    # act
+    impersonation, url = start_impersonation(operator)
+    payload = impersonation_verifier.verify(token_from(url), purpose: Impersonation::PURPOSE)
+
+    # assert
+    assert_equal impersonation.id, payload["id"]
+    assert_includes [nil, "/"], payload["landing"]
   end
 end

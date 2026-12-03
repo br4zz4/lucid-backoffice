@@ -116,8 +116,14 @@ module ImpersonationSupport
     ImpersonationOperator.create!(name: name)
   end
 
-  def start_impersonation(operator, user_id: USER_ID, reason: REASON, tenant: TENANT, metadata: {})
-    Lucid::Backoffice::Impersonation.start(operator: operator, user_id: user_id, reason: reason, tenant: tenant, metadata: metadata)
+  def start_impersonation(operator, user_id: USER_ID, reason: REASON, tenant: TENANT, metadata: {}, **options)
+    Lucid::Backoffice::Impersonation.start(operator: operator, user_id: user_id, reason: reason, tenant: tenant, metadata: metadata, **options)
+  end
+
+  def impersonation_verifier = Rails.application.message_verifier(Lucid::Backoffice::Impersonation::PURPOSE)
+
+  def forge_token(payload)
+    impersonation_verifier.generate(payload, purpose: Lucid::Backoffice::Impersonation::PURPOSE, expires_in: 60.seconds)
   end
 
   def token_from(url)

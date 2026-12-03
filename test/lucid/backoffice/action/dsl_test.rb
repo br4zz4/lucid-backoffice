@@ -602,4 +602,100 @@ class ActionDslTest < ActionTest
       build_action { reason_kind :other }
     end
   end
+
+  def with_gadget_link(table = :gadgets, &block)
+    Lucid::Backoffice::Resource.reset!
+    configure_actions
+    Class.new(Lucid::Backoffice::Resource) do
+      table table
+      class_eval(&block) if block
+    end
+  end
+
+  def captured_app_link_path(record, table = :gadgets)
+    captured = [:unset]
+    action = build_action("SeeGadget") do
+      on table
+      perform { captured[0] = app_link_path }
+    end
+    run_action(action, record: record)
+    captured.first
+  end
+
+  def teardown
+    Lucid::Backoffice::Resource.reset!
+    super
+  end
+
+  def test_app_link_path_inside_perform_is_the_path_of_the_record
+    # arrange
+    with_gadget_link { app_link "/schools/{id}" }
+    gadget = Gadget.create!(name: "g")
+
+    # act
+    path = captured_app_link_path(gadget)
+
+    # assert
+    assert_equal "/schools/#{gadget.id}", path
+  end
+
+  def test_app_link_path_keeps_the_query_of_the_template
+    # arrange
+    with_gadget_link { app_link "/schools/{name}?tab=users" }
+    gadget = Gadget.create!(name: "a b")
+
+    # act
+    path = captured_app_link_path(gadget)
+
+    # assert
+    assert_equal "/schools/a%20b?tab=users", path
+  end
+
+  def test_app_link_path_is_nil_without_a_declaration
+    # arrange
+    with_gadget_link
+    gadget = Gadget.create!(name: "g")
+
+    # act
+    path = captured_app_link_path(gadget)
+
+    # assert
+    assert_nil path
+  end
+
+  def test_app_link_path_is_nil_when_a_placeholder_is_not_public
+    # arrange
+    with_gadget_link(:accounts) { app_link "/schools/{role}" }
+    account = create_account
+
+    # act
+    path = captured_app_link_path(account, :accounts)
+
+    # assert
+    assert_nil path
+  end
+
+  def test_app_link_path_is_nil_for_an_absolute_template
+    # arrange
+    with_gadget_link { app_link "https://x.test/{id}" }
+    gadget = Gadget.create!(name: "g")
+
+    # act
+    path = captured_app_link_path(gadget)
+
+    # assert
+    assert_nil path
+  end
+
+  def test_app_link_path_is_nil_for_a_template_with_tenant_column
+    # arrange
+    with_gadget_link { app_link "/schools/{id}", tenant: :kind }
+    gadget = Gadget.create!(name: "g", kind: "alfa")
+
+    # act
+    path = captured_app_link_path(gadget)
+
+    # assert
+    assert_nil path
+  end
 end
