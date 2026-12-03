@@ -908,4 +908,147 @@ class ResourceTest < DataTest
     # assert
     refute_nil resource.app_link_declaration
   end
+
+  def configure_impersonatable(find_user: true, sign_in: true)
+    configure_minimal do |config|
+      config.impersonation.find_user = ->(_tenant, _id) { nil } if find_user
+      config.impersonation.sign_in = ->(_controller, _user) { nil } if sign_in
+    end
+  end
+
+  def impersonate_action(table = "students") = Lucid::Backoffice::Action.for_key("impersonate_#{table}")
+
+  def with_clean_actions
+    Lucid::Backoffice::Action.reset!
+    yield
+  ensure
+    Lucid::Backoffice::Action.reset!
+  end
+
+  def test_impersonatable_registers_the_impersonate_action_of_the_table
+    # arrange
+    configure_impersonatable
+
+    # act
+    action = with_clean_actions do
+      build { impersonatable }
+      impersonate_action
+    end
+
+    # assert
+    refute_nil action
+    assert_equal "impersonate_students", action.key
+  end
+
+  def test_impersonatable_action_has_the_impersonation_defaults
+    # arrange
+    configure_impersonatable
+
+    # act
+    action = with_clean_actions do
+      build { impersonatable }
+      impersonate_action
+    end
+
+    # assert
+    assert_equal "students", action.target
+    assert_equal :impersonate, action.permission
+    assert_equal :impersonation, action.reason_kind
+    assert action.featured?
+    assert_equal :log_in, action.icon
+    assert_equal :normal, action.danger
+  end
+
+  def test_impersonatable_action_label_is_translated
+    # arrange
+    configure_impersonatable
+
+    # act
+    labels = with_clean_actions do
+      build { impersonatable }
+      { en: I18n.with_locale(:en) { impersonate_action.label }, pt: I18n.with_locale(:"pt-BR") { impersonate_action.label } }
+    end
+
+    # assert
+    assert_equal "View as this user", labels[:en]
+    assert_equal "Ver como este usuário", labels[:pt]
+  end
+
+  def test_impersonatable_with_danger_sets_the_danger_of_the_action
+    # arrange
+    configure_impersonatable
+
+    # act
+    action = with_clean_actions do
+      build { impersonatable danger: :high }
+      impersonate_action
+    end
+
+    # assert
+    assert_equal :high, action.danger
+  end
+
+  def test_impersonatable_accepts_a_landing_and_a_block
+    # arrange
+    configure_impersonatable
+
+    # act
+    action = with_clean_actions do
+      build { impersonatable(landing: "/painel") { nil } }
+      impersonate_action
+    end
+
+    # assert
+    refute_nil action
+  end
+
+  def test_impersonatable_exposes_its_action
+    # arrange
+    configure_impersonatable
+
+    # act
+    action = with_clean_actions do
+      resource = build { impersonatable }
+      [resource.impersonatable_action, impersonate_action]
+    end
+
+    # assert
+    assert_same action.last, action.first
+  end
+
+  def test_impersonatable_without_find_user_conflicts
+    # arrange
+    configure_impersonatable(find_user: false)
+
+    # act
+    error = with_clean_actions { assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { build { impersonatable } } }
+
+    # assert
+    assert_includes error.message, "impersonatable needs config.impersonation.find_user and sign_in"
+  end
+
+  def test_impersonatable_without_sign_in_conflicts
+    # arrange
+    configure_impersonatable(sign_in: false)
+
+    # act
+    error = with_clean_actions { assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { build { impersonatable } } }
+
+    # assert
+    assert_includes error.message, "impersonatable needs config.impersonation.find_user and sign_in"
+  end
+
+  def test_impersonatable_registers_nothing_when_it_conflicts
+    # arrange
+    configure_impersonatable(sign_in: false)
+
+    # act
+    action = with_clean_actions do
+      assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { build { impersonatable } }
+      impersonate_action
+    end
+
+    # assert
+    assert_nil action
+  end
 end

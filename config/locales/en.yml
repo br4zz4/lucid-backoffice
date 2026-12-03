@@ -1,6 +1,8 @@
 en:
   lucid_backoffice:
     open_in_app: "Open in app"
+    impersonate: "View as this user"
+    impersonate_preview: "User #%{id} in %{tenant}, read-only and masked for %{minutes} minutes"
     masked_data: Masked data
     reveal_title_in: "Reveal data of %{context}"
     reveal_all: "Reveal for %{minutes} min"

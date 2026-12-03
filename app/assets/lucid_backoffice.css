@@ -313,6 +313,7 @@
 .lb-icon { width: 1rem; height: 1rem; flex: none; }
 .lb-icon-button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; color: var(--lb-muted); text-decoration: none; }
 .lb-icon-button:hover, .lb-icon-button:focus-visible { color: var(--lb-link); background: color-mix(in srgb, var(--lb-text) 8%, transparent); }
+.lb-button .lb-icon, .lb-menu-item .lb-icon { margin-right: .4rem; vertical-align: -.2em; }
 .lb-row-links { width: 1%; text-align: right; }
 .lb-row-links .lb-icon-button { vertical-align: middle; }
 .lb-page-actions .lb-icon-button { border: 1px solid var(--lb-border); height: 34px; width: 34px; }
