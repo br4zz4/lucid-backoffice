@@ -767,4 +767,79 @@ class ConfigurationTest < BackofficeTest
     # assert
     assert_equal "reason disabled", reason
   end
+
+  def test_app_link_hosts_accepts_strings_and_regexps
+    # arrange
+    # act
+    config = configure_minimal { |c| c.app_link_hosts = ["app.test", /\.app\.test\z/] }
+
+    # assert
+    assert_equal ["app.test", /\.app\.test\z/], config.app_link_hosts
+  end
+
+  def test_app_link_hosts_rejects_a_non_array
+    # arrange
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) do
+      configure_minimal { |c| c.app_link_hosts = "app.test" }
+    end
+
+    # assert
+    assert_includes error.message, "app_link_hosts"
+  end
+
+  def test_app_link_hosts_rejects_other_entries
+    # arrange
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) do
+      configure_minimal { |c| c.app_link_hosts = ["app.test", :sym] }
+    end
+
+    # assert
+    assert_includes error.message, "app_link_hosts"
+  end
+
+  def test_shared_app_link_accepts_http_strings_and_callables
+    # arrange
+    # act
+    https = configure_minimal { |c| c.shared_app_link = "https://shared.test" }.shared_app_link
+    http = configure_minimal { |c| c.shared_app_link = "http://shared.test" }.shared_app_link
+    callable = configure_minimal { |c| c.shared_app_link = -> { "https://x.test" } }.shared_app_link
+
+    # assert
+    assert_equal "https://shared.test", https
+    assert_equal "http://shared.test", http
+    assert callable.respond_to?(:call)
+  end
+
+  def test_shared_app_link_rejects_other_values
+    # arrange
+    # act
+    errors = ["/relative", "ftp://x.test", "javascript:alert(1)", :sym].map do |value|
+      assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { configure_minimal { |c| c.shared_app_link = value } }
+    end
+
+    # assert
+    errors.each { |error| assert_includes error.message, "shared_app_link" }
+  end
+
+  def test_tenant_app_link_accepts_a_callable
+    # arrange
+    # act
+    config = configure_minimal { |c| c.tenant_app_link = ->(tenant) { "https://#{tenant}.test" } }
+
+    # assert
+    assert config.tenant_app_link.respond_to?(:call)
+  end
+
+  def test_tenant_app_link_rejects_a_non_callable
+    # arrange
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) do
+      configure_minimal { |c| c.tenant_app_link = "https://x.test" }
+    end
+
+    # assert
+    assert_includes error.message, "tenant_app_link"
+  end
 end

@@ -39,6 +39,11 @@ module Lucid
 
         def multi_tenant? = true
 
+        # @return [Tenancy::TenantTable] the table of the tenants, so a row of it can lead to its tenant
+        def tenant_table
+          Tenancy::TenantTable.new(table: tenant_class.table_name.to_s.split(".").last, identifier_column: tenant_class.tenant_identifier.to_s)
+        end
+
         def with(tenant, &block)
           Lucid::Tenancy.with(tenant: tenant, &block)
         end

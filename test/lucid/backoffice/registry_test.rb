@@ -3,7 +3,7 @@ require "test_helper"
 class RegistryMenuTest < BackofficeTest
   Registry = Lucid::Backoffice::Registry
 
-  ICON_NAMES = %i[activity alert archive bell book box building calendar card chart clipboard cog database file folder globe home inbox key layers lock mail rocket school shield tag user users wallet zap].freeze
+  ICON_NAMES = %i[activity alert archive bell book box building calendar card chart clipboard cog database external_link file folder globe home inbox key layers lock log_in mail rocket school shield tag user users wallet zap].freeze
 
   def conflict = Lucid::Backoffice::Error::ConfigurationConflict
 

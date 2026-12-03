@@ -7,7 +7,15 @@ module Lucid
     # +shared_schema+, +health(tenant)+ (nil hides the schema health section). An adapter may also answer
     # +search(query, limit:, offset:)+ and +count(query)+ (both or none) so the panel searches tenants on the server.
     module Tenancy
+      # The table whose rows are the tenants themselves, and the column holding each tenant's identifier.
+      TenantTable = Data.define(:table, :identifier_column)
+
       module_function
+
+      # @return [TenantTable, nil] what the adapter answers to the optional +tenant_table+
+      def tenant_table(candidate = adapter)
+        candidate.respond_to?(:tenant_table) ? candidate.tenant_table : nil
+      end
 
       def adapter
         setting = Lucid::Backoffice.configuration.tenancy

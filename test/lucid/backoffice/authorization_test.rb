@@ -92,4 +92,13 @@ class AuthorizationTest < BackofficeTest
     # assert
     assert_equal true, result
   end
+
+  def test_open_app_link_is_a_known_permission
+    # arrange
+    # act
+    permissions = Authorization::PERMISSIONS
+
+    # assert
+    assert_includes permissions, :open_app_link
+  end
 end

@@ -17,6 +17,11 @@ module Lucid
       attr_accessor :reveal_duration, :reveal_reason_min
       attr_reader :require_reason
 
+      # App links: the base URL of a tenant (+->(tenant) { }+, defaults to +impersonation.entry_url+), of the shared
+      # context (a String or a callable) and the hosts an absolute App link may point to (Strings or Regexps; none
+      # means any).
+      attr_accessor :tenant_app_link, :shared_app_link, :app_link_hosts
+
       # Whether a card or section that fails to render raises (default in test) or shows a dash and is reported.
       attr_writer :raise_render_errors
 
@@ -185,12 +190,26 @@ module Lucid
         end
         validate_tenancy_search!
         validate_diagnostics!
+        validate_app_links!
         raise Error::ConfigurationConflict, "config.categories must include public and unclassified" unless (%w[public unclassified] - categories).empty?
 
         self
       end
 
       private
+
+      def validate_app_links!
+        if tenant_app_link && !tenant_app_link.respond_to?(:call)
+          raise Error::ConfigurationConflict, "config.tenant_app_link must respond to call"
+        end
+        if shared_app_link && !shared_app_link.respond_to?(:call) && !(shared_app_link.is_a?(String) && shared_app_link.match?(AppLink::ABSOLUTE))
+          raise Error::ConfigurationConflict, "config.shared_app_link must be an http(s) URL or respond to call, got #{shared_app_link.inspect}"
+        end
+        return if app_link_hosts.nil?
+
+        valid = app_link_hosts.is_a?(Array) && app_link_hosts.all? { |host| host.is_a?(String) || host.is_a?(Regexp) }
+        raise Error::ConfigurationConflict, "config.app_link_hosts must be an Array of Strings or Regexps, got #{app_link_hosts.inspect}" unless valid
+      end
 
       def validate_diagnostics!
         raise Error::ConfigurationConflict, "config.diagnostics must respond to call" unless diagnostics.respond_to?(:call)
