@@ -38,3 +38,7 @@ Bulk actions are not supported yet.
 - **Submit options:** `submit :email, label: "Send by email", if: -> { email_available? }` replaces "Execute" with one button per available option. The chosen key is `submitted` in the Action and the `submit` attribute of a Command that declares it. An option that is not offered is refused.
 - **Email available:** `email_available?` asks `config.email_available`, or reads the ActionMailer settings (`perform_deliveries`; `:smtp` needs an address other than localhost; any other registered delivery method counts). The gem never knows the provider.
 - **One-time secret:** `secret { |value| string }` shows the value once after a successful run (200, `Cache-Control: no-store`, a read-only field with a copy button, never a link). It never goes into flash, session, the activity event or logs.
+
+## Icon and app_link_path
+
+`icon :mail` shows an icon (any of `Lucid::Backoffice::Icons::NAMES`) before the label of the button, in the header and in the actions menu; an unknown name raises `ConfigurationConflict`. Inside an Action, `app_link_path` is the path of the App link of the record (`nil` when there is none), handy as `landing:` of an impersonation.

@@ -44,6 +44,7 @@ bin/rails db:migrate
 - [Tenancy](docs/tenancy.md)
 - [Actions](docs/actions.md)
 - [Impersonation](docs/impersonation.md)
+- [App links](docs/app-links.md)
 - [Plugins and screens](docs/plugins.md)
 - [Customization](docs/customization.md)
 - [Security](docs/security.md)

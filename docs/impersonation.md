@@ -15,3 +15,20 @@ config.impersonation.return_url = ->(impersonation) { "https://example.com/backo
 `Lucid::Backoffice::Impersonation.start(operator:, tenant:, user_id:, reason:)` needs the `:impersonate` permission and returns the impersonation and a one-time entry URL (valid 60 seconds). Starting another one ends the previous with `replaced`; `Impersonation.active_for(user:)&.end!(reason: "revoked")` ends it from the app.
 
 The reason is mandatory unless `config.require_reason` waives it for `impersonation` (then `reason: nil` works and the trail records `reason disabled`).
+
+## Landing
+
+`Impersonation.start(..., landing: "/settings/users")` drops the operator on that screen of the app instead of `/`. The path travels signed inside the one-time token (never as a loose parameter) and only a path of the app is accepted (one leading `/`, no host, no backslash); anything else falls back to `/`. `Impersonation.enter` returns `[impersonation, landing]`. Inside an Action, `app_link_path` is the App link path of the record (see [app links](app-links.md)).
+
+## Impersonatable
+
+```ruby
+class Users < Lucid::Backoffice::Resource
+  table :users
+  app_link "/members/{id}"
+  impersonatable                               # landing: the App link of the record, or "/"
+  impersonatable landing: "/painel", danger: :high
+end
+```
+
+Adds the action `impersonate_users` ("View as this user", icon `log-in`, featured): permission `:impersonate`, the reason of `config.require_reason[:impersonation]`, a preview (user, tenant and duration) and the activity event. It appears on the record and as an icon at the end of each row of the list. `danger: :high` asks to type the confirmation (the tenant identifier inside a tenant, the record id outside). It fails at boot with `ConfigurationConflict` without `config.impersonation.find_user` and `sign_in`.

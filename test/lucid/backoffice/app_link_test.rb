@@ -452,4 +452,49 @@ class AppLinkTest < DataTest
     assert_includes names, :external_link
     assert_includes names, :log_in
   end
+
+  def test_resolve_rejects_a_block_result_that_would_change_the_host
+    # arrange
+    write_classification("students:\n  name: public\n")
+    configure_bases(tenant_link: ->(_tenant) { "https://alfa.app.test" })
+    insert_student(name: "maria")
+
+    # act
+    errors = ["@evil.test/x", ".evil.test/"].map do |result|
+      Resource.reset!
+      declare { app_link(from: []) { |_row, _tenant| result } }
+      assert_raises(AppLink::Unsafe) { resolve }
+    end
+
+    # assert
+    assert_equal 2, errors.size
+  end
+
+  def test_resolve_hands_the_block_url_escaped_row_values
+    # arrange
+    write_classification("students:\n  name: public\n")
+    configure_bases(tenant_link: ->(_tenant) { "https://alfa.app.test" })
+    declare { app_link(from: [:name]) { |row, _tenant| "/s/#{row['name']}" } }
+    insert_student(name: "x?admin=1#")
+
+    # act
+    url = resolve
+
+    # assert
+    assert_equal "https://alfa.app.test/s/x%3Fadmin%3D1%23", url
+  end
+
+  def test_unsafe_carries_the_host_outside_the_allowlist
+    # arrange
+    write_classification("students:\n  name: public\n")
+    configure_bases(tenant_link: ->(_tenant) { "https://evil.test" }, hosts: ["good.test"])
+    declare { app_link "/students/{name}" }
+    insert_student(name: "maria")
+
+    # act
+    error = assert_raises(AppLink::Unsafe) { resolve }
+
+    # assert
+    assert_equal "evil.test", error.host
+  end
 end

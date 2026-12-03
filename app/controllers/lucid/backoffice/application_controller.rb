@@ -261,6 +261,11 @@ module Lucid
         return nil unless tenant && AppLink.tenant_offered?(tenant: tenant, operator: current_operator)
 
         lb_routes.tenant_app_link_path(tenant_id: tenancy.identifier(tenant))
+      rescue StandardError => e
+        Rails.error.report(e, handled: true, context: { app_link: "tenant_base" })
+        raise if Lucid::Backoffice.configuration.raise_render_errors
+
+        nil
       end
 
       def lb_current?(path, prefix: false)

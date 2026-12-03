@@ -37,3 +37,13 @@ A missing required option or a bad classification raises `Lucid::Backoffice::Err
 Permissions asked of `authorize`: `:view_dashboard`, `:view_tenant`, `:browse`, `:reveal`, `:view_activity` and those declared by plugins. The gem defines no roles.
 
 `email_available` (default nil): a callable, `-> { true/false }`, that tells Actions whether the app can send email. With nil the gem reads `ActionMailer::Base` (`perform_deliveries`, and for `:smtp` an address other than localhost).
+
+## App links
+
+| Option | Default | |
+|---|---|---|
+| `tenant_app_link` | `nil` | `->(tenant) { "https://#{tenant.subdomain}.example.com" }`; without it the base is `impersonation.entry_url` |
+| `shared_app_link` | `nil` | `"https://example.com"` or a callable, the base for tables of the shared context |
+| `app_link_hosts` | `nil` | Array of Strings or Regexps; when set, an absolute App link to another host is refused (422) |
+
+The permission is `:open_app_link`. See [app links](app-links.md).

@@ -159,7 +159,7 @@ Como operador do back office, quero sair de um registro ou de um tenant direto p
     Cenário alternativo: impersonatable com opções
       Dado impersonatable landing: "/painel", danger: :high
       Quando o operador executa
-      Então o landing é "/painel" e a confirmação exige digitar o id, como no destroyable
+      Então o landing é "/painel" e a confirmação exige digitar o identifier do tenant (o id do registro fora de tenant), regra do runner igual à do destroyable
 
     Cenário alternativo: impersonatable sem impersonação configurada
       Dado config.impersonation.find_user ou sign_in ausentes

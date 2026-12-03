@@ -144,6 +144,7 @@ end
 
 class BackofficeTest < Minitest::Test
   def setup
+    I18n.t("lucid_backoffice.impersonate", locale: :en) unless I18n.backend.initialized?
     Lucid::Backoffice.reset_configuration!
   end
 

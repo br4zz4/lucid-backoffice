@@ -254,6 +254,10 @@ module Lucid
             raise Error::ConfigurationConflict, "#{name || self}: impersonatable needs config.impersonation.find_user and sign_in"
           end
 
+          if landing && !landing.to_s.match?(AppLink::RELATIVE)
+            raise Error::ConfigurationConflict, "#{name || self}: impersonatable landing #{landing.inspect} must be a path starting with / (not //)"
+          end
+
           record_model!(:impersonatable)
           klass = action_class("impersonate_#{resource_table}", "Impersonate")
           klass.on(resource_table)

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0
+
+- **Feature:** App links. `app_link "/schools/{id}"` in a Resource (`tenant:` names the column holding the tenant, a block with `from:` covers odd cases) puts an "Open in app" icon on the record and at the end of each row of its list; the table of the tenants (the adapter's `tenant_table`) and the tenant overview lead to the home of the tenant with no declaration. The base comes from `config.tenant_app_link` (default `impersonation.entry_url`) and `config.shared_app_link`. Needs the permission `:open_app_link` (denied by default), is not offered while a column it reads is masked, never puts the URL in the page (the icon goes through `GET .../app`, which records `backoffice.app_link.open` without the URL and redirects with `no-referrer`) and refuses a non-http(s) scheme or a host outside `config.app_link_hosts`. See `docs/app-links.md`.
+- **Feature:** `Impersonation.start(..., landing: "/path")` lands the operator on a screen of the app instead of `/`; the path travels signed inside the token and anything that is not a path of the app falls back to `/`. Inside an Action, `app_link_path` gives the App link path of the record.
+- **Feature:** `impersonatable` in a Resource adds a "View as this user" action (reason, preview, activity event, permission `:impersonate`) with a `log-in` icon at the end of each row and on the record; `landing:` and `danger:` are optional and it fails at boot without `config.impersonation.find_user` and `sign_in`.
+- **Feature:** `icon :name` on any Action shows the icon before its label.
+- **Note:** `Impersonation.enter` returns `[impersonation, landing]` (it returned the impersonation) and the token now carries a Hash, so tokens issued before the upgrade (60 seconds) are refused.
+- **Note:** the permission `:open_app_link` joins `Authorization::PERMISSIONS`; adapters may answer the optional `tenant_table`.
+
 ## 0.10.1
 
 - **Fix:** with a reason required, the fixed text `reason disabled` is no longer accepted as a reason (it faked a waiver in the activity trail, also when an Action of one kind passed its waived reason to a Reveal or an Impersonation that still required one).
