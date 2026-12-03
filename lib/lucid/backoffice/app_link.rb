@@ -9,7 +9,14 @@ module Lucid
       ABSOLUTE = %r{\Ahttps?://\S+\z}
 
       # The URL cannot be trusted: wrong scheme, a host out of +config.app_link_hosts+ or a path that is not one.
-      class Unsafe < Error; end
+      class Unsafe < Error
+        attr_reader :host
+
+        def initialize(message = nil, host: nil)
+          super(message)
+          @host = host
+        end
+      end
 
       Declaration = Data.define(:template, :tenant_column, :from, :block) do
         # @return [Array<String>] the columns the URL depends on
@@ -107,6 +114,7 @@ module Lucid
       def url_for(declaration, row, tenant)
         path = build(declaration, row, tenant)
         return nil if path.nil?
+        raise Unsafe, "app link is neither a path nor an http(s) URL" unless path.match?(RELATIVE) || path.match?(ABSOLUTE)
 
         absolute = path.match?(ABSOLUTE)
         url = path
@@ -120,10 +128,12 @@ module Lucid
       end
 
       def build(declaration, row, tenant)
-        return declaration.block.call(row, tenant).to_s.presence if declaration.block
         return nil if declaration.columns.any? { |column| row[column].to_s.empty? }
 
-        declaration.template.gsub(PLACEHOLDER) { ERB::Util.url_encode(row[Regexp.last_match(1)].to_s) }
+        escaped = row.transform_values { |value| ERB::Util.url_encode(value.to_s) }
+        return declaration.block.call(escaped, tenant).to_s.presence if declaration.block
+
+        declaration.template.gsub(PLACEHOLDER) { escaped[Regexp.last_match(1)] }
       end
 
       # @raise [Unsafe]
@@ -133,7 +143,7 @@ module Lucid
 
         host = URI.parse(url).host
         raise Unsafe, "app link has no host" if host.nil?
-        raise Unsafe, "app link host is not allowed" unless host_allowed?(host)
+        raise Unsafe.new("app link host is not allowed", host: host) unless host_allowed?(host)
 
         url
       rescue URI::InvalidURIError
@@ -148,8 +158,9 @@ module Lucid
       end
 
       def raw_row(table, columns, id, tenant)
-        id = Integer(id.to_s, exception: false)
-        return nil unless id
+        return nil unless id.to_s.match?(/\A\d+\z/)
+
+        id = id.to_i
 
         schema = Tenancy.adapter.schema_for(tenant)
         return nil unless Catalog.table?(schema, table)

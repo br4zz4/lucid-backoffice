@@ -13,13 +13,13 @@ class BackofficeReleaseTest < Minitest::Test
     assert_operator Gem::Version.new(version), :>=, Gem::Version.new("0.4.0")
   end
 
-  def test_version_is_0_10_1
+  def test_version_is_0_11_0
     # arrange
     # act
     version = Lucid::Backoffice::VERSION
 
     # assert
-    assert_equal "0.10.1", version
+    assert_equal "0.11.0", version
   end
 
   def test_changelog_has_a_0_10_1_section_mentioning_reason_disabled
@@ -402,5 +402,65 @@ class BackofficeReleaseTest < Minitest::Test
 
     # assert
     assert_empty missing
+  end
+
+  def test_changelog_has_a_0_11_0_section_mentioning_the_app_link_features
+    # arrange
+    changelog = File.read(File.join(ROOT, "CHANGELOG.md"))
+
+    # act
+    section = changelog[/^## 0\.11\.0\n(.*?)(?=^## |\z)/m, 1]
+    missing = %w[app_link impersonatable landing icon :open_app_link].reject { |term| section.to_s.include?(term) }
+
+    # assert
+    assert section, "CHANGELOG.md has no section for 0.11.0"
+    assert_empty missing
+  end
+
+  def test_app_links_doc_exists_and_covers_the_security_terms
+    # arrange
+    path = File.join(ROOT, "docs/app-links.md")
+
+    # act
+    exists = File.exist?(path)
+    content = exists ? File.read(path) : ""
+    missing = %w[app_link_hosts noopener Referrer-Policy backoffice.app_link.open].reject { |term| content.include?(term) }
+
+    # assert
+    assert exists, "docs/app-links.md is missing"
+    assert_empty missing
+  end
+
+  def test_docs_describe_the_app_link_features
+    # arrange
+    expectations = {
+      "docs/configuration.md" => %w[tenant_app_link shared_app_link app_link_hosts],
+      "docs/impersonation.md" => %w[landing impersonatable],
+      "docs/resources.md" => %w[app_link impersonatable],
+      "docs/actions.md" => %w[icon app_link_path],
+      "docs/security.md" => %w[app_link open],
+      "docs/tenancy.md" => %w[tenant_table]
+    }
+
+    # act
+    missing = expectations.flat_map do |path, terms|
+      content = File.read(File.join(ROOT, path))
+      terms.reject { |term| content.include?(term) }.map { |term| "#{path}: #{term}" }
+    end
+
+    # assert
+    assert_empty missing
+  end
+
+  def test_readme_links_the_app_links_doc
+    # arrange
+    links = File.read(File.join(ROOT, "README.md")).scan(%r{\]\((docs/[^)#]+\.md)\)}).flatten
+
+    # act
+    exists = File.exist?(File.join(ROOT, "docs/app-links.md"))
+
+    # assert
+    assert_includes links, "docs/app-links.md"
+    assert exists
   end
 end

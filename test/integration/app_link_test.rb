@@ -1,4 +1,14 @@
 require "integration_helper"
+require "minitest/mock"
+
+module AppLinkProblemSpy
+  def record_problem(kind, origin, detail: nil)
+    Thread.current[:app_link_spy]&.push([kind, origin, detail])
+    super
+  end
+end
+
+Lucid::Backoffice::Diagnostics::Request.prepend(AppLinkProblemSpy)
 
 class AppLinkIntegrationTest < PanelTest
   Resource = Lucid::Backoffice::Resource
@@ -450,5 +460,128 @@ class AppLinkIntegrationTest < PanelTest
     sink.reports
   ensure
     Rails.error.unsubscribe(sink)
+  end
+
+  def spy_problems
+    Thread.current[:app_link_spy] = []
+    yield
+    Thread.current[:app_link_spy]
+  ensure
+    Thread.current[:app_link_spy] = nil
+  end
+
+  def development = ActiveSupport::EnvironmentInquirer.new("development")
+
+  def unsafe_host_setup
+    configure_links do |config|
+      config.shared_app_link = "https://evil.test"
+      config.app_link_hosts = ["good.test"]
+      config.diagnostic_events = true
+    end
+    declare(:plans) { app_link "/plans/{id}" }
+    insert("public.plans", code: "p1")
+  end
+
+  def test_block_result_that_changes_the_host_is_unprocessable_without_redirect_or_event
+    # arrange
+    configure_links { |config| config.shared_app_link = "https://alfa.app.test" }
+    results = ["@evil.test/x", ".evil.test/"]
+    statuses = results.map do |result|
+      Resource.reset!
+      declare(:plans) { app_link(from: []) { |_row, _tenant| result } }
+      id = insert("public.plans", code: "p1")
+      get "/backoffice/data/plans/#{id}/app", headers: as(1)
+      [response.status, response.headers["Location"], response.body]
+    end
+
+    # act
+    recorded = open_events
+
+    # assert
+    assert_equal [[422, nil, "App link unavailable"]] * 2, statuses
+    assert_empty recorded
+  end
+
+  def test_non_decimal_ids_are_not_found_without_event
+    # arrange
+    configure_links { |config| config.shared_app_link = "https://shared.test" }
+    declare(:plans) { app_link "/plans/{code}" }
+    insert("public.plans", id: 16, code: "hex")
+    insert("public.plans", id: 10, code: "underscore")
+
+    # act
+    statuses = %w[0x10 1_0].map do |bad|
+      get "/backoffice/data/plans/#{bad}/app", headers: as(1)
+      response.status
+    end
+
+    # assert
+    assert_equal [404, 404], statuses
+    assert_empty open_events
+  end
+
+  def test_valid_id_is_recorded_in_the_event_as_the_id_that_was_looked_up
+    # arrange
+    configure_links { |config| config.shared_app_link = "https://shared.test" }
+    declare(:plans) { app_link "/plans/{code}" }
+    insert("public.plans", id: 123, code: "p123")
+
+    # act
+    get "/backoffice/data/plans/123/app", headers: as(1)
+
+    # assert
+    assert_response :found
+    assert_equal "https://shared.test/plans/p123", response.headers["Location"]
+    assert_equal "123", open_events.sole.subjects.sole["id"].to_s
+  end
+
+  def test_not_offered_is_not_found_before_touching_the_catalog_or_reporting
+    # arrange
+    configure_links
+    insert("public.plans", id: 5, code: "p1")
+    catalog = /information_schema|pg_(class|attribute|catalog|index|namespace|constraint)|\bplans\b/
+
+    # act
+    statements = nil
+    reports = capture_reports do
+      statements = capture_sql { get "/backoffice/data/plans/5/app", headers: as(1) }
+    end
+
+    # assert
+    assert_response :not_found
+    assert_empty statements.grep(catalog)
+    assert_empty reports
+  end
+
+  def test_masked_dependent_column_is_not_found_before_resolving_the_record
+    # arrange
+    configure_links(classification: "plans:\n  code: contact\n  tenant_code: public\n")
+    declare(:plans) { app_link "/plans/{code}" }
+    insert("public.plans", id: 5, code: "p1")
+
+    # act
+    statements = nil
+    reports = capture_reports do
+      statements = capture_sql { get "/backoffice/data/plans/5/app", headers: as(1) }
+    end
+
+    # assert
+    assert_response :not_found
+    assert_empty statements.grep(/SELECT.*FROM\s+"?public"?\."?plans"?/i)
+    assert_empty reports
+  end
+
+  def test_unsafe_diagnostic_carries_the_host_only_in_development
+    # arrange
+    unsafe_host_setup
+    id = connection.select_value("SELECT id FROM public.plans LIMIT 1").to_i
+
+    # act
+    outside = spy_problems { get "/backoffice/data/plans/#{id}/app", headers: as(1) }
+    inside = spy_problems { Rails.stub(:env, development) { get "/backoffice/data/plans/#{id}/app", headers: as(1) } }
+
+    # assert
+    assert_equal [[:app_link_host, "app_link", nil]], outside
+    assert_equal [[:app_link_host, "app_link", "evil.test"]], inside
   end
 end

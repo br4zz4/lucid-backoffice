@@ -72,3 +72,7 @@ Validation errors become a readable failure and nothing is written. `creatable` 
 ## Cards
 
 `card :revenue, label: "Revenue", value: ->(ctx) { ... }` shows a card above the table's list (`ctx.table` is the table, with the period toggle in the page). `record_card :ltv, label: "LTV", value: ->(ctx) { ctx.record.user.purchases.sum(:amount) }` shows it above one record, with `ctx.record` loaded in the current context (no period toggle there; the table needs an ActiveRecord model). Both take the options of `r.card` (see [plugins](plugins.md)); `permission:` is checked in the context of the table.
+
+## App link and impersonatable
+
+`app_link "/schools/{id}"` points a table to its screen in the app (an icon on the record and on each row); `impersonatable` adds "View as this user". See [app links](app-links.md) and [impersonation](impersonation.md).

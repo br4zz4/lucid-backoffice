@@ -2278,4 +2278,48 @@ class AppLinkUiIntegrationTest < PanelTest
       refute_includes body, "/plans/p1"
     end
   end
+
+  class ErrorSink
+    attr_reader :reports
+
+    def initialize = @reports = []
+
+    def report(error, handled:, severity:, context:, source: nil) = @reports << error
+  end
+
+  def capture_reports
+    sink = ErrorSink.new
+    Rails.error.subscribe(sink)
+    yield
+    sink.reports
+  ensure
+    Rails.error.unsubscribe(sink)
+  end
+
+  def test_dashboard_renders_without_the_icon_and_reports_when_tenant_app_link_raises
+    # arrange
+    configure_links { |config| config.tenant_app_link = ->(_tenant) { raise "boom" } }
+    Lucid::Backoffice.configuration.raise_render_errors = false
+
+    # act
+    reports = capture_reports { get "/backoffice", headers: as(1) }
+
+    # assert
+    assert_response :ok
+    assert_empty dom.css(ICON)
+    assert_equal 2, dom.css("table.lb-table tbody tr[data-lb-href]").size
+    refute_empty reports
+  end
+
+  def test_dashboard_raises_when_tenant_app_link_raises_and_render_errors_are_raised
+    # arrange
+    configure_links { |config| config.tenant_app_link = ->(_tenant) { raise "boom" } }
+    Lucid::Backoffice.configuration.raise_render_errors = true
+
+    # act
+    error = assert_raises(StandardError) { get "/backoffice", headers: as(1) }
+
+    # assert
+    assert_includes error.message, "boom"
+  end
 end

@@ -1,6 +1,6 @@
 require "data_helper"
 
-class AppLinkTenancy
+class AppLinkUnitTenancy
   Tenant = Struct.new(:code)
   TENANTS = [Tenant.new("alfa"), Tenant.new("beta")].freeze
 
@@ -15,15 +15,15 @@ class AppLinkTenancy
   def with(_tenant) = yield
 end
 
-class AppLinkTenantTableTenancy < AppLinkTenancy
+class AppLinkTenantTableTenancy < AppLinkUnitTenancy
   def tenant_table = Lucid::Backoffice::Tenancy::TenantTable.new(table: "guardians", identifier_column: "name")
 end
 
 class AppLinkTest < DataTest
   AppLink = Lucid::Backoffice::AppLink
   Resource = Lucid::Backoffice::Resource
-  ALFA = AppLinkTenancy::Tenant.new("alfa")
-  BETA = AppLinkTenancy::Tenant.new("beta")
+  ALFA = AppLinkUnitTenancy::Tenant.new("alfa")
+  BETA = AppLinkUnitTenancy::Tenant.new("beta")
 
   def setup
     super
@@ -52,7 +52,7 @@ class AppLinkTest < DataTest
     AppLink.resolve(table: table, id: id, tenant: tenant, revealed: revealed)
   end
 
-  def configure_bases(tenant_link: nil, entry_url: nil, shared: nil, hosts: nil, tenancy: AppLinkTenancy.new, &extra)
+  def configure_bases(tenant_link: nil, entry_url: nil, shared: nil, hosts: nil, tenancy: AppLinkUnitTenancy.new, &extra)
     configure_minimal do |config|
       config.tenancy = tenancy
       config.tenant_app_link = tenant_link if tenant_link
@@ -451,5 +451,50 @@ class AppLinkTest < DataTest
     # assert
     assert_includes names, :external_link
     assert_includes names, :log_in
+  end
+
+  def test_resolve_rejects_a_block_result_that_would_change_the_host
+    # arrange
+    write_classification("students:\n  name: public\n")
+    configure_bases(tenant_link: ->(_tenant) { "https://alfa.app.test" })
+    insert_student(name: "maria")
+
+    # act
+    errors = ["@evil.test/x", ".evil.test/"].map do |result|
+      Resource.reset!
+      declare { app_link(from: []) { |_row, _tenant| result } }
+      assert_raises(AppLink::Unsafe) { resolve }
+    end
+
+    # assert
+    assert_equal 2, errors.size
+  end
+
+  def test_resolve_hands_the_block_url_escaped_row_values
+    # arrange
+    write_classification("students:\n  name: public\n")
+    configure_bases(tenant_link: ->(_tenant) { "https://alfa.app.test" })
+    declare { app_link(from: [:name]) { |row, _tenant| "/s/#{row['name']}" } }
+    insert_student(name: "x?admin=1#")
+
+    # act
+    url = resolve
+
+    # assert
+    assert_equal "https://alfa.app.test/s/x%3Fadmin%3D1%23", url
+  end
+
+  def test_unsafe_carries_the_host_outside_the_allowlist
+    # arrange
+    write_classification("students:\n  name: public\n")
+    configure_bases(tenant_link: ->(_tenant) { "https://evil.test" }, hosts: ["good.test"])
+    declare { app_link "/students/{name}" }
+    insert_student(name: "maria")
+
+    # act
+    error = assert_raises(AppLink::Unsafe) { resolve }
+
+    # assert
+    assert_equal "evil.test", error.host
   end
 end

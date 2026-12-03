@@ -1051,4 +1051,31 @@ class ResourceTest < DataTest
     # assert
     assert_nil action
   end
+
+  def test_impersonatable_rejects_a_landing_that_is_not_a_local_path
+    # arrange
+    configure_impersonatable
+
+    # act
+    errors = ["https://x", "//x"].map do |landing|
+      with_clean_actions { assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) { build { impersonatable landing: landing } } }
+    end
+
+    # assert
+    assert_equal 2, errors.size
+  end
+
+  def test_impersonatable_still_accepts_a_local_path_landing
+    # arrange
+    configure_impersonatable
+
+    # act
+    action = with_clean_actions do
+      build { impersonatable landing: "/painel" }
+      impersonate_action
+    end
+
+    # assert
+    refute_nil action
+  end
 end
