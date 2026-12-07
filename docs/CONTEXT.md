@@ -29,6 +29,9 @@ _Avoid_: unmask, unlock.
 
 **Record action** — an Action derived from a Resource declaration (`creatable`, `editable`, `destroyable`) instead of written by hand. Same guarantees as any Action.
 
+**Danger confirmation** — the last step of a high-danger Action: in a modal over the preview, the operator gives the reason and types the identifier of what is affected (the tenant identifier inside a tenant, the record id outside), shown highlighted in the danger color. Nothing runs until both match; the server checks the typed value again.
+_Avoid_: double confirm, are-you-sure.
+
 **Locked field** — a form field over a column that is not `public`: shown as dots, disabled, never submitted. A Reveal does not open it; only the operator unlocking that one field does. Forms are independent of the Reveal and its deadline.
 
 **Unlocked field** — a locked field the operator opened, one at a time, to edit it. Over a masked column, unlocking reads the current value (needs the permission to reveal that category and leaves an event, no reason); over a hidden column it only lets a new value be written, the current one is never read. It stays open while the page is open and shows dots again when the operator leaves it.
