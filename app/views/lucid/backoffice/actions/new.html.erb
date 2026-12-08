@@ -5,7 +5,7 @@
 <% else %>
   <% expected = @action_class.expected_confirmation(@record, current_tenant) %>
   <%= form_with url: lb_routes.preview_action_path(action_key: @action_class.key), method: :post, class: "lb-action-form", data: { lb_action_form: true, lb_expected: expected.to_s } do %>
-    <% reason_needed = Lucid::Backoffice.configuration.reason_required?(@action_class.reason_kind) %>
+    <% reason_needed = @action_class.reason_required? %>
     <% run_path = lb_routes.run_action_path(action_key: @action_class.key) %>
     <% has_submits = @action_class.submits.any? %>
     <% options = has_submits && @snapshot ? @action.available_submits : [] %>

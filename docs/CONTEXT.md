@@ -62,7 +62,7 @@ _Avoid_: dashboard (that is the panel's own home), screen (an app screen has its
 
 **Diagnostic** — a problem the panel detects in how the app configured it (a name that does not exist, a missing index, a missing partial) or in how one of its pages ran (a slow query, a repeated query, too many queries, a failing card). Shown only to whom the app allows, and redacted outside development.
 
-**Reason** — the operator's justification for a Reveal, an Action or an Impersonation, recorded in the activity trail. Required by default; the app may waive it for all three kinds or for some of them, and then the trail records the fixed text "reason disabled" instead, so the absence of a justification is explicit, never silent.
+**Reason** — the operator's justification for a Reveal, an Action or an Impersonation, recorded in the activity trail. Required by default; the app may waive it for all three kinds or for some of them, and then the trail records the fixed text "reason disabled" instead, so the absence of a justification is explicit, never silent. An Action may still require it on its own, whatever the app waived for its kind.
 _Avoid_: justification, comment, note.
 
 **Tone** — the color meaning of a displayed value (a signal, a badge, a group marker, a tenant avatar): one of the semantic tones `ok`, `warn`, `danger`, `neutral`, or one of the palette tones `indigo`, `orange`, `yellow`, `lime`, `magenta`. A value without a declared tone gets a palette tone derived from the value itself, always the same.
