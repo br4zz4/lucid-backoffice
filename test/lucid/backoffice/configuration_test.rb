@@ -842,4 +842,28 @@ class ConfigurationTest < BackofficeTest
     # assert
     assert_includes error.message, "tenant_app_link"
   end
+
+  def test_resolve_reason_required_override_keeps_blank_when_kind_is_waived
+    # arrange
+    config = build_config(false)
+
+    # act
+    blank = config.resolve_reason(:action, "  ", required: true)
+    fixed = config.resolve_reason(:action, "reason disabled", required: true)
+    typed = config.resolve_reason(:action, " motivo ", required: true)
+
+    # assert
+    assert_equal ["", "", "motivo"], [blank, fixed, typed]
+  end
+
+  def test_resolve_reason_not_required_override_returns_reason_disabled_when_blank
+    # arrange
+    config = Lucid::Backoffice::Configuration.new
+
+    # act
+    blank = config.resolve_reason(:action, "", required: false)
+
+    # assert
+    assert_equal "reason disabled", blank
+  end
 end

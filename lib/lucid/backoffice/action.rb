@@ -123,6 +123,16 @@ module Lucid
           @reason_kind = kind.to_sym
         end
 
+        # Makes the reason of this Action mandatory even when +config.require_reason+ waives the reason of its kind.
+        def require_reason
+          @require_reason = true
+        end
+
+        # @return [Boolean] whether this Action asks for a reason: it declared +require_reason+ or its kind is required
+        def reason_required?
+          @require_reason == true || Lucid::Backoffice.configuration.reason_required?(reason_kind)
+        end
+
         # Keeps the action visible in the header even when the others are folded into the actions menu.
         def featured
           @featured = true

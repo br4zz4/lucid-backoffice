@@ -1,9 +1,14 @@
 # Changelog
 
+## 0.16.0
+
+- **Feature:** `require_reason` in an Action makes its reason mandatory even when `config.require_reason` waives the reason of its kind: the modal shows the reason field, the server refuses a blank or too short reason, and the fixed text `reason disabled` is never recorded for it. Also available inside the block of `destroyable`, `editable` and `creatable`. An Action without it keeps following the config. See `docs/actions.md`.
+
 ## 0.15.3
 
 - **Improvement:** inside the Action modal the danger confirmation is a phase of the same modal (the previous step fades and blurs, the confirmation slides in and takes focus; Esc or Cancel go back) instead of a second modal on top.
 
+||||||| parent of cad7528 (feat: require_reason per action)
 ## 0.15.2
 
 - **Improvement:** the reason an Action is unavailable shows only as a hover title on its disabled button, no longer as a line under it.
@@ -14,6 +19,7 @@
 
 - **Fix:** the Action form inside the modal no longer draws its own card (border, shadow, padding) and Cancel has a visible quiet look.
 
+||||||| parent of c7bd116 (feat: require_reason per action)
 ## 0.15.0
 
 - **Feature:** `link_button :key, label:, path: "/tenants/{subdomain}", icon:, permission: :browse` in a Resource adds a button that leads to another screen of the panel, next to the actions of the record and at the end of each row. The path is relative to the panel root, takes `{column}` placeholders (escaped) and is offered only while every column it reads is public or revealed. See `docs/resources.md`.

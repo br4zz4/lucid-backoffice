@@ -1337,4 +1337,135 @@ class ActionRunnerTest < ActionTest
     assert_kind_of ActiveRecord::RecordInvalid, impersonation_error
     assert_equal 0, Lucid::Backoffice::Impersonation.count
   end
+
+  def test_require_reason_rejects_a_blank_reason_when_config_waives_it
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+    account = create_account
+    action_class = role_action { require_reason }
+
+    # act
+    result = run_action(action_class, record: account, params: { role: "coordinator" }, reason: "")
+
+    # assert
+    assert_equal [:invalid, "reason must have at least 10 characters"], [result.status, result.message]
+    assert_equal "teacher", account.reload.role
+    assert_empty action_events
+  end
+
+  def test_require_reason_rejects_the_reason_disabled_text_when_config_waives_it
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+    account = create_account
+    action_class = role_action { require_reason }
+
+    # act
+    result = run_action(action_class, record: account, params: { role: "coordinator" }, reason: "reason disabled")
+
+    # assert
+    assert_equal [:invalid, "reason must have at least 10 characters"], [result.status, result.message]
+    assert_empty action_events
+  end
+
+  def test_require_reason_rejects_a_short_reason_when_config_waives_it
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = { action: false }
+    account = create_account
+    action_class = role_action { require_reason }
+
+    # act
+    result = run_action(action_class, record: account, params: { role: "coordinator" }, reason: "curto")
+
+    # assert
+    assert_equal :invalid, result.status
+    assert_equal "teacher", account.reload.role
+  end
+
+  def test_require_reason_runs_with_a_valid_reason_and_records_it_when_config_waives_it
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+    account = create_account
+    action_class = role_action { require_reason }
+
+    # act
+    result = run_action(action_class, record: account, params: { role: "coordinator" }, reason: "cliente pediu estorno")
+
+    # assert
+    assert_equal [:ok, "coordinator"], [result.status, account.reload.role]
+    assert_equal "cliente pediu estorno", action_events.sole.reason
+  end
+
+  def test_require_reason_follows_reveal_reason_min
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+    Lucid::Backoffice.configuration.reveal_reason_min = 30
+    action_class = role_action { require_reason }
+
+    # act
+    result = run_action(action_class, record: create_account, params: { role: "coordinator" }, reason: REASON)
+
+    # assert
+    assert_equal [:invalid, "reason must have at least 30 characters"], [result.status, result.message]
+  end
+
+  def test_require_reason_passes_the_typed_reason_to_perform
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+    seen = nil
+    action_class = build_action do
+      on :accounts
+      require_reason
+      perform { seen = reason }
+    end
+
+    # act
+    run_action(action_class, record: create_account, reason: "  cliente pediu  ")
+
+    # assert
+    assert_equal "cliente pediu", seen
+  end
+
+  def test_action_without_require_reason_still_waives_when_config_waives_it
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+
+    # act
+    result = run_action(role_action, record: create_account, params: { role: "coordinator" }, reason: "")
+
+    # assert
+    assert_equal :ok, result.status
+    assert_equal "reason disabled", action_events.sole.reason
+  end
+
+  def test_require_reason_with_default_config_still_requires_the_reason
+    # arrange
+    configure_actions
+    action_class = role_action { require_reason }
+
+    # act
+    result = run_action(action_class, record: create_account, params: { role: "coordinator" }, reason: "")
+
+    # assert
+    assert_equal :invalid, result.status
+  end
+
+  def test_reason_required_predicate
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+
+    # act
+    marked = role_action { require_reason }.reason_required?
+    plain = role_action.reason_required?
+
+    # assert
+    assert_equal [true, false], [marked, plain]
+  end
 end

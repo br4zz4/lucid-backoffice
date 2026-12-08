@@ -430,6 +430,36 @@ class ActionsIntegrationTest < PanelTest
     assert_equal "disabled", dialog_submit["disabled"]
   end
 
+  def test_require_reason_shows_the_reason_field_when_config_waives_it
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+    role_action { require_reason }
+    account = create_account
+
+    # act
+    open_preview("change_user_role", { record_id: account.id, fields: { role: "coordinator" } })
+
+    # assert
+    reason = dom.at_css("input[name=reason]")
+    assert_equal ["required", Lucid::Backoffice.configuration.reveal_reason_min.to_s], [reason["required"], reason["minlength"]]
+    assert_equal "disabled", execute_button["disabled"]
+  end
+
+  def test_action_without_require_reason_keeps_the_field_hidden_when_config_waives_it
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+    role_action
+    account = create_account
+
+    # act
+    open_preview("change_user_role", { record_id: account.id, fields: { role: "coordinator" } })
+
+    # assert
+    assert_empty dom.css("input[name=reason]")
+  end
+
   def test_post_without_the_reason_param_runs_and_records_reason_disabled
     # arrange
     configure_actions

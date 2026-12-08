@@ -14,12 +14,13 @@ module Lucid
           return failed(:forbidden, "not allowed") unless Authorization.allowed?(operator, action_class.permission, context)
 
           config = Lucid::Backoffice.configuration
-          reason = config.resolve_reason(action_class.reason_kind, reason)
+          reason_required = action_class.reason_required?
+          reason = config.resolve_reason(action_class.reason_kind, reason, required: reason_required)
           action = action_class.new(record: record, tenant: tenant, params: params, reason: reason, submit: submit)
           action = action_class.new(record: record, tenant: tenant, reason: reason, submit: submit,
                                     params: action.with_locked_current(params, unlocked: unlocked, operator: operator))
           minimum = config.reveal_reason_min
-          if config.reason_required?(action_class.reason_kind) && reason.length < minimum
+          if reason_required && reason.length < minimum
             return failed(:invalid, "reason must have at least #{minimum} characters")
           end
           return failed(:unavailable, action.unavailable_reason) if action.unavailable_reason

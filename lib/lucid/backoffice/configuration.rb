@@ -124,9 +124,9 @@ module Lucid
 
       # @return [String] the reason to record: what the operator wrote, or {REASON_DISABLED} when blank and waived.
       #   When the kind is required, the fixed text itself is not a reason (it would fake a waiver in the trail) and counts as blank.
-      def resolve_reason(kind, reason)
+      def resolve_reason(kind, reason, required: reason_required?(kind))
         text = reason.to_s.strip
-        return text.empty? ? REASON_DISABLED : text unless reason_required?(kind)
+        return text.empty? ? REASON_DISABLED : text unless required
 
         text.casecmp?(REASON_DISABLED) ? "" : text
       end

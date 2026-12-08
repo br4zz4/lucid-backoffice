@@ -660,4 +660,46 @@ class EditableTest < ActionTest
     # assert
     assert_includes error.message, ":name"
   end
+
+  def test_destroyable_accepts_require_reason_in_its_block
+    # arrange
+    configure_records
+    Lucid::Backoffice.configuration.require_reason = false
+    gadget = Gadget.create!(name: "Torno")
+    action = gadget_resource { destroyable { require_reason } }.destroyable_action
+
+    # act
+    blank = run_action(action, record: gadget, confirmation: gadget.id.to_s, reason: "")
+    valid = run_action(action, record: gadget, confirmation: gadget.id.to_s, reason: REASON)
+
+    # assert
+    assert_equal [:invalid, :ok], [blank.status, valid.status]
+    assert_equal REASON, action_events("backoffice.action.destroy_gadgets").sole.reason
+  end
+
+  def test_destroyable_without_require_reason_waives_when_config_waives_it
+    # arrange
+    configure_records
+    Lucid::Backoffice.configuration.require_reason = false
+    gadget = Gadget.create!(name: "Torno")
+    action = gadget_resource { destroyable }.destroyable_action
+
+    # act
+    result = run_action(action, record: gadget, confirmation: gadget.id.to_s, reason: "")
+
+    # assert
+    assert_equal :ok, result.status
+    assert_equal "reason disabled", action_events("backoffice.action.destroy_gadgets").sole.reason
+  end
+
+  def test_editable_and_creatable_accept_require_reason_in_their_blocks
+    # arrange
+    configure_records
+
+    # act
+    resource = gadget_resource { creatable(:name) { require_reason } }
+
+    # assert
+    assert resource.creatable_action.reason_required?
+  end
 end
