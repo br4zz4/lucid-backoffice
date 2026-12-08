@@ -2074,6 +2074,24 @@ class ActionsIntegrationTest < PanelTest
     # assert
     assert_equal [true], received
   end
+
+  def test_record_screen_orders_edit_plain_dangerous_and_destroy_whatever_the_declaration_order
+    # arrange
+    configure_actions
+    define_action("DestroyAccount") { on :accounts; label "Excluir"; danger :high; perform { nil } }
+    define_action("ResetPassword") { on :accounts; label "Redefinir senha"; danger :high; perform { nil } }
+    define_action("ArchiveAccount") { on :accounts; label "Arquivar"; danger :low; perform { nil } }
+    define_action("ResendInvite") { on :accounts; label "Reenviar convite"; perform { nil } }
+    define_action("EditAccount") { on :accounts; label "Editar"; perform { nil } }
+    account = create_account
+
+    # act
+    get "/backoffice/data/accounts/#{account.id}", headers: as(1)
+    labels = dom.css(".lb-page-actions .lb-actions a.lb-button, .lb-page-actions .lb-menu-list a").map { |node| node.text.strip }
+
+    # assert
+    assert_equal ["Editar", "Reenviar convite", "Redefinir senha", "Arquivar", "Excluir"], labels
+  end
 end
 
 class Member < ActiveRecord::Base

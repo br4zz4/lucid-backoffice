@@ -45,7 +45,15 @@ module Lucid
         end
 
         def for_target(target)
-          registry.select { |action| action.target == target.to_s }
+          registry.select { |action| action.target == target.to_s }.each_with_index.sort_by { |action, index| [action.display_rank, index] }.map(&:first)
+        end
+
+        # Order of an action among its siblings: Edit first, then plain actions, then dangerous ones, Destroy last.
+        def display_rank
+          return 0 if key.start_with?("edit_")
+          return 3 if key.start_with?("destroy_")
+
+          danger == :normal ? 1 : 2
         end
 
         def key

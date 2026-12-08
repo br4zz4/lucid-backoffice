@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0
+
+- **Feature:** actions are listed in a basic order: Edit first, then plain actions, then dangerous ones (any `danger` level), Destroy last. Declare `danger :low` on an action that should sit with the dangerous ones without asking for a typed confirmation (only `:high` does).
+
 ## 0.17.5
 
 - **Improvement:** the reason an action is unavailable shows as a tooltip (`title`) on the disabled item of the Actions menu instead of text under its label.

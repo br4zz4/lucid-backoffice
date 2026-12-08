@@ -1,5 +1,5 @@
 module Lucid
   module Backoffice
-    VERSION = "0.17.5".freeze
+    VERSION = "0.18.0".freeze
   end
 end
