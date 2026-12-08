@@ -1,6 +1,7 @@
 require "dummy_app"
 require "data_helper"
 require "rake"
+require "lucid/case"
 
 module Resources
 end
@@ -201,6 +202,78 @@ class DiagnosticsTest < DataTest
     # assert
     assert_equal %w[email name], klass.editable_columns.map(&:to_s)
     assert_equal %w[name], klass.creatable_columns.map(&:to_s)
+  end
+
+  def command
+    Class.new(Lucid::Case::Command) do
+      def self.name = "Diagnostics::Cmd"
+      attributes :full_name, :contact
+      act { success(resource: nil) }
+    end
+  end
+
+  def test_creatable_with_a_command_does_not_check_fields_against_the_table
+    # arrange
+    cmd = command
+    resource { creatable :full_name, :contact, with: cmd }
+
+    # act
+    found = problems
+
+    # assert
+    assert_empty found
+  end
+
+  def test_creatable_without_a_command_reports_fields_missing_from_the_table
+    # arrange
+    resource { creatable :full_name, :emial }
+
+    # act
+    found = problems
+
+    # assert
+    assert_equal ["Resources::Users creatable :full_name", "Resources::Users creatable :emial"], found.map(&:subject)
+    assert_equal ["column not found in users"], found.map(&:message).uniq
+    assert_equal "email", found.last.suggestion
+  end
+
+  def test_editable_with_a_command_does_not_check_fields_against_the_table
+    # arrange
+    cmd = command
+    resource { editable :nome_inexistente, with: cmd }
+
+    # act
+    found = problems
+
+    # assert
+    assert_empty found
+  end
+
+  def test_editable_without_a_command_reports_fields_missing_from_the_table
+    # arrange
+    resource { editable :nome_inexistente }
+
+    # act
+    problem = only_problem
+
+    # assert
+    assert_equal "Resources::Users editable :nome_inexistente", problem.subject
+    assert_equal "column not found in users", problem.message
+  end
+
+  def test_command_on_one_declaration_does_not_exempt_the_other
+    # arrange
+    cmd = command
+    resource do
+      editable :nome_inexistente, with: cmd
+      creatable :full_name
+    end
+
+    # act
+    problem = only_problem
+
+    # assert
+    assert_equal "Resources::Users creatable :full_name", problem.subject
   end
 
   def test_secret_columns_exist_and_are_not_reported

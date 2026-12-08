@@ -1,4 +1,5 @@
 require "data_helper"
+require "lucid/case"
 
 class SignalOrder < ActiveRecord::Base
   self.table_name = "signal_orders"
@@ -347,6 +348,44 @@ class ResourceTest < DataTest
     assert_equal %w[email], first.hidden
     assert_empty second.hidden
     assert_empty second.filters
+  end
+
+  def test_editable_and_creatable_through_command_are_true_only_with_a_command
+    # arrange
+    cmd = Class.new(Lucid::Case::Command) do
+      def self.name = "Students::Cmd"
+      attributes :name
+      act { success(resource: nil) }
+    end
+    with_command = build { editable :name, with: cmd }
+    without_command = build { editable :name }
+
+    # act
+    # assert
+    assert with_command.editable_through_command?
+    refute without_command.editable_through_command?
+    refute build.editable_through_command?
+    refute build.creatable_through_command?
+  end
+
+  def test_creatable_through_command_is_true_only_with_a_command
+    # arrange
+    cmd = Class.new(Lucid::Case::Command) do
+      def self.name = "Students::CreateCmd"
+      attributes :name
+      act { success(resource: nil) }
+    end
+    defined_here = !Object.const_defined?(:Student)
+    Object.const_set(:Student, Class.new(ActiveRecord::Base) { self.table_name = "students" }) if defined_here
+    with_command = build { creatable :name, with: cmd }
+    without_command = build { creatable :name }
+
+    # act
+    # assert
+    assert with_command.creatable_through_command?
+    refute without_command.creatable_through_command?
+  ensure
+    Object.send(:remove_const, :Student) if defined_here
   end
 
   def test_creatable_on_a_table_without_model_is_a_configuration_conflict
