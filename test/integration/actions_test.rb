@@ -2079,7 +2079,7 @@ class ActionsIntegrationTest < PanelTest
     assert_equal [true], received
   end
 
-  def test_record_screen_orders_edit_plain_dangerous_and_destroy_whatever_the_declaration_order
+  def test_record_screen_orders_principal_edit_plain_low_danger_and_destroy_whatever_the_declaration_order
     # arrange
     configure_actions
     define_action("DestroyAccount") { on :accounts; label "Excluir"; danger :high; perform { nil } }
@@ -2094,7 +2094,121 @@ class ActionsIntegrationTest < PanelTest
     labels = dom.css(".lb-page-actions .lb-actions a.lb-button, .lb-page-actions .lb-menu-list a").map { |node| node.text.strip }
 
     # assert
-    assert_equal ["Editar", "Reenviar convite", "Redefinir senha", "Arquivar", "Excluir"], labels
+    assert_equal ["Redefinir senha", "Editar", "Reenviar convite", "Arquivar", "Excluir"], labels
+  end
+
+  def highlight_record_actions(tone)
+    configure_actions
+    define_action("Principal") { on :accounts; label "Principal"; highlight tone; perform { nil } }
+    define_action("Common") { on :accounts; label "Comum"; perform { nil } }
+    create_account
+  end
+
+  def test_inline_highlighted_attention_action_is_an_orange_highlight_button
+    # arrange
+    account = highlight_record_actions(:attention)
+
+    # act
+    get "/backoffice/data/accounts/#{account.id}", headers: as(1)
+    principal = dom.at_css("a.lb-button[href*='/principal']")["class"].split
+    common = dom.at_css("a.lb-button[href*='/common']")["class"].split
+
+    # assert
+    assert_includes principal, "lb-button-highlight"
+    assert_includes principal, "lb-tone-orange"
+    refute_includes principal, "lb-tone-attention"
+    refute_includes principal, "lb-button-secondary"
+    refute_includes common, "lb-button-highlight"
+    refute_includes common.join, "lb-tone-"
+  end
+
+  def test_inline_highlighted_danger_action_is_a_danger_button
+    # arrange
+    account = highlight_record_actions(:danger)
+
+    # act
+    get "/backoffice/data/accounts/#{account.id}", headers: as(1)
+    principal = dom.at_css("a.lb-button[href*='/principal']")["class"].split
+
+    # assert
+    assert_includes principal, "lb-button-danger"
+    refute_includes principal, "lb-button-highlight"
+    refute_includes principal, "lb-button-secondary"
+  end
+
+  def test_inline_highlighted_palette_action_uses_its_tone
+    # arrange
+    account = highlight_record_actions(:lime)
+
+    # act
+    get "/backoffice/data/accounts/#{account.id}", headers: as(1)
+    principal = dom.at_css("a.lb-button[href*='/principal']")["class"].split
+
+    # assert
+    assert_includes principal, "lb-button-highlight"
+    assert_includes principal, "lb-tone-lime"
+  end
+
+  def test_inline_action_without_highlight_has_no_highlight_classes
+    # arrange
+    account = highlight_record_actions(:attention)
+
+    # act
+    get "/backoffice/data/accounts/#{account.id}", headers: as(1)
+    common = dom.at_css("a.lb-button[href*='/common']")["class"].split
+
+    # assert
+    assert_equal %w[lb-button lb-button-secondary], common
+  end
+
+  def menu_highlight_classes(tone)
+    configure_actions
+    define_action("Principal") { on :accounts; label "Principal"; highlight tone; perform { nil } }
+    define_action("Menued") { on :accounts; label "Menued"; highlight tone; perform { nil } }
+    %w[One Two Three].each { |name| define_action("Plain#{name}") { on :accounts; label "Plain#{name}"; perform { nil } } }
+    account = create_account
+    get "/backoffice/data/accounts/#{account.id}", headers: as(1)
+    dom.css(".lb-menu-list a.lb-menu-item").to_h { |node| [node.text.strip, node["class"].split] }
+  end
+
+  def test_menu_item_of_an_attention_action_is_an_orange_highlight
+    # arrange
+    # act
+    items = menu_highlight_classes(:attention)
+
+    # assert
+    assert_includes items["Menued"], "lb-menu-highlight"
+    assert_includes items["Menued"], "lb-tone-orange"
+    refute_includes items["Menued"], "lb-menu-danger"
+  end
+
+  def test_menu_item_of_a_danger_action_is_a_menu_danger
+    # arrange
+    # act
+    items = menu_highlight_classes(:danger)
+
+    # assert
+    assert_includes items["Menued"], "lb-menu-danger"
+    refute_includes items["Menued"], "lb-menu-highlight"
+  end
+
+  def test_menu_item_of_a_palette_action_uses_its_tone
+    # arrange
+    # act
+    items = menu_highlight_classes(:lime)
+
+    # assert
+    assert_includes items["Menued"], "lb-menu-highlight"
+    assert_includes items["Menued"], "lb-tone-lime"
+  end
+
+  def test_menu_item_without_highlight_has_only_the_item_class
+    # arrange
+    # act
+    items = menu_highlight_classes(:attention)
+
+    # assert
+    assert_equal %w[lb-menu-item], items["PlainOne"]
   end
 end
 

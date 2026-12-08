@@ -12,7 +12,8 @@
   <div class="lb-actions">
     <% inline.each_with_index do |(a, _visible, reason), index| %>
       <% path = lb_routes.new_action_path(action_key: a.key, record_id: record&.id, tenant_id: tenant && tenancy.identifier(tenant)) %>
-      <% kind = a.danger == :high ? "danger" : (local_assigns.fetch(:collection, false) && index.zero? ? "primary" : "secondary") %>
+      <% tone = a.highlight_palette %>
+      <% kind = tone == :danger ? "danger" : (tone ? "highlight lb-tone-#{tone}" : (local_assigns.fetch(:collection, false) && index.zero? ? "primary" : "secondary")) %>
       <% css = "lb-button lb-button-#{kind}" %>
       <span class="lb-action">
         <% icon = a.icon ? Lucid::Backoffice::Icons.svg(a.icon) : "".html_safe %>
@@ -28,7 +29,7 @@
             <% path = lb_routes.new_action_path(action_key: a.key, record_id: record&.id, tenant_id: tenant && tenancy.identifier(tenant)) %>
             <% icon = a.icon ? Lucid::Backoffice::Icons.svg(a.icon) : "".html_safe %>
             <% if reason %><span class="lb-menu-item" aria-disabled="true" title="<%= reason %>"><%= icon %><%= a.label %></span>
-            <% else %><a class="lb-menu-item<%= " lb-menu-danger" if a.danger == :high %>" href="<%= path %>" data-lb-modal><%= icon %><%= a.label %></a><% end %>
+            <% else %><a class="lb-menu-item<%= a.highlight_palette == :danger ? " lb-menu-danger" : (a.highlight_palette ? " lb-menu-highlight lb-tone-#{a.highlight_palette}" : "") %>" href="<%= path %>" data-lb-modal><%= icon %><%= a.label %></a><% end %>
           <% end %>
         </div>
       </details>

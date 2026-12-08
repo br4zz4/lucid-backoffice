@@ -738,4 +738,109 @@ class ActionDslTest < ActionTest
     assert_includes error.message, "inexistente"
     Lucid::Backoffice::Icons::NAMES.each { |name| assert_includes error.message, name.to_s }
   end
+
+  def test_highlight_is_nil_by_default
+    # arrange
+    action_class = build_action { on :accounts }
+
+    # act
+    tone = action_class.highlight_tone
+
+    # assert
+    assert_nil tone
+    assert_nil action_class.highlight_palette
+  end
+
+  def test_highlight_accepts_attention_danger_and_every_palette_tone
+    # arrange
+    tones = %i[attention danger] + Lucid::Backoffice::Theme::PALETTE
+
+    # act
+    stored = tones.map { |tone| build_action { on :accounts; highlight tone }.highlight_tone }
+
+    # assert
+    assert_equal tones, stored
+  end
+
+  def test_highlight_accepts_a_string_and_stores_a_symbol
+    # arrange
+    action_class = build_action { on :accounts; highlight "lime" }
+
+    # act
+    tone = action_class.highlight_tone
+
+    # assert
+    assert_equal :lime, tone
+  end
+
+  def test_highlight_with_an_unknown_tone_conflicts_listing_the_valid_tones
+    # arrange
+    # act
+    error = assert_raises(Lucid::Backoffice::Error::ConfigurationConflict) do
+      build_action { on :accounts; highlight :purple }
+    end
+
+    # assert
+    assert_includes error.message, "purple"
+    (%i[attention danger] + Lucid::Backoffice::Theme::PALETTE).each { |tone| assert_includes error.message, tone.to_s }
+  end
+
+  def test_highlight_attention_is_drawn_as_orange
+    # arrange
+    action_class = build_action { on :accounts; highlight :attention }
+
+    # act
+    palette = action_class.highlight_palette
+
+    # assert
+    assert_equal :attention, action_class.highlight_tone
+    assert_equal :orange, palette
+  end
+
+  def test_highlight_palette_keeps_the_other_tones
+    # arrange
+    danger = build_action { on :accounts; highlight :danger }
+    lime = build_action { on :accounts; highlight :lime }
+
+    # act
+    palettes = [danger.highlight_palette, lime.highlight_palette]
+
+    # assert
+    assert_equal %i[danger lime], palettes
+  end
+
+  def test_danger_high_highlights_as_danger_by_default
+    # arrange
+    action_class = build_action { on :accounts; danger :high }
+
+    # act
+    tone = action_class.highlight_tone
+
+    # assert
+    assert_equal :danger, tone
+    assert_equal :danger, action_class.highlight_palette
+  end
+
+  def test_danger_low_does_not_highlight
+    # arrange
+    action_class = build_action { on :accounts; danger :low }
+
+    # act
+    tone = action_class.highlight_tone
+
+    # assert
+    assert_nil tone
+  end
+
+  def test_explicit_highlight_overrides_the_danger_high_default
+    # arrange
+    action_class = build_action { on :accounts; danger :high; highlight :lime }
+
+    # act
+    tone = action_class.highlight_tone
+
+    # assert
+    assert_equal :lime, tone
+    assert_equal :high, action_class.danger
+  end
 end

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.1
+
+- **Fix:** every button (primary, secondary, danger, highlight, ghost) has the same hover: a light tint over its own color; disabled buttons do not react.
+
+## 0.20.0
+
+- **Feature:** `highlight :attention` (orange), `:danger` or a palette tone marks the principal action of a page: it is listed first, above Edit, and drawn with that color; `danger :high` highlights as `:danger` by default. Order is now principal, Edit, plain, `danger :low`, Destroy. See `docs/actions.md`.
+- **Fix:** the hamburger button of the Actions menu no longer has extra space on its right.
+
 ## 0.19.0
 
 - **Feature:** a `format: :text` card with a status tone (`ok`, `warn`, `danger`, `neutral`) shows a status dot before its value: it pulses on `warn` (in progress) and is solid green on `ok`. The value is smaller than a figure.

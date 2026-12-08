@@ -48,12 +48,14 @@ module Lucid
           registry.select { |action| action.target == target.to_s }.each_with_index.sort_by { |action, index| [action.display_rank, index] }.map(&:first)
         end
 
-        # Order of an action among its siblings: Edit first, then plain actions, then dangerous ones, Destroy last.
+        # Order of an action among its siblings: the principal (highlighted) one first, then Edit, plain actions,
+        # the +danger :low+ ones, and Destroy last.
         def display_rank
-          return 0 if key.start_with?("edit_")
-          return 3 if key.start_with?("destroy_")
+          return 4 if key.start_with?("destroy_")
+          return 0 if highlight_tone
+          return 1 if key.start_with?("edit_")
 
-          danger == :normal ? 1 : 2
+          danger == :normal ? 2 : 3
         end
 
         def key
@@ -139,6 +141,28 @@ module Lucid
         # @return [Boolean] whether this Action asks for a reason: it declared +require_reason+ or its kind is required
         def reason_required?
           @require_reason == true || Lucid::Backoffice.configuration.reason_required?(reason_kind)
+        end
+
+        HIGHLIGHT_TONES = (%i[attention danger] + Theme::PALETTE).freeze
+
+        # Makes this the principal action: listed first and shown with a highlight color (+:danger+, +:attention+, orange,
+        # or a palette tone). +danger :high+ highlights as +:danger+ unless a tone is given.
+        def highlight(tone = nil)
+          return highlight_tone unless tone
+
+          raise Error::ConfigurationConflict, "highlight #{tone.inspect} must be one of #{HIGHLIGHT_TONES.inspect}" unless HIGHLIGHT_TONES.include?(tone.to_sym)
+
+          @highlight = tone.to_sym
+        end
+
+        # @return [Symbol, nil] the highlight tone of the principal action, or nil for a regular one
+        def highlight_tone
+          @highlight || (danger == :high ? :danger : nil)
+        end
+
+        # @return [Symbol, nil] the palette tone the highlight is drawn with (+:attention+ is orange)
+        def highlight_palette
+          highlight_tone == :attention ? :orange : highlight_tone
         end
 
         # Keeps the action visible in the header even when the others are folded into the actions menu.
