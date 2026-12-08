@@ -13,7 +13,9 @@ module Lucid
         columns = Records.visible(@schema, params[:table], resource)
         @query, url_ignored = build_query(columns)
         PanelActivity.browse(table: params[:table], tenant: current_tenant, criteria: criteria_names(@query, columns))
-        @page = Records.list(schema: @schema, table: params[:table], query: @query, page: params[:page], revealed: revealed, readable: readable, resource: resource)
+        @page = Records.list(schema: @schema, table: params[:table], query: @query, page: params[:page], revealed: revealed, readable: readable, resource: resource,
+                              include_archived: archived_shown?)
+        @archived_shown = archived_shown?
         @ignored = (@page.ignored_filters + url_ignored).uniq
         @revealed = visible_categories
         @shown = revealed
@@ -109,6 +111,10 @@ module Lucid
         view_context.button_tag("#{column.name}#{mark}", type: "submit", form: "lb-sort-form", name: "sort_toggle", value: "#{column.name}:#{direction}", class: "lb-sort")
       end
 
+      def archived_shown?
+        params[:archived].to_s == "1"
+      end
+
       def label_column(columns)
         declared = resource&.label_from
         return declared if declared && columns.any? { |column| column.name == declared }
@@ -118,11 +124,13 @@ module Lucid
       end
 
       def index_path(**options)
+        options = { archived: 1 }.merge(options) if archived_shown?
         current_tenant ? tenant_table_path(tenant_id: tenancy.identifier(current_tenant), table: params[:table], **options) : table_path(table: params[:table], **options)
       end
 
       def query_path
-        current_tenant ? tenant_table_query_path(tenant_id: tenancy.identifier(current_tenant), table: params[:table]) : table_query_path(table: params[:table])
+        extra = archived_shown? ? { archived: 1 } : {}
+        current_tenant ? tenant_table_query_path(tenant_id: tenancy.identifier(current_tenant), table: params[:table], **extra) : table_query_path(table: params[:table], **extra)
       end
 
       def load_scope

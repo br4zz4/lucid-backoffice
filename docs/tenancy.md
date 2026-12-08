@@ -13,3 +13,5 @@ An adapter may also answer `search(query, limit:, offset:)` (tenants whose name 
 ## Tenant table
 
 An adapter may also answer `tenant_table` with `Lucid::Backoffice::Tenancy::TenantTable.new(table:, identifier_column:)`: the table whose rows are the tenants. Without a declaration, each row of it leads to the home of its tenant (an [App link](app-links.md)). The `lucid_tenancy` adapter answers it.
+
+When the Resource of the tenant table declares `archived :deactivated_at, label: "Deactivated"`, the switcher, its search, the dashboard list and the counts hide archived tenants; `tenants`, `search` and `count` take `include_archived:` (default `false`, adapters that cannot tell ignore it) and the dashboard toggles it with `?archived=1`. A tenant's own address still opens.

@@ -17,6 +17,10 @@ en:
       one: "1 record"
       other: "%{count} records"
     no_records: "No records in %{table}"
+    archived:
+      show: "Show %{label} (%{count})"
+      hide: "Hide %{label}"
+      show_all: "Show %{label}"
     enter: "Enter →"
     pager_range: "%{from}–%{to} of %{total}"
     shared: Home

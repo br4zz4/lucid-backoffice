@@ -171,6 +171,33 @@ module Lucid
           nil
         end
 
+        # Marks the records the app keeps out of use: a record is archived while +column+ is not null. Lists and
+        # tenant pickers hide them until the operator asks to see them; only +IS NULL+ is ever asked of the column,
+        # so its value is never shown. +label+ names them in the toggle and in the badge of each row.
+        #
+        #   archived :deactivated_at, label: "Deactivated"
+        def archived(column = nil, label: nil)
+          return @archived if column.nil?
+
+          raise Error::ConfigurationConflict, "#{name || self}: archived needs a label" if label.to_s.strip.empty?
+
+          @archived = { column: column.to_s, label: label.to_s }
+        end
+
+        # @return [String, nil] the column that marks a record as archived
+        def archived_column
+          @archived&.fetch(:column)
+        end
+
+        # @return [String, nil] how the archived records are called
+        def archived_label
+          @archived&.fetch(:label)
+        end
+
+        def archived?
+          !@archived.nil?
+        end
+
         def filter(name)
           (@filters ||= []) << name.to_sym
         end

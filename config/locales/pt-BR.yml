@@ -25,6 +25,10 @@ pt-BR:
       one: "1 registro"
       other: "%{count} registros"
     no_records: "Nenhum registro em %{table}"
+    archived:
+      show: "Mostrar %{label} (%{count})"
+      hide: "Ocultar %{label}"
+      show_all: "Mostrar %{label}"
     enter: "Entrar →"
     pager_range: "%{from}–%{to} de %{total}"
     shared: Home
