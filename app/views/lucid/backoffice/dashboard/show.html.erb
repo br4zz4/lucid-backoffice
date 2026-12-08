@@ -3,12 +3,14 @@
 <% @sections.each do |section| %><%= render "lucid/backoffice/ui/section", section: section, tenant: nil, ctx: @ctx %><% end %>
 <%= render "lucid/backoffice/ui/recent_activity", events: @events %>
 <% searchable = Lucid::Backoffice::Tenancy.searchable?(tenancy) %>
-<% if searchable ? (@tenant_total.positive? || @tenant_query.present?) : @tenants.any? %>
+<% archived_resource = @archived_tenant_resource %>
+<% if searchable ? (@tenant_total.positive? || @tenant_query.present? || @archived_tenants || @archived_tenant_count.to_i.positive?) : (@tenants.any? || @archived_tenant_count.to_i.positive?) %>
   <% tenant_term = Lucid::Backoffice.configuration.terms.fetch(:tenants, t("lucid_backoffice.tenants")) %>
   <div class="lb-tenants-head">
     <h2><%= tenant_term %> <span class="lb-muted"><%= @tenant_total %></span></h2>
     <% if searchable %>
       <%= form_with url: lb_root_path, method: :get, class: "lb-query-form", data: { turbo: false } do %>
+        <% if @archived_tenants %><%= hidden_field_tag "archived", 1, id: nil %><% end %>
         <input type="search" name="q" value="<%= @tenant_query %>" placeholder="<%= t("lucid_backoffice.search_tenants") %>" aria-label="<%= t("lucid_backoffice.search_tenants") %>">
         <button class="lb-button lb-button-secondary" type="submit"><%= t("lucid_backoffice.search") %></button>
       <% end %>
@@ -16,6 +18,16 @@
       <input type="search" placeholder="<%= t("lucid_backoffice.search_tenants") %>" aria-label="<%= t("lucid_backoffice.search_tenants") %>" data-lb-filter-rows>
     <% end %>
   </div>
+  <% if archived_resource && (@archived_tenants || @archived_tenant_count.to_i.positive?) %>
+    <% archived_label = archived_resource.archived_label.downcase %>
+    <p class="lb-archived-toggle">
+      <% if @archived_tenants %>
+        <%= link_to t("lucid_backoffice.archived.hide", label: archived_label), url_for(request.query_parameters.except("archived", "page")) %>
+      <% else %>
+        <%= link_to t("lucid_backoffice.archived.show", label: archived_label, count: @archived_tenant_count.to_i), url_for(request.query_parameters.except("page").merge("archived" => 1)) %>
+      <% end %>
+    </p>
+  <% end %>
   <% app_paths = @tenants.to_h { |tenant| [tenancy.identifier(tenant), lb_tenant_app_link_path(tenant)] } %>
   <% any_app_link = app_paths.values.any? %>
   <div class="lb-table-wrap">

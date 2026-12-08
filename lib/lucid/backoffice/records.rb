@@ -3,7 +3,14 @@ module Lucid
     # Read-only access to the rows of a catalog table. Identifiers always come from the catalog, never
     # from a parameter, and values leave already masked.
     module Records
-      Page = Data.define(:columns, :rows, :page, :pages, :total, :ignored_filters)
+      Page = Data.define(:columns, :rows, :page, :pages, :total, :ignored_filters, :archived_flags, :archived_count) do
+        def initialize(columns:, rows:, page:, pages:, total:, ignored_filters:, archived_flags: [], archived_count: 0) = super
+
+        def archived_at?(index)
+          archived_flags[index] == true
+        end
+      end
+      ARCHIVED_FLAG = "__lb_archived".freeze
       SignalState = Data.define(:key, :tone, :pulse, :label)
       BadgeState = Data.define(:key, :tone, :label)
       Cell = Data.define(:column, :value, :masked, :link, :revealed, :signal, :badge) do
@@ -20,23 +27,48 @@ module Lucid
       # @param revealed [#include?] categories the operator revealed (only they mark a cell revealed)
       # @param readable [#include?] categories the operator may read without a Reveal
       # @raise [NotFound] +table+ is not in the catalog of +schema+
-      def list(schema:, table:, filters: {}, query: nil, page: 1, revealed: [], readable: [], resource: nil)
+      def list(schema:, table:, filters: {}, query: nil, page: 1, revealed: [], readable: [], resource: nil, include_archived: false)
         columns = visible(schema, table, resource)
+        archived = archived_column(schema, table, resource)
         usable = revealed.to_a | readable.to_a
         query = Query.new(filters: filters.to_h.merge(query&.filters.to_h), search: query&.search, sort: query&.sort, dir: query&.dir)
         ignored = query.ignored(columns, usable)
         ignored << "search" if query.search && query.searchable_columns(columns, usable, declared: resource&.searchable.presence).empty?
         references = Catalog.references(schema, table)
         conditions = conditions_for(query, columns, usable, resource)
+        archived_count = archived ? archived_total(schema, table, archived, conditions) : 0
+        conditions += [null_condition(archived)] if archived && !include_archived
         per = Lucid::Backoffice.configuration.page_size
         total = connection.select_value("SELECT COUNT(*) FROM #{qualified(schema, table)}#{where(conditions)}").to_i
         page = [page.to_i, 1].max
+        flag = archived ? ", (#{connection.quote_column_name(archived)} IS NOT NULL) AS #{connection.quote_column_name(ARCHIVED_FLAG)}" : ""
         rows = connection.select_all(
-          "SELECT #{select_list(columns)} FROM #{qualified(schema, table)}#{where(conditions)}#{order(columns, query, usable)} " \
+          "SELECT #{select_list(columns)}#{flag} FROM #{qualified(schema, table)}#{where(conditions)}#{order(columns, query, usable)} " \
           "LIMIT #{per} OFFSET #{(page - 1) * per}"
         ).to_a
+        flags = rows.map { |row| archived ? row.delete(ARCHIVED_FLAG) == true : false }
         Page.new(columns: columns, rows: rows.map { |row| cells(row, columns, revealed, references, table: table, resource: resource, readable: readable) }, page: page,
-                 pages: [(total / per.to_f).ceil, 1].max, total: total, ignored_filters: ignored)
+                 pages: [(total / per.to_f).ceil, 1].max, total: total, ignored_filters: ignored, archived_flags: flags, archived_count: archived_count)
+      end
+
+      def archived_column(schema, table, resource)
+        column = resource&.archived_column
+        return nil unless column
+        return column if Catalog.columns(schema, table).any? { |candidate| candidate.name == column }
+
+        raise Error::ConfigurationConflict, "#{resource.name || resource}: archived #{column.to_sym.inspect} is not a column of #{table}"
+      end
+
+      def archived_total(schema, table, column, conditions)
+        connection.select_value("SELECT COUNT(*) FROM #{qualified(schema, table)}#{where(conditions + [not_null_condition(column)])}").to_i
+      end
+
+      def null_condition(column)
+        "#{connection.quote_column_name(column)} IS NULL"
+      end
+
+      def not_null_condition(column)
+        "#{connection.quote_column_name(column)} IS NOT NULL"
       end
 
       # @raise [NotFound] the table or the record does not exist

@@ -3,7 +3,7 @@ module Lucid
     module Tenancy
       # Single-tenant apps: no tenants, everything lives in the current schema.
       class Null
-        def tenants = []
+        def tenants(include_archived: false) = []
         def find(_identifier) = nil
         def identifier(_tenant) = nil
         def label(_tenant) = nil

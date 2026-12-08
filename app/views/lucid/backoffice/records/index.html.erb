@@ -4,6 +4,17 @@
       target: params[:table], record: nil, tenant: current_tenant, collection: true %>
 <%= render "lucid/backoffice/ui/cards", results: @cards, ctx: @ctx, period: @period %>
 <%= render "lucid/backoffice/ui/query_bar", columns: @page.columns, query: @query, revealed: @revealed, shown: @shown, query_path: @query_path %>
+<% archived_resource = Lucid::Backoffice::Resource.for(params[:table]) %>
+<% if archived_resource&.archived? && (@page.archived_count.positive? || @archived_shown) %>
+  <% archived_label = archived_resource.archived_label.downcase %>
+  <p class="lb-archived-toggle">
+    <% if @archived_shown %>
+      <%= link_to t("lucid_backoffice.archived.hide", label: archived_label), url_for(request.query_parameters.except("archived", "page")) %>
+    <% else %>
+      <%= link_to t("lucid_backoffice.archived.show", label: archived_label, count: @page.archived_count), url_for(request.query_parameters.except("page").merge("archived" => 1)) %>
+    <% end %>
+  </p>
+<% end %>
 <% if @ignored.any? %><p class="lb-flash lb-flash-warn"><%= t("lucid_backoffice.ignored_filters", filters: @ignored.join(", ")) %></p><% end %>
 <% if @page.total.zero? %>
   <%= render "lucid/backoffice/ui/empty", message: t("lucid_backoffice.no_records", table: params[:table]) %>
@@ -15,6 +26,7 @@
   <% impersonate = Lucid::Backoffice::Resource.for(params[:table])&.impersonatable_action %>
   <% impersonate = nil unless impersonate && allowed?(impersonate.permission, { tenant: current_tenant, action: impersonate.key }) %>
   <%= render "lucid/backoffice/ui/table", columns: @page.columns, rows: @page.rows, sort: ->(column) { sort_header(column) }, label_column: @label_column,
+        archived_flags: (@archived_shown ? @page.archived_flags : nil), archived_label: archived_resource&.archived_label,
         row_href: ->(cells) { id = row_id.call(cells); id && show_path.call(id) },
         row_links: (app_offered || impersonate || link_buttons_declared ? ->(cells) {
           id = row_id.call(cells)

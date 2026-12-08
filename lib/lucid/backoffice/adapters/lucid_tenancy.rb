@@ -7,18 +7,18 @@ module Lucid
     module Adapters
       # Reads tenants and their schemas through Lucid::Tenancy's public API only.
       class LucidTenancy
-        def tenants
-          Lucid::Tenancy.tenant_class.all.sort_by { |tenant| identifier(tenant).to_s }
+        def tenants(include_archived: false)
+          visible(tenant_class.all, include_archived).sort_by { |tenant| identifier(tenant).to_s }
         end
 
         # @return [Array] the tenants whose name or identifier contains +query+ (case-insensitive), ordered by identifier
-        def search(query, limit:, offset: 0)
-          matching(query).order(tenant_class.tenant_identifier).limit(limit).offset(offset).to_a
+        def search(query, limit:, offset: 0, include_archived: false)
+          visible(matching(query), include_archived).order(tenant_class.tenant_identifier).limit(limit).offset(offset).to_a
         end
 
         # @return [Integer] how many tenants +search+ walks for +query+
-        def count(query)
-          matching(query).count
+        def count(query, include_archived: false)
+          visible(matching(query), include_archived).count
         end
 
         def find(identifier)
@@ -60,6 +60,13 @@ module Lucid
 
         def tenant_class
           Lucid::Tenancy.tenant_class
+        end
+
+        def visible(scope, include_archived)
+          return scope if include_archived
+
+          column = Tenancy.archived_resource(self)&.archived_column
+          column && tenant_class.column_names.include?(column) ? scope.where(column => nil) : scope
         end
 
         def matching(query)

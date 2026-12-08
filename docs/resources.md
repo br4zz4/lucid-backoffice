@@ -79,4 +79,6 @@ Validation errors become a readable failure and nothing is written. `creatable` 
 
 ## App link and impersonatable
 
+`archived :deactivated_at, label: "Deactivated"` marks as archived the records whose column is not null: the list hides them, shows a "Show deactivated (N)" toggle (`?archived=1`, search, filters, sort and the count respect it) and badges them while shown. Only `IS NULL` is asked of the column, so its value is never revealed; `lucid:backoffice:check` fails when the column does not exist. On the Resource of the tenant table it also hides archived tenants from the picker, search and dashboard.
+
 `link_button :enter, label: "Enter school", icon: :log_in, path: "/tenants/{subdomain}"` adds a button to another screen of the panel (path relative to the panel root, `{column}` placeholders escaped) on the record, next to the actions, and on each row; it needs `permission:` (default `:browse`) in the table's context and public or revealed columns. `app_link "/schools/{id}"` points a table to its screen in the app (an icon on the record and on each row); `impersonatable` adds "View as this user". See [app links](app-links.md) and [impersonation](impersonation.md).
