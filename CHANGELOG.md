@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.3
+
+- **Improvement:** inside the Action modal the danger confirmation is a phase of the same modal (the previous step fades and blurs, the confirmation slides in and takes focus; Esc or Cancel go back) instead of a second modal on top.
+
 ## 0.15.2
 
 - **Improvement:** the reason an Action is unavailable shows only as a hover title on its disabled button, no longer as a line under it.
