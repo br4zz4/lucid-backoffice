@@ -781,4 +781,61 @@ class FieldUnlockIntegrationTest < PanelTest
     refute_equal 200, response.status unless body.empty?
     assert_empty unlock_events
   end
+
+  def configure_read_without_reveal
+    path = write_yaml(CLASSIFICATION)
+    configure_panel(permissions: PERMISSIONS) do |config|
+      config.classification_path = path
+      config.authorize = lambda { |operator, permission, _context|
+        (operator.id == 4 ? %i[run_action read browse view_dashboard view_tenant] : PERMISSIONS.fetch(operator.id, [])).include?(permission)
+      }
+    end
+  end
+
+  def test_form_with_read_but_without_reveal_keeps_the_field_locked_without_unlock
+    # arrange
+    configure_read_without_reveal
+    edit_accounts
+    account = create_account
+
+    # act
+    open_form("edit_accounts", account, operator: 4)
+
+    # assert
+    assert_response :ok
+    wrapper = locked_wrapper("role")
+    assert_equal [MASKED, nil], [wrapper.at_css("input")["value"], wrapper.at_css("input")["name"]]
+    assert_nil wrapper.at_css("button")
+    assert_nil unlock_url("role")
+    refute wrapper.key?("data-lb-unlock")
+    refute_includes response.body, CURRENT
+  end
+
+  def test_unlock_with_read_but_without_reveal_is_403
+    # arrange
+    configure_read_without_reveal
+    edit_accounts
+    account = create_account
+
+    # act
+    unlock("edit_accounts", account, "role", operator: 4)
+
+    # assert
+    assert_response :forbidden
+    refute_includes response.body, CURRENT
+    assert_empty unlock_events
+  end
+
+  def test_unlocked_with_read_but_without_reveal_is_discarded
+    # arrange
+    configure_read_without_reveal
+    edit_accounts
+    account = create_account
+
+    # act
+    run_with("edit_accounts", account, fields: { role: "hacked", nickname: "Zoe" }, unlocked: %w[role], operator: 4)
+
+    # assert
+    assert_equal [CURRENT, "Zoe"], account.reload.then { |a| [a.role, a.nickname] }
+  end
 end

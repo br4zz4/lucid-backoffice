@@ -1937,6 +1937,47 @@ class DataIntegrationTest < PanelTest
     end
     refute_includes list, SECRETS[:password_digest]
   end
+
+  def test_filter_chip_over_a_readable_column_is_not_marked_as_revealed
+    # arrange
+    configure_readable
+    insert_student(email: "alvo@x.test")
+
+    # act
+    run_query(criteria: { filters: { email: "alvo@x.test", guardian_id: "42" } })
+    chips = dom.css(".lb-chip").to_h { |chip| [chip.text.include?("email") ? "email" : "guardian_id", chip.at_css("span")] }
+
+    # assert
+    assert_equal %w[email guardian_id], chips.keys.sort
+    refute chips["email"].key?("data-lb-revealed")
+    refute chips["guardian_id"].key?("data-lb-revealed")
+    assert_empty dom.css("[data-lb-revealed]")
+  end
+
+  def test_secret_category_column_with_a_plain_name_stays_masked_with_read_allowed_for_everything
+    # arrange
+    connection.execute("ALTER TABLE public.students ADD COLUMN pix_key varchar")
+    path = write_yaml("students:\n  email: staff\n  pix_key: secret\n  status: public\n")
+    configure_panel(permissions: { 1 => %i[browse] }) do |config|
+      config.classification_path = path
+      config.categories = %w[public staff secret unclassified]
+      config.authorize = ->(_operator, permission, _context) { %i[browse read].include?(permission) }
+    end
+    insert_student(email: "equipe@x.test", pix_key: "chave-pix-privada-123")
+
+    # act
+    get LIST, headers: as(1)
+    in_list = response.body
+    shown = list_cell_nodes("pix_key").map { |node| node.text.strip }
+    get "/backoffice/data/students/1", headers: as(1)
+    in_detail = response.body
+
+    # assert
+    assert_equal [MASKED], shown
+    refute_includes in_list, "chave-pix-privada-123"
+    refute_includes in_detail, "chave-pix-privada-123"
+    assert_includes in_list, "equipe@x.test"
+  end
 end
 
 class TableCardsIntegrationTest < PanelTest

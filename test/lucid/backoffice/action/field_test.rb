@@ -636,4 +636,36 @@ class ActionFieldTest < ActionTest
     # assert
     assert_equal ["rotulo 1", "rotulo 2"], labels
   end
+
+  def test_read_permission_does_not_unlock_a_field_without_reveal
+    # arrange
+    configure_actions(permissions: %i[run_action read])
+    account = create_account(role: "teacher")
+    action = role_action.new(record: account, params: {})
+    operator = Operator.new(1)
+
+    # act
+    initial = action.initial_values
+    kept = action.with_locked_current({ role: "coordinator" }, unlocked: %w[role], operator: operator)
+    accepted = action.accepted_unlocks({ role: "coordinator" }, unlocked: %w[role], operator: operator)
+
+    # assert
+    assert_same Action::Field::LOCKED, initial[:role]
+    assert_equal "teacher", kept[:role]
+    assert_empty accepted
+  end
+
+  def test_runner_discards_the_submitted_value_when_the_operator_may_read_but_not_reveal
+    # arrange
+    configure_actions(permissions: %i[run_action read])
+    account = create_account(role: "teacher")
+    action_class = role_action
+
+    # act
+    snapshot = snapshot_for(action_class, record: account, params: { role: "teacher" })
+    result = run_action(action_class, record: account, params: { role: "coordinator" }, snapshot: snapshot, unlocked: %w[role])
+
+    # assert
+    assert_equal [:ok, "teacher"], [result.status, account.reload.role]
+  end
 end
