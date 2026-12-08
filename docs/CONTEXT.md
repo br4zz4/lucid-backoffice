@@ -16,14 +16,17 @@ _Avoid_: global area, public area.
 
 **Column category** — the privacy class of a column, from the classification YAML: `public`, a sensitive category (`contact`, `documents`, …), `unclassified`, or `secret`.
 
-**Masked column** — a column whose category is neither `public` nor revealed for the operator in the current context. Its value never leaves the server in clear.
+**Masked column** — a column whose category is neither `public`, nor readable, nor revealed for the operator in the current context. Its value never leaves the server in clear.
 
 **Hidden column** — a column the panel never shows nor lets anyone filter by: `secret` category or listed in a Resource's `hide`.
 
 **Reveal** — an operator unmasking, with a reason and for a limited time, every category they may reveal in one context. Recorded per category; ending it ends all of them.
 _Avoid_: unmask, unlock.
 
-**Visible column** — a column the operator can read right now: `public`, or masked but revealed. Only visible columns can be searched, filtered or sorted.
+**Readable category** — a sensitive category the host app lets an operator read without a Reveal, in one context (the `:read` permission). Not public: other operators may still see it masked. Needs no reason, has no deadline and is not part of the eye.
+_Avoid_: public, always revealed, open category.
+
+**Visible column** — a column the operator can read right now: `public`, of a readable category, or masked but revealed. Only visible columns can be searched, filtered or sorted.
 
 **Action** — the only way the panel writes to the app's data: declared in code, with a reason, a preview, a permission and an activity event.
 
