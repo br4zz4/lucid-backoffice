@@ -19,13 +19,7 @@ class BackofficeReleaseTest < Minitest::Test
     version = Lucid::Backoffice::VERSION
 
     # assert
-<<<<<<< HEAD
-    assert_equal "0.14.1", version
-||||||| parent of 0a387c7 (feat: link_button in resources)
-    assert_equal "0.14.0", version
-=======
     assert_equal "0.15.0", version
->>>>>>> 0a387c7 (feat: link_button in resources)
   end
 
   def test_changelog_has_a_0_13_0_section_mentioning_the_refresh
