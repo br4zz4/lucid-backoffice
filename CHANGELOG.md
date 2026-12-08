@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0
+
+- **Improvement:** the one-time secret screen (reset link) has consistent spacing: the warning sits right under the value and Copy and Continue share one row.
+
 ## 0.13.0
 
 - **Feature:** `refresh every:, while:` in a Resource reloads the record page while the row says so (for example a job `running`), pausing with the tab hidden or a dialog open.
