@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0
+
+- **Feature:** a `format: :text` card with a status tone (`ok`, `warn`, `danger`, `neutral`) shows a status dot before its value: it pulses on `warn` (in progress) and is solid green on `ok`. The value is smaller than a figure.
+
 ## 0.18.2
 
 - **Fix:** buttons no longer lift on hover, so a hovered button stays aligned with its neighbours.

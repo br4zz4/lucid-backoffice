@@ -27,7 +27,8 @@
     <% if card.partial %>
       <div class="lb-card-body"><%= partial_error ? Lucid::Backoffice::Card::BLANK : partial_html %></div>
     <% else %>
-      <p class="lb-card-value"><%= result.display %><% if result.trend %> <span class="lb-card-trend"><%= result.trend %></span><% end %></p>
+      <% status = card.format == :text && %w[ok warn danger neutral].include?(result.tone.to_s) %>
+      <p class="<%= status ? "lb-card-value lb-card-status" : "lb-card-value" %>"><% if status %><span class="lb-signal lb-signal-<%= result.tone %><%= " lb-signal-pulse" if result.tone.to_s == "warn" %>"><span class="lb-signal-dot" aria-hidden="true"></span></span><% end %><%= result.display %><% if result.trend %> <span class="lb-card-trend"><%= result.trend %></span><% end %></p>
     <% end %>
   <% end %>
 <% end %>

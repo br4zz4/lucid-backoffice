@@ -1339,6 +1339,67 @@ class CardsIntegrationTest < PanelTest
     assert_includes error.message, "boom partial"
   end
 
+  %w[ok danger neutral].each do |tone|
+    define_method("test_text_card_with_#{tone}_tone_renders_a_status_dot_without_pulse") do
+      # arrange
+      register_card(:status, format: :text, value: ->(_ctx) { "Active" }, tone: tone.to_sym)
+
+      # act
+      get "/backoffice", headers: as(1)
+
+      # assert
+      assert_response :success
+      value = card_nodes.first.at_css("p.lb-card-value.lb-card-status")
+      assert_equal "Active", value.text.squish
+      assert value.at_css("span.lb-signal.lb-signal-#{tone} span.lb-signal-dot")
+      assert_nil value.at_css(".lb-signal-pulse")
+    end
+  end
+
+  def test_text_card_with_warn_tone_renders_a_pulsing_status_dot
+    # arrange
+    register_card(:status, format: :text, value: ->(_ctx) { "Late" }, tone: :warn)
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_response :success
+    value = card_nodes.first.at_css("p.lb-card-value.lb-card-status")
+    assert_equal "Late", value.text.squish
+    assert value.at_css("span.lb-signal.lb-signal-warn.lb-signal-pulse span.lb-signal-dot")
+  end
+
+  def test_number_card_with_a_status_tone_renders_no_dot
+    # arrange
+    register_card(:count, format: :number, value: ->(_ctx) { 5 }, tone: :ok)
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_response :success
+    value = card_nodes.first.at_css("p.lb-card-value")
+    assert_equal "5", value.text.squish
+    assert_not_includes value["class"], "lb-card-status"
+    assert_nil value.at_css(".lb-signal-dot")
+  end
+
+  def test_text_card_without_tone_renders_no_dot
+    # arrange
+    register_card(:status, format: :text, value: ->(_ctx) { "Active" })
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_response :success
+    value = card_nodes.first.at_css("p.lb-card-value")
+    assert_equal "Active", value.text.squish
+    assert_not_includes value["class"], "lb-card-status"
+    assert_nil value.at_css(".lb-signal-dot")
+  end
+
   def test_stat_card_partial_without_a_result_renders_a_simple_card_with_a_delimited_number
     # arrange
     # act
