@@ -6,6 +6,9 @@
 - **Note:** the length mask `[texto, N caracteres]` now appears only on `text` columns over 40 characters; a longer `string` (and any value whose column type is unknown, such as Action previews and cards) shows `•••••`.
 - **Fix:** `lucid:backoffice:check` no longer reports the fields of an `editable` or `creatable` declared with `with:` as missing columns; they are attributes of the Command and need not exist in the table.
 - **Feature:** the confirmation of a `danger :high` Action (the reason and typing the tenant identifier or record id) happens in a modal opened by the danger button, with the identifier highlighted in the theme's `danger` color. The modal's submit stays disabled until the reason and the typed value are valid; Cancel, Esc or a click outside close it and clear the fields. The server still checks both.
+- **Feature:** Actions, `editable` and `creatable` open in a modal (preview, failure and secret inside it; success closes it and goes to the destination); without JavaScript the page flow remains. See `docs/actions.md`.
+- **Feature:** `danger :high, confirm: :column` asks to type the value of a column of the record instead of the id; the server refuses a wrong value and a column that does not exist fails with `ConfigurationConflict`.
+- **Feature:** `refresh every:, while:` in a Resource reloads the record page while the row says so (for example a job `running`), pausing with the tab hidden or a dialog open.
 - **Note:** the I18n key `lucid_backoffice.type_to_confirm` is now `type_to_confirm_html` and wraps `%{expected}` in `<strong class="lb-confirm-word">`. Apps that overrode the old key must rename it.
 
 ## 0.11.0
