@@ -948,7 +948,19 @@ class ResourceTest < DataTest
     refute_nil resource.app_link_declaration
   end
 
+  def teardown
+    super
+    return unless @defined_student
+
+    Object.send(:remove_const, :Student)
+    @defined_student = false
+  end
+
   def configure_impersonatable(find_user: true, sign_in: true)
+    unless Object.const_defined?(:Student)
+      Object.const_set(:Student, Class.new(ActiveRecord::Base) { self.table_name = "students" })
+      @defined_student = true
+    end
     configure_minimal do |config|
       config.impersonation.find_user = ->(_tenant, _id) { nil } if find_user
       config.impersonation.sign_in = ->(_controller, _user) { nil } if sign_in
