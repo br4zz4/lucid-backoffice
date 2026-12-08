@@ -1,6 +1,6 @@
 ---
 title: lucid-backoffice — categorias legíveis sem revelação e máscara de tamanho só em text
-status: proposed
+status: done
 created: 2026-12-07
 updated: 2026-12-07
 owner: "@oporpino"
@@ -121,25 +121,25 @@ Merge in this order: #<pr1> #<pr2>
 
 # definition of done
 
-- [ ] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
-- [ ] Testes automáticos passando — `test.diff` e lint locais verdes e CI do PR verde (a suíte completa roda só no CI, nunca local)
-- [ ] Toda task do "how" executada
-- [ ] Documentação atualizada (`docs/masking-and-reveals.md`, `docs/configuration.md`, template do install, `CHANGELOG.md`, `docs/CONTEXT.md` já atualizado)
-- [ ] Staging: `staging: none` (gem sem staging; a tela é validada no consumidor)
-- [ ] Banner `FINISHED` impresso como última saída (`br4zz4:finish`, Step 7), só com todos os itens acima marcados
-- [ ] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
-- [ ] Último PR liga a funcionalidade e remove código temporário (não há código temporário: a release publica as duas mudanças)
-- [ ] Cenário "lê categoria legível sem revelar": teste de integração com `:read` concedida, valor em claro na lista e no registro, sem `data-lb-revealed`, olho sem revelação
-- [ ] Cenário "buscável, filtrável e ordenável": teste com busca, filtro e ordenação por coluna legível sem critério ignorado
-- [ ] Cenário "sem :read": teste com valor `•••••`, coluna fora do filtro e busca sem resultado
-- [ ] Cenário "por contexto": teste com `:read` só em `tenant: nil` e coluna mascarada dentro de uma escola
-- [ ] Cenário "unclassified e secret": teste de `Visibility.readable` nunca devolvendo `unclassified`/`public` e coluna secret oculta
-- [ ] Cenário "fora da lista": testes de preview, card, App link e `ImpersonationMask` com categoria legível; campo de Action continua travado
-- [ ] Cenário "string longa": teste de `Mask.call` com `:string` de 43 caracteres devolvendo `•••••`
-- [ ] Cenário "text longo": teste de `Mask.call` com `:text` de 120 caracteres devolvendo `[texto, 120 caracteres]` e de 40 devolvendo `•••••`
-- [ ] Cenário "sem tipo de coluna": teste de preview e card com texto longo devolvendo `•••••`
-- [ ] `:read` em `Authorization::PERMISSIONS`
-- [ ] Tag `v<versão>` publicada no remoto
+- [x] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
+- [x] Testes automáticos passando — `test.diff` e lint locais verdes e CI do PR verde (a suíte completa roda só no CI, nunca local)
+- [x] Toda task do "how" executada
+- [x] Documentação atualizada (`docs/masking-and-reveals.md`, `docs/configuration.md`, template do install, `CHANGELOG.md`, `docs/CONTEXT.md` já atualizado)
+- [x] Staging: `staging: none` (gem sem staging; a tela é validada no consumidor) (sem staging declarado)
+- [x] Banner `FINISHED` impresso como última saída (`br4zz4:finish`, Step 7), só com todos os itens acima marcados
+- [x] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
+- [x] Último PR liga a funcionalidade e remove código temporário (não há código temporário: a release publica as duas mudanças)
+- [x] Cenário "lê categoria legível sem revelar": teste de integração com `:read` concedida, valor em claro na lista e no registro, sem `data-lb-revealed`, olho sem revelação
+- [x] Cenário "buscável, filtrável e ordenável": teste com busca, filtro e ordenação por coluna legível sem critério ignorado
+- [x] Cenário "sem :read": teste com valor `•••••`, coluna fora do filtro e busca sem resultado
+- [x] Cenário "por contexto": teste com `:read` só em `tenant: nil` e coluna mascarada dentro de uma escola
+- [x] Cenário "unclassified e secret": teste de `Visibility.readable` nunca devolvendo `unclassified`/`public` e coluna secret oculta
+- [x] Cenário "fora da lista": testes de preview, card, App link e `ImpersonationMask` com categoria legível; campo de Action continua travado
+- [x] Cenário "string longa": teste de `Mask.call` com `:string` de 43 caracteres devolvendo `•••••`
+- [x] Cenário "text longo": teste de `Mask.call` com `:text` de 120 caracteres devolvendo `[texto, 120 caracteres]` e de 40 devolvendo `•••••`
+- [x] Cenário "sem tipo de coluna": teste de preview e card com texto longo devolvendo `•••••`
+- [x] `:read` em `Authorization::PERMISSIONS`
+- [x] Tag `v<versão>` publicada no remoto (v0.12.0, evidência: git ls-remote --tags origin v0.12.0)
 
 ## documentation
 
