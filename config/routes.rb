@@ -22,6 +22,7 @@ Lucid::Backoffice::Engine.routes.draw do
     post "data/:table/query", to: "records#query", as: :tenant_table_query
     get "data/:table/:id", to: "records#show", as: :tenant_record
     get "data/:table/:id/app", to: "app_links#record", as: :tenant_record_app_link
+    get "data/:table/:id/go/:button_key", to: "link_buttons#show", as: :tenant_record_link_button
     get "app", to: "app_links#tenant", as: :tenant_app_link
   end
 
@@ -30,4 +31,5 @@ Lucid::Backoffice::Engine.routes.draw do
   post "data/:table/query", to: "records#query", as: :table_query
   get "data/:table/:id", to: "records#show", as: :record
   get "data/:table/:id/app", to: "app_links#record", as: :record_app_link
+  get "data/:table/:id/go/:button_key", to: "link_buttons#show", as: :record_link_button
 end

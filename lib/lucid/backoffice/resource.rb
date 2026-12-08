@@ -434,6 +434,27 @@ module Lucid
           @app_link
         end
 
+        # A button in the panel that leads to another screen of the panel: on the record, next to the actions, and at
+        # the end of each row. +path+ starts with one +/+ and is relative to the panel root, with +{column}+
+        # placeholders read from the row and escaped. It is offered only while every column it reads is public or
+        # revealed and the operator has +permission+ (default +:browse+) in the context of the table.
+        #
+        #   link_button :enter, label: "Enter school", icon: :log_in, path: "/tenants/{subdomain}"
+        def link_button(key, label:, path:, icon: nil, permission: :browse)
+          where = "#{name || self}: link_button #{key.inspect}"
+          raise Error::ConfigurationConflict, "#{where} path #{path.inspect} must start with one / (not //)" unless path.is_a?(String) && path.match?(AppLink::RELATIVE)
+
+          button = LinkButton.new(key: key.to_sym, label: label, icon: icon, permission: permission,
+                                  declaration: AppLink::Declaration.new(template: path, tenant_column: nil, from: [], block: nil))
+          reject_hidden!(:link_button, button.declaration.columns)
+          (@link_buttons ||= []).reject! { |existing| existing.key == button.key }
+          @link_buttons << button
+        end
+
+        def link_buttons
+          @link_buttons || []
+        end
+
         def association(name, table:, foreign_key:)
           (@associations ||= []) << Association.new(name: name.to_sym, table: table.to_s, foreign_key: foreign_key.to_s)
         end
