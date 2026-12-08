@@ -1595,8 +1595,8 @@ class DataIntegrationTest < PanelTest
     source = File.read(File.expand_path("../../app/assets/lucid_backoffice.css", __dir__)).gsub(%r{/\*.*?\*/}m, "")
 
     # act
-    block = source[/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{(.*?\})\s*\}/m, 1].to_s
-    rule = block[/[^{}]*\.lb-signal-pulse[^{}]*\{[^}]*\}/m].to_s
+    blocks = source.scan(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{((?:[^{}]*\{[^}]*\})*)\s*\}/m).flatten
+    rule = blocks.filter_map { |block| block[/[^{}]*\.lb-signal-pulse[^{}]*\{[^}]*\}/m] }.join
 
     # assert
     assert_includes rule, "animation"
