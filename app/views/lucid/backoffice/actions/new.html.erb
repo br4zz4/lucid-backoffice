@@ -3,7 +3,7 @@
 <% if @reason %>
   <p class="lb-flash lb-flash-warn"><%= @reason %></p>
 <% else %>
-  <% expected = @action_class.danger == :high ? (current_tenant ? tenancy.identifier(current_tenant) : @record&.id) : nil %>
+  <% expected = @action_class.expected_confirmation(@record, current_tenant) %>
   <%= form_with url: lb_routes.preview_action_path(action_key: @action_class.key), method: :post, class: "lb-action-form", data: { lb_action_form: true, lb_expected: expected.to_s } do %>
     <%= hidden_field_tag :record_id, params[:record_id] %>
     <%= hidden_field_tag :tenant_id, params[:tenant_id] %>

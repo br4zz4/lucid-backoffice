@@ -86,7 +86,7 @@ module Lucid
         def confirmed?(action_class, record, tenant, confirmation)
           return true unless action_class.danger == :high
 
-          expected = tenant ? Tenancy.adapter.identifier(tenant) : record&.id
+          expected = action_class.expected_confirmation(record, tenant)
           expected.to_s != "" && confirmation.to_s == expected.to_s
         end
 
