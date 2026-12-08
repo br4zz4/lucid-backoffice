@@ -13,13 +13,13 @@ class BackofficeReleaseTest < Minitest::Test
     assert_operator Gem::Version.new(version), :>=, Gem::Version.new("0.4.0")
   end
 
-  def test_version_is_0_12_0
+  def test_version_is_0_13_0
     # arrange
     # act
     version = Lucid::Backoffice::VERSION
 
     # assert
-    assert_equal "0.12.0", version
+    assert_equal "0.13.0", version
   end
 
   def test_changelog_has_a_0_12_0_section_mentioning_the_modal_and_the_renamed_i18n_key
