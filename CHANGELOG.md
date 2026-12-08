@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.1
+
+- **Improvement:** the App link icon is the last item of the page header actions, as it already is on each row.
+
+
 ## 0.16.0
 
 - **Feature:** `require_reason` in an Action makes its reason mandatory even when `config.require_reason` waives the reason of its kind: the modal shows the reason field, the server refuses a blank or too short reason, and the fixed text `reason disabled` is never recorded for it. Also available inside the block of `destroyable`, `editable` and `creatable`. An Action without it keeps following the config. See `docs/actions.md`.

@@ -14,9 +14,9 @@
   </div>
   <div class="lb-page-actions">
     <% local_assigns.fetch(:link_buttons, []).each do |button, path| %><a class="lb-button lb-button-secondary lb-link-button" href="<%= path %>"><%= Lucid::Backoffice::Icons.svg(button.icon) if button.icon %><%= button.text %></a><% end %>
-    <% if local_assigns[:app_link] %><%= render "lucid/backoffice/ui/app_link", path: app_link %><% end %>
     <% if local_assigns[:target] %>
       <%= render "lucid/backoffice/ui/actions", target: target, record: local_assigns[:record], tenant: local_assigns[:tenant], collection: local_assigns.fetch(:collection, false) %>
     <% end %>
+    <% if local_assigns[:app_link] %><%= render "lucid/backoffice/ui/app_link", path: app_link %><% end %>
   </div>
 </div>
