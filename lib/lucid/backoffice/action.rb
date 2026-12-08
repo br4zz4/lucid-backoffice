@@ -83,8 +83,34 @@ module Lucid
           name ? @permission = name.to_sym : (@permission || :run_action)
         end
 
-        def danger(level = nil)
-          level ? @danger = level.to_sym : (@danger || :normal)
+        # @param level [Symbol] +:high+ asks the operator to type a confirmation before running
+        # @param confirm [Symbol] the column of the record whose value must be typed instead of the id
+        def danger(level = nil, confirm: nil)
+          return(@danger || :normal) unless level
+
+          @confirm_column = confirm.to_sym if confirm
+          @danger = level.to_sym
+        end
+
+        def confirm_column
+          @confirm_column
+        end
+
+        # @return [String, Integer, nil] what the operator must type for a +danger :high+ action: the +confirm+ column
+        #   of the record, the identifier of the tenant, or the record id; nil when the action is not high danger
+        # @raise [Error::ConfigurationConflict] when the +confirm+ column is not an attribute of the record
+        def expected_confirmation(record, tenant)
+          return nil unless danger == :high
+
+          if confirm_column
+            unless record.respond_to?(confirm_column)
+              raise Error::ConfigurationConflict, "confirm column #{confirm_column.inspect} is not an attribute of #{target}"
+            end
+
+            return record.public_send(confirm_column).to_s
+          end
+
+          tenant ? Tenancy.adapter.identifier(tenant) : record&.id
         end
 
         # Which setting of +config.require_reason+ governs this action's reason (+:action+, +:reveal+ or
