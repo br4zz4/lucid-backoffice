@@ -206,7 +206,7 @@
 .lb .lb-button-ghost { background: transparent; border-color: transparent; color: var(--lb-muted); box-shadow: none; }
 .lb .lb-button-ghost:hover { color: var(--lb-text); background: var(--lb-raised); filter: none; }
 .lb-button:disabled { background: var(--lb-raised); border-color: var(--lb-border); color: var(--lb-muted); cursor: not-allowed; transform: none; filter: none; box-shadow: none; opacity: .6; }
-.lb-button[aria-disabled="true"] { background: transparent; border: 1px dashed var(--lb-border); color: var(--lb-muted); cursor: not-allowed; transform: none; filter: none; box-shadow: none; }
+.lb-button[aria-disabled="true"] { background: color-mix(in srgb, var(--lb-muted) 14%, var(--lb-surface)); border: 1px dashed var(--lb-border); color: var(--lb-muted); cursor: not-allowed; transform: none; filter: none; box-shadow: none; }
 
 .lb-section { margin-top: 2rem; padding: 1.4rem 1.6rem; border: 1px solid var(--lb-border); border-radius: 16px; background: var(--lb-surface); }
 .lb-section > h2 { display: flex; align-items: center; gap: .6rem; margin-bottom: .9rem; color: var(--lb-muted); font-family: var(--lb-font-sans); font-size: .72rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
@@ -302,7 +302,8 @@
 .lb .lb-menu-list a.lb-menu-item { color: var(--lb-text); text-decoration: none; }
 .lb-menu-list a.lb-menu-item:hover { background: var(--lb-raised); }
 .lb .lb-menu-list a.lb-menu-danger { color: var(--lb-danger); }
-.lb-menu-item[aria-disabled="true"] { color: var(--lb-muted); cursor: not-allowed; }
+.lb-menu-item[aria-disabled="true"] { color: var(--lb-muted); background: color-mix(in srgb, var(--lb-muted) 14%, transparent); cursor: not-allowed; }
+.lb-menu-toggle .lb-icon { margin-right: 0; }
 .lb-menu-item small { display: block; }
 
 .lb-empty { padding: 3rem 1rem; border: 1px dashed var(--lb-border-strong); border-radius: var(--lb-radius); color: var(--lb-muted); text-align: center; }

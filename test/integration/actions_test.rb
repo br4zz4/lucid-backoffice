@@ -1459,6 +1459,7 @@ class ActionsIntegrationTest < PanelTest
     # assert
     assert_includes classes, "lb-button"
     assert_includes classes, "lb-button-secondary"
+    assert_includes classes, "lb-menu-toggle"
   end
 
   def test_action_form_execute_is_primary_and_cancel_is_ghost
@@ -1504,7 +1505,10 @@ class ActionsIntegrationTest < PanelTest
 
     # assert
     assert_equal 1, direct_buttons.size
-    assert_equal I18n.t("lucid_backoffice.more_actions"), menu.at_css("summary").text.strip
+    assert_empty menu.at_css("summary").text.strip
+    assert menu.at_css("summary svg.lb-icon")
+    assert_equal I18n.t("lucid_backoffice.more_actions"), menu.at_css("summary")["aria-label"]
+    assert_equal I18n.t("lucid_backoffice.more_actions"), menu.at_css("summary")["title"]
     assert_equal 3, menu.css(".lb-menu-list a").size
     assert_equal ["Ação 0", "Ação 1", "Ação 2", "Ação 3"], labels.sort
     assert menu.css(".lb-menu-list a").all? { |link| link["href"].include?("/actions/") }
