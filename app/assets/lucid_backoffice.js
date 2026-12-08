@@ -211,6 +211,15 @@ function lbBindLockedFields(root) {
 
 document.addEventListener("DOMContentLoaded", function () { lbBindLockedFields(document); });
 
+document.addEventListener("DOMContentLoaded", function () {
+  var marker = document.querySelector("[data-lb-refresh]");
+  var seconds = marker ? parseInt(marker.getAttribute("data-lb-refresh"), 10) : 0;
+  if (!seconds) { return; }
+  setInterval(function () {
+    if (document.visibilityState === "visible" && !document.querySelector("dialog[open]")) { window.location.reload(); }
+  }, seconds * 1000);
+});
+
 function lbActionDialog() {
   var dialog = document.querySelector("[data-lb-action-dialog]");
   return dialog && typeof dialog.showModal === "function" ? dialog : null;

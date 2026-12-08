@@ -6,6 +6,7 @@
       crumbs: lb_context_crumbs + [[t("lucid_backoffice.data"), data_url], [params[:table], table_link(params[:table])], ["##{params[:id]}", nil]],
       target: (record_model && record_model < ActiveRecord::Base ? params[:table] : nil), record: record, tenant: current_tenant,
       app_link: (lb_app_link_offered?(params[:table]) ? lb_record_app_link_path(params[:table], params[:id]) : nil) %>
+<% if @refresh_seconds %><span hidden data-lb-refresh="<%= @refresh_seconds %>"></span><% end %>
 <%= render "lucid/backoffice/ui/cards", results: @cards, ctx: @ctx %>
 <dl class="lb-detail">
   <% @cells.each do |cell| %>

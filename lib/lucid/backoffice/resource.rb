@@ -143,6 +143,34 @@ module Lucid
           @search || []
         end
 
+        MIN_REFRESH_SECONDS = 5
+
+        # Reloads the record page every +every+ seconds (an Integer or a Duration, at least 5) while the lambda
+        # +while:+ answers true for the row (the raw columns of the record, string keys); without +while:+ it never stops.
+        def refresh(every:, while: nil)
+          seconds = every.to_i
+          raise Error::ConfigurationConflict, "#{name || self}: refresh every: must be at least #{MIN_REFRESH_SECONDS} seconds" if seconds < MIN_REFRESH_SECONDS
+
+          @refresh = { every: seconds, while: binding.local_variable_get(:while) }
+        end
+
+        def refresh_config
+          @refresh
+        end
+
+        # @return [Integer, nil] the seconds until the next reload of the record page, nil when it should not reload
+        def refresh_seconds(row)
+          return nil unless @refresh
+
+          condition = @refresh[:while]
+          return @refresh[:every] if condition.nil? || condition.call(row)
+
+          nil
+        rescue StandardError => e
+          Rails.error.report(e, handled: true)
+          nil
+        end
+
         def filter(name)
           (@filters ||= []) << name.to_sym
         end
