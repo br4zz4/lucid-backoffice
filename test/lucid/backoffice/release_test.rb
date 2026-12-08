@@ -13,13 +13,38 @@ class BackofficeReleaseTest < Minitest::Test
     assert_operator Gem::Version.new(version), :>=, Gem::Version.new("0.4.0")
   end
 
-  def test_version_is_0_12_0
+  def test_version_is_0_13_0
     # arrange
     # act
     version = Lucid::Backoffice::VERSION
 
     # assert
-    assert_equal "0.12.0", version
+    assert_equal "0.13.0", version
+  end
+
+  def test_changelog_has_a_0_13_0_section_mentioning_the_refresh
+    # arrange
+    changelog = File.read(File.join(ROOT, "CHANGELOG.md"))
+
+    # act
+    section = changelog[/^## 0\.13\.0\n(.*?)(?=^## |\z)/m, 1]
+
+    # assert
+    assert section, "CHANGELOG.md has no section for 0.13.0"
+    assert_includes section, "refresh every:"
+    assert_operator changelog.index("## 0.13.0"), :<, changelog.index("## 0.12.0")
+  end
+
+  def test_changelog_0_12_0_section_mentions_the_confirmation_by_column
+    # arrange
+    changelog = File.read(File.join(ROOT, "CHANGELOG.md"))
+
+    # act
+    section = changelog[/^## 0\.12\.0\n(.*?)(?=^## |\z)/m, 1]
+
+    # assert
+    assert section, "CHANGELOG.md has no section for 0.12.0"
+    assert_includes section, "danger :high, confirm:"
   end
 
   def test_changelog_has_a_0_12_0_section_mentioning_the_modal_and_the_renamed_i18n_key
