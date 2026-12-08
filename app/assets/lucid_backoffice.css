@@ -245,8 +245,17 @@
 .lb-confirm-word { color: var(--lb-danger); background: color-mix(in srgb, var(--lb-danger) 10%, transparent); font-family: var(--lb-font-mono); font-weight: 700; text-transform: none; letter-spacing: 0; padding: .05rem .35rem; border-radius: 6px; }
 .lb-action-dialog { width: min(42rem, 94vw); max-height: 90vh; overflow: auto; padding: 0; border: 1px solid var(--lb-border-strong); border-radius: 16px; background: var(--lb-surface); color: var(--lb-text); box-shadow: 0 30px 80px rgb(0 0 0 / .45); }
 .lb-action-dialog::backdrop { background: rgb(0 0 0 / .55); backdrop-filter: blur(3px); }
-.lb-action-dialog-body { padding: 1.3rem 1.4rem; }
-.lb-action-dialog-body h1 { margin-top: 0; }
+.lb-action-dialog { overflow: hidden; }
+.lb-action-dialog[open] { display: flex; flex-direction: column; }
+.lb-action-dialog-body { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0; }
+.lb-action-dialog-body > .lb-flash { margin: 1rem 1.4rem 0; }
+.lb-action-dialog .lb-action-form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.lb-action-dialog .lb-modal-head { flex: none; margin: 0; padding: 1.1rem 1.4rem .7rem; font-size: 1.15rem; }
+.lb-action-dialog .lb-modal-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem 1.4rem; display: flex; flex-direction: column; gap: .9rem; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1rem, #000 calc(100% - 1rem), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 1rem, #000 calc(100% - 1rem), transparent 100%); }
+.lb-action-dialog .lb-modal-foot { flex: none; padding: .9rem 1.4rem; border-top: 1px solid var(--lb-border); background: var(--lb-surface); }
+.lb-action-dialog .lb-button { box-shadow: none; }
+.lb-modal-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.lb-modal-scroll { display: flex; flex-direction: column; gap: .9rem; }
 .lb-dialog-body { padding: 1.3rem 1.4rem; }
 .lb-dialog-body h2 { margin: 0 0 .35rem; font-size: 1.15rem; }
 .lb-dialog-body p { margin: .2rem 0 .9rem; color: var(--lb-muted); font-size: .87rem; }

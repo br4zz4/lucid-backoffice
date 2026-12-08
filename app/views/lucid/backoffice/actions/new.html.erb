@@ -1,63 +1,42 @@
 <% if lb_modal? && flash[:alert] %><p class="lb-flash lb-flash-error"><%= flash[:alert] %></p><% end %>
-<h1><%= @action_class.label %></h1>
+<h1 class="lb-modal-head"><%= @action_class.label %></h1>
 <% if @reason %>
   <p class="lb-flash lb-flash-warn"><%= @reason %></p>
 <% else %>
   <% expected = @action_class.expected_confirmation(@record, current_tenant) %>
   <%= form_with url: lb_routes.preview_action_path(action_key: @action_class.key), method: :post, class: "lb-action-form", data: { lb_action_form: true, lb_expected: expected.to_s } do %>
+    <% reason_needed = Lucid::Backoffice.configuration.reason_required?(@action_class.reason_kind) %>
+    <% run_path = lb_routes.run_action_path(action_key: @action_class.key) %>
+    <% has_submits = @action_class.submits.any? %>
+    <% options = has_submits && @snapshot ? @action.available_submits : [] %>
     <%= hidden_field_tag :record_id, params[:record_id] %>
     <%= hidden_field_tag :tenant_id, params[:tenant_id] %>
-    <% @action_class.fields.each_value do |field| %><%= render "lucid/backoffice/actions/field", field: field, action: @action, initial: @initial, locked: @locked, unlocked: @unlocked || [] %><% end %>
-    <%= submit_tag t("lucid_backoffice.preview"), class: "lb-button lb-button-primary", name: nil %>
-    <%= link_to t("lucid_backoffice.cancel"), lb_back_url, class: "lb-button lb-button-ghost", data: { lb_modal_close: true } %>
-    <% if @invalid %><p class="lb-flash lb-flash-error"><%= @invalid %></p><% end %>
-    <% if @snapshot %>
-      <%= render "lucid/backoffice/actions/preview", changes: @changes, listings: @listings %>
-      <% reason_needed = Lucid::Backoffice.configuration.reason_required?(@action_class.reason_kind) %>
-      <% run_path = lb_routes.run_action_path(action_key: @action_class.key) %>
-      <% has_submits = @action_class.submits.any? %>
-      <% options = has_submits ? @action.available_submits : [] %>
-      <%= hidden_field_tag :snapshot, @snapshot %>
-      <% if @nonce %><%= hidden_field_tag :nonce, @nonce %><% end %>
-      <% if expected %>
-        <% if has_submits %>
-          <% options.each do |option| %>
-            <%= button_tag option[:label], type: "button", class: "lb-button lb-button-danger", data: { lb_confirm_open: true, lb_submit_value: option[:key] } %>
-          <% end %>
-        <% else %>
-          <%= button_tag t("lucid_backoffice.execute"), type: "button", class: "lb-button lb-button-danger", data: { lb_confirm_open: true } %>
-        <% end %>
-        <% if !has_submits || options.any? %>
-        <dialog class="lb-reveal-dialog lb-confirm-dialog" data-lb-confirm-dialog>
-          <div class="lb-dialog-body">
-            <h2><%= @action_class.label %></h2>
-            <% if reason_needed %>
-              <label><%= t("lucid_backoffice.reason") %></label>
-              <%= text_field_tag :reason, nil, minlength: Lucid::Backoffice.configuration.reveal_reason_min, required: true, data: { lb_reason: true } %>
-            <% end %>
-            <label><%= t("lucid_backoffice.type_to_confirm_html", expected: expected) %></label>
-            <%= text_field_tag :confirmation, nil, autocomplete: "off", data: { lb_confirmation: true } %>
-          </div>
-          <div class="lb-dialog-foot">
-            <%= button_tag t("lucid_backoffice.cancel"), type: "button", class: "lb-button lb-button-ghost", data: { lb_confirm_cancel: true } %>
-            <% if has_submits %>
-              <% if options.any? %>
-                <%= button_tag options.first[:label], type: "submit", class: "lb-button lb-button-danger", formmethod: :post, formaction: run_path,
-                               disabled: true, name: "submit", value: options.first[:key], data: { lb_submit: true } %>
-              <% end %>
-            <% else %>
-              <%= button_tag t("lucid_backoffice.execute"), type: "submit", class: "lb-button lb-button-danger", formmethod: :post, formaction: run_path,
-                             disabled: true, data: { lb_submit: true } %>
-            <% end %>
-          </div>
-        </dialog>
-        <% end %>
-      <% else %>
-        <% if reason_needed %>
+    <div class="lb-modal-scroll">
+      <% @action_class.fields.each_value do |field| %><%= render "lucid/backoffice/actions/field", field: field, action: @action, initial: @initial, locked: @locked, unlocked: @unlocked || [] %><% end %>
+      <% if @invalid %><p class="lb-flash lb-flash-error"><%= @invalid %></p><% end %>
+      <% if @snapshot %>
+        <%= render "lucid/backoffice/actions/preview", changes: @changes, listings: @listings %>
+        <%= hidden_field_tag :snapshot, @snapshot %>
+        <% if @nonce %><%= hidden_field_tag :nonce, @nonce %><% end %>
+        <% if !expected && reason_needed %>
           <label><%= t("lucid_backoffice.reason") %></label>
           <%= text_field_tag :reason, nil, minlength: Lucid::Backoffice.configuration.reveal_reason_min, required: true, data: { lb_reason: true } %>
         <% end %>
-        <% if has_submits %>
+      <% end %>
+    </div>
+    <div class="lb-modal-foot">
+      <%= link_to t("lucid_backoffice.cancel"), lb_back_url, class: "lb-button lb-button-ghost", data: { lb_modal_close: true } %>
+      <%= submit_tag t("lucid_backoffice.preview"), class: "lb-button lb-button-primary", name: nil %>
+      <% if @snapshot %>
+        <% if expected %>
+          <% if has_submits %>
+            <% options.each do |option| %>
+              <%= button_tag option[:label], type: "button", class: "lb-button lb-button-danger", data: { lb_confirm_open: true, lb_submit_value: option[:key] } %>
+            <% end %>
+          <% else %>
+            <%= button_tag t("lucid_backoffice.execute"), type: "button", class: "lb-button lb-button-danger", data: { lb_confirm_open: true } %>
+          <% end %>
+        <% elsif has_submits %>
           <% options.each do |option| %>
             <%= button_tag option[:label], type: "submit", class: "lb-button lb-button-primary", formmethod: :post, formaction: run_path,
                            disabled: reason_needed, name: "submit", value: option[:key], data: { lb_submit: true } %>
@@ -67,6 +46,31 @@
                          disabled: reason_needed, name: nil, data: { lb_submit: true } %>
         <% end %>
       <% end %>
+    </div>
+    <% if @snapshot && expected && (!has_submits || options.any?) %>
+      <dialog class="lb-reveal-dialog lb-confirm-dialog" data-lb-confirm-dialog>
+        <div class="lb-dialog-body">
+          <h2><%= @action_class.label %></h2>
+          <% if reason_needed %>
+            <label><%= t("lucid_backoffice.reason") %></label>
+            <%= text_field_tag :reason, nil, minlength: Lucid::Backoffice.configuration.reveal_reason_min, required: true, data: { lb_reason: true } %>
+          <% end %>
+          <label><%= t("lucid_backoffice.type_to_confirm_html", expected: expected) %></label>
+          <%= text_field_tag :confirmation, nil, autocomplete: "off", data: { lb_confirmation: true } %>
+        </div>
+        <div class="lb-dialog-foot">
+          <%= button_tag t("lucid_backoffice.cancel"), type: "button", class: "lb-button lb-button-ghost", data: { lb_confirm_cancel: true } %>
+          <% if has_submits %>
+            <% if options.any? %>
+              <%= button_tag options.first[:label], type: "submit", class: "lb-button lb-button-danger", formmethod: :post, formaction: run_path,
+                             disabled: true, name: "submit", value: options.first[:key], data: { lb_submit: true } %>
+            <% end %>
+          <% else %>
+            <%= button_tag t("lucid_backoffice.execute"), type: "submit", class: "lb-button lb-button-danger", formmethod: :post, formaction: run_path,
+                           disabled: true, data: { lb_submit: true } %>
+          <% end %>
+        </div>
+      </dialog>
     <% end %>
   <% end %>
 <% end %>

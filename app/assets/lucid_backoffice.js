@@ -260,7 +260,7 @@ function lbModalFetch(url, options) {
       lbBindLockedFields(body);
       lbBindConfirmDialogs(body);
       if (!dialog.open) { dialog.showModal(); }
-      var first = body.querySelector("input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled])");
+      var first = body.querySelector(".lb-modal-scroll [data-lb-reason]") || body.querySelector("[data-lb-confirm-open], [data-lb-submit]:not([disabled])") || body.querySelector("input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled])");
       if (first) { first.focus(); }
     });
   });
