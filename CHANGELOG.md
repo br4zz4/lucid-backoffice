@@ -1,11 +1,10 @@
 # Changelog
 
-## Unreleased
-
-- **Fix:** `lucid:backoffice:check` no longer reports the fields of an `editable` or `creatable` declared with `with:` as missing columns; they are attributes of the Command and need not exist in the table.
-
 ## 0.12.0
 
+- **Feature:** readable categories. The permission `:read` (asked with `{ tenant:, category: }`, denied by default) lets the app release a sensitive category for an operator to read without revealing it: values in clear on lists, records, Action previews, cards, App links and impersonation, searchable, filterable and sortable, with no Reveal, no activity event and no eye. It never opens a locked field of an Action and never applies to `public`, `unclassified` or `secret`. See `docs/masking-and-reveals.md`.
+- **Note:** the length mask `[texto, N caracteres]` now appears only on `text` columns over 40 characters; a longer `string` (and any value whose column type is unknown, such as Action previews and cards) shows `•••••`.
+- **Fix:** `lucid:backoffice:check` no longer reports the fields of an `editable` or `creatable` declared with `with:` as missing columns; they are attributes of the Command and need not exist in the table.
 - **Feature:** the confirmation of a `danger :high` Action (the reason and typing the tenant identifier or record id) happens in a modal opened by the danger button, with the identifier highlighted in the theme's `danger` color. The modal's submit stays disabled until the reason and the typed value are valid; Cancel, Esc or a click outside close it and clear the fields. The server still checks both.
 - **Note:** the I18n key `lucid_backoffice.type_to_confirm` is now `type_to_confirm_html` and wraps `%{expected}` in `<strong class="lb-confirm-word">`. Apps that overrode the old key must rename it.
 

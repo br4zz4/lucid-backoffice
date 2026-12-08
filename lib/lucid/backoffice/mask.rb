@@ -25,7 +25,7 @@ module Lucid
         return NUMBER if NUMBER_TYPES.include?(type)
 
         text = value.to_s
-        text.length > LONG_TEXT ? "[texto, #{text.length} caracteres]" : TEXT
+        type == :text && text.length > LONG_TEXT ? "[texto, #{text.length} caracteres]" : TEXT
       end
     end
   end

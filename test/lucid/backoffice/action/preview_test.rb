@@ -96,6 +96,19 @@ class ActionPreviewTest < ActionTest
     assert_equal [Lucid::Backoffice::Mask::TEXT, Lucid::Backoffice::Mask::TEXT], [change.before, change.after]
   end
 
+  def test_masked_long_text_is_fully_masked_without_its_length
+    # arrange
+    preview = preview()
+    preview.changes << Lucid::Backoffice::Action::Preview::Change.new(label: "Account #1 bio", before: "a" * 60, after: "b" * 70, category: "contact")
+
+    # act
+    change = preview.masked.first
+
+    # assert
+    assert_equal [Lucid::Backoffice::Mask::TEXT, Lucid::Backoffice::Mask::TEXT], [change.before, change.after]
+    refute_match(/texto|caracteres/, change.to_h.inspect)
+  end
+
   def test_masked_never_leaks_the_raw_values
     # arrange
     configure_actions
