@@ -46,6 +46,13 @@ document.addEventListener("DOMContentLoaded", function () {
         if (fields.length > 0) { fields[0].focus(); }
       });
     });
+    fields.forEach(function (field) {
+      field.addEventListener("keydown", function (event) {
+        if (event.key !== "Enter") { return; }
+        event.preventDefault();
+        if (submit && !submit.disabled) { submit.click(); }
+      });
+    });
     if (cancel) { cancel.addEventListener("click", function () { dialog.close(); }); }
     dialog.addEventListener("click", function (event) { if (event.target === dialog) { dialog.close(); } });
     dialog.addEventListener("close", function () {

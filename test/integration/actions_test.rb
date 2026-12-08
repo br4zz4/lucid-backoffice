@@ -980,6 +980,38 @@ class ActionsIntegrationTest < PanelTest
     assert_match(/addEventListener\(\s*["']close["']/, source)
   end
 
+  def test_js_asset_confirms_on_enter_inside_the_danger_confirmation_modal
+    # arrange
+    source = File.read(File.expand_path("../../app/assets/lucid_backoffice.js", __dir__))
+
+    # act
+    block = source[/querySelectorAll\("\[data-lb-confirm-dialog\]"\).*?\n  \}\);/m].to_s
+
+    # assert
+    assert_includes block, "keydown"
+    assert_includes block, '"Enter"'
+  end
+
+  def test_danger_high_with_submit_options_all_unavailable_renders_no_modal_and_no_button
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.email_available = -> { false }
+    role_action do
+      danger :high
+      submit :email, label: "Enviar por e-mail", if: -> { email_available? }
+    end
+    account = create_account
+
+    # act
+    open_preview("change_user_role", { record_id: account.id, fields: { role: "coordinator" } })
+
+    # assert
+    assert_response :ok
+    assert_nil dom.at_css("dialog[data-lb-confirm-dialog]")
+    assert_nil dom.at_css("[data-lb-confirm-open]")
+    assert_nil dom.at_css("[data-lb-submit]")
+  end
+
   def test_css_asset_styles_the_confirm_word_with_the_danger_color_and_keeps_its_case
     # arrange
     source = File.read(File.expand_path("../../app/assets/lucid_backoffice.css", __dir__))

@@ -13,7 +13,6 @@
     <% if @snapshot %>
       <%= render "lucid/backoffice/actions/preview", changes: @changes, listings: @listings %>
       <% reason_needed = Lucid::Backoffice.configuration.reason_required?(@action_class.reason_kind) %>
-      <% gated = reason_needed || expected.present? %>
       <% run_path = lb_routes.run_action_path(action_key: @action_class.key) %>
       <% has_submits = @action_class.submits.any? %>
       <% options = has_submits ? @action.available_submits : [] %>
@@ -27,6 +26,7 @@
         <% else %>
           <%= button_tag t("lucid_backoffice.execute"), type: "button", class: "lb-button lb-button-danger", data: { lb_confirm_open: true } %>
         <% end %>
+        <% if !has_submits || options.any? %>
         <dialog class="lb-reveal-dialog lb-confirm-dialog" data-lb-confirm-dialog>
           <div class="lb-dialog-body">
             <h2><%= @action_class.label %></h2>
@@ -50,6 +50,7 @@
             <% end %>
           </div>
         </dialog>
+        <% end %>
       <% else %>
         <% if reason_needed %>
           <label><%= t("lucid_backoffice.reason") %></label>
@@ -58,11 +59,11 @@
         <% if has_submits %>
           <% options.each do |option| %>
             <%= button_tag option[:label], type: "submit", class: "lb-button lb-button-primary", formmethod: :post, formaction: run_path,
-                           disabled: gated, name: "submit", value: option[:key], data: { lb_submit: true } %>
+                           disabled: reason_needed, name: "submit", value: option[:key], data: { lb_submit: true } %>
           <% end %>
         <% else %>
           <%= submit_tag t("lucid_backoffice.execute"), class: "lb-button lb-button-primary", formmethod: :post, formaction: run_path,
-                         disabled: gated, name: nil, data: { lb_submit: true } %>
+                         disabled: reason_needed, name: nil, data: { lb_submit: true } %>
         <% end %>
       <% end %>
     <% end %>
