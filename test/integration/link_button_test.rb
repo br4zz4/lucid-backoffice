@@ -90,6 +90,7 @@ class LinkButtonIntegrationTest < PanelTest
     assert_response :success
     assert_equal ["/backoffice/data/plans/#{id}/go/go"], link_hrefs
     assert_includes dom.at_css("a.lb-link-button").text, "Enter plan"
+    assert_includes dom.at_css("a.lb-link-button")["class"], "lb-button"
   end
 
   def test_list_has_one_link_per_row
