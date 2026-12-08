@@ -1988,6 +1988,91 @@ class ActionsIntegrationTest < PanelTest
     assert_equal 3, direct_buttons.size
     assert_empty dom.css("details.lb-menu")
   end
+
+  def boolean_action(received)
+    define_action("ToggleFlag") do
+      on :global
+      field :flag, :boolean, required: false
+      perform { received << flag }
+    end
+  end
+
+  def test_boolean_only_form_renders_a_hidden_zero_before_the_checkbox
+    # arrange
+    configure_actions
+    boolean_action([])
+
+    # act
+    open_preview("toggle_flag", {})
+    inputs = dom.css("form.lb-action-form input[name='fields[flag]']")
+
+    # assert
+    assert_response :ok
+    assert_equal %w[hidden checkbox], inputs.map { |node| node["type"] }
+    assert_equal "0", inputs.first["value"]
+    assert_nil inputs.first["id"]
+    assert_equal "1", inputs.last["value"]
+  end
+
+  def test_boolean_only_unchecked_submission_renders_the_preview_with_snapshot
+    # arrange
+    configure_actions
+    boolean_action([])
+
+    # act
+    post "#{ACTIONS}/toggle_flag/preview", params: { fields: { flag: "0" } }, headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert snapshot_value.present?
+    assert preview_section
+    assert execute_button
+  end
+
+  def test_boolean_only_checked_submission_renders_the_preview_with_snapshot
+    # arrange
+    configure_actions
+    boolean_action([])
+
+    # act
+    post "#{ACTIONS}/toggle_flag/preview", params: { fields: { flag: "1" } }, headers: as(1)
+
+    # assert
+    assert_response :ok
+    assert snapshot_value.present?
+    assert preview_section
+    assert execute_button
+  end
+
+  def test_boolean_zero_reaches_the_action_as_false
+    # arrange
+    configure_actions
+    received = []
+    boolean_action(received)
+    post "#{ACTIONS}/toggle_flag/preview", params: { fields: { flag: "0" } }, headers: as(1)
+    snapshot = snapshot_value
+
+    # act
+    submit_action("toggle_flag", { fields: { flag: "0" }, snapshot: snapshot, reason: REASON })
+
+    # assert
+    assert_equal [false], received
+  end
+
+  def test_boolean_one_reaches_the_action_as_true
+    # arrange
+    configure_actions
+    received = []
+    boolean_action(received)
+    post "#{ACTIONS}/toggle_flag/preview", params: { fields: { flag: "1" } }, headers: as(1)
+    snapshot = snapshot_value
+
+    # act
+    submit_action("toggle_flag", { fields: { flag: "1" }, snapshot: snapshot, reason: REASON })
+
+    # assert
+    assert_equal [true], received
+  end
 end
 
 class Member < ActiveRecord::Base

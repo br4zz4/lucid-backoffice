@@ -6,6 +6,7 @@
     <% options = Array(field.choices.respond_to?(:call) ? action.instance_exec(&field.choices) : field.choices) %>
     <%= select_tag "fields[#{field.name}]", options_for_select(options, value), id: "fields_#{field.name}", include_blank: !field.required %>
   <% when :boolean %>
+    <%= hidden_field_tag "fields[#{field.name}]", "0", id: nil %>
     <%= check_box_tag "fields[#{field.name}]", "1", value, id: "fields_#{field.name}" %>
   <% when :text %>
     <%= text_area_tag "fields[#{field.name}]", value, id: "fields_#{field.name}" %>

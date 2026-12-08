@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.2
+
+- **Fix:** an unchecked boolean field of an Action now sends `0` (a hidden field before the checkbox), so a form whose only field is a checkbox still reaches the preview; before, `fields` was absent and the preview (with its snapshot) never rendered.
+
 ## 0.17.1
 
 - **Improvement:** the App link icon is the last item of the page header actions, as it already is on each row.
