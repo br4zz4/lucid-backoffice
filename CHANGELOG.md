@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fix:** `lucid:backoffice:check` no longer reports the fields of an `editable` or `creatable` declared with `with:` as missing columns; they are attributes of the Command and need not exist in the table.
+
 ## 0.12.0
 
 - **Feature:** the confirmation of a `danger :high` Action (the reason and typing the tenant identifier or record id) happens in a modal opened by the danger button, with the identifier highlighted in the theme's `danger` color. The modal's submit stays disabled until the reason and the typed value are valid; Cancel, Esc or a click outside close it and clear the fields. The server still checks both.
