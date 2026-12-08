@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.1
+
+- **Fix:** the type-to-confirm dialog has even spacing between title, reason, confirmation field and buttons.
+
 ## 0.21.0
 
 - **Feature:** a card takes `color:` (a palette tone) to fix its color; without it cards rotate through the palette.
