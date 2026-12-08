@@ -20,14 +20,15 @@
   <% end %>
   <% error = result.error || partial_error %>
   <% href = lb_card_href(result) %>
-  <% classes = ["lb-card", ("lb-card-link" if href), ("lb-card-error" if error), ("lb-tone-#{result.tone}" if result.tone), ("lb-card-masked" if result.masked)].compact.join(" ") %>
+  <% status = !card.partial && card.format == :text && %w[ok warn danger neutral].include?(result.tone.to_s) %>
+  <% card_tone = status ? card.color : (result.tone || card.color) %>
+  <% classes = ["lb-card", ("lb-card-link" if href), ("lb-card-error" if error), ("lb-tone-#{card_tone}" if card_tone), ("lb-card-masked" if result.masked)].compact.join(" ") %>
   <% extra = error && lb_diagnostics_visible? ? { lb_diagnostic: "card-#{card.key}" } : {} %>
   <%= content_tag(href ? :a : :div, class: classes, href: href, data: extra) do %>
     <p class="lb-card-label"><%= card.label %></p>
     <% if card.partial %>
       <div class="lb-card-body"><%= partial_error ? Lucid::Backoffice::Card::BLANK : partial_html %></div>
     <% else %>
-      <% status = card.format == :text && %w[ok warn danger neutral].include?(result.tone.to_s) %>
       <p class="<%= status ? "lb-card-value lb-card-status" : "lb-card-value" %>"><% if status %><span class="lb-signal lb-signal-<%= result.tone %><%= " lb-signal-pulse" if result.tone.to_s == "warn" %>"><span class="lb-signal-dot" aria-hidden="true"></span></span><% end %><%= result.display %><% if result.trend %> <span class="lb-card-trend"><%= result.trend %></span><% end %></p>
     <% end %>
   <% end %>

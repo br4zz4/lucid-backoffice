@@ -1353,7 +1353,54 @@ class CardsIntegrationTest < PanelTest
       assert_equal "Active", value.text.squish
       assert value.at_css("span.lb-signal.lb-signal-#{tone} span.lb-signal-dot")
       assert_nil value.at_css(".lb-signal-pulse")
+      assert_empty tone_classes(card_nodes.first)
     end
+  end
+
+  def test_text_card_with_a_status_tone_and_a_color_gets_only_the_color_class
+    # arrange
+    register_card(:status, format: :text, value: ->(_ctx) { "Active" }, tone: :ok, color: :magenta)
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_response :success
+    assert_equal ["lb-tone-magenta"], tone_classes(card_nodes.first)
+    assert card_nodes.first.at_css("span.lb-signal.lb-signal-ok span.lb-signal-dot")
+  end
+
+  def test_text_card_with_a_color_and_no_tone_gets_the_color_class
+    # arrange
+    register_card(:status, format: :text, value: ->(_ctx) { "Active" }, color: :lime)
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal ["lb-tone-lime"], tone_classes(card_nodes.first)
+  end
+
+  def test_number_card_with_a_tone_and_a_color_keeps_the_tone_class
+    # arrange
+    register_card(value: ->(_ctx) { 3 }, tone: :danger, color: :indigo)
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal ["lb-tone-danger"], tone_classes(card_nodes.first)
+  end
+
+  def test_number_card_with_only_a_color_gets_the_color_class
+    # arrange
+    register_card(value: ->(_ctx) { 3 }, color: :orange)
+
+    # act
+    get "/backoffice", headers: as(1)
+
+    # assert
+    assert_equal ["lb-tone-orange"], tone_classes(card_nodes.first)
   end
 
   def test_text_card_with_warn_tone_renders_a_pulsing_status_dot

@@ -396,6 +396,35 @@ class CardTest < BackofficeTest
     assert_includes error.message, "sepia"
   end
 
+  def test_build_accepts_every_palette_color
+    # arrange
+    # act
+    colors = %i[indigo orange yellow lime magenta].map { build(color: _1).color }
+
+    # assert
+    assert_equal %i[indigo orange yellow lime magenta], colors
+  end
+
+  def test_build_without_color_has_no_color
+    # arrange
+    # act
+    card = build
+
+    # assert
+    assert_nil card.color
+  end
+
+  def test_build_rejects_an_unknown_color_citing_the_card_and_the_option
+    # arrange
+    # act
+    error = assert_raises(conflict) { build(color: :sepia) }
+
+    # assert
+    assert_includes error.message, "mrr"
+    assert_includes error.message, "color"
+    assert_includes error.message, "sepia"
+  end
+
   def test_build_accepts_a_table_link_and_a_path_link
     # arrange
     path = ->(_ctx) { "/backoffice/pages/billing" }

@@ -6,7 +6,7 @@ module Lucid
     #   r.card(:failed, label: "Failed", value: ->(ctx) { Job.failed.count }, tone: ->(n) { n.zero? ? :neutral : :danger },
     #                   link: { table: :jobs, filter: { status: "failed" } })
     #   r.card(:risk, label: "Risk", partial: "backoffice/cards/risk")
-    Card = Data.define(:key, :label, :value, :partial, :format, :permission, :on, :tone, :link, :trend, :category, :location)
+    Card = Data.define(:key, :label, :value, :partial, :format, :permission, :on, :tone, :color, :link, :trend, :category, :location)
 
     class Card
       FORMATS = %i[number currency percent text].freeze
@@ -30,7 +30,7 @@ module Lucid
 
       class << self
         def build(key, label:, value: nil, partial: nil, format: :number, permission: :view_dashboard, on: :dashboard,
-                  tone: nil, link: nil, trend: false, category: nil, **options)
+                  tone: nil, color: nil, link: nil, trend: false, category: nil, **options)
           name = "card #{key.inspect}"
           raise Error::ConfigurationConflict, "#{name} takes value: or partial:, not both" if value && partial
           raise Error::ConfigurationConflict, "#{name} needs value: or partial:" unless value || partial
@@ -41,10 +41,11 @@ module Lucid
           raise Error::ConfigurationConflict, "#{name} category needs value:, a partial renders HTML the panel cannot mask" if category && partial
 
           verify_tone!(name, tone)
+          verify_color!(name, color)
           verify_link!(name, link)
           verify_trend!(name, trend, partial, format)
           new(key: key.to_sym, label: label, value: value, partial: partial, format: format, permission: permission, on: on,
-              tone: tone, link: link, trend: trend ? true : false, category: category&.to_s, location: declaration_site)
+              tone: tone, color: color&.to_sym, link: link, trend: trend ? true : false, category: category&.to_s, location: declaration_site)
         end
 
         def evaluate(card, ctx, revealed: [])
@@ -113,6 +114,12 @@ module Lucid
           return if tone.nil? || tone.respond_to?(:call) || (tone.respond_to?(:to_sym) && Theme::TONES.include?(tone.to_sym))
 
           raise Error::ConfigurationConflict, "#{name} tone #{tone.inspect} must be one of #{Theme::TONES.inspect} or a callable"
+        end
+
+        def verify_color!(name, color)
+          return if color.nil? || (color.respond_to?(:to_sym) && Theme::PALETTE.include?(color.to_sym))
+
+          raise Error::ConfigurationConflict, "#{name} color #{color.inspect} must be one of #{Theme::PALETTE.inspect}"
         end
 
         def verify_link!(name, link)

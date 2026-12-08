@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.0
+
+- **Feature:** a card takes `color:` (a palette tone) to fix its color; without it cards rotate through the palette.
+- **Change:** a `format: :text` card with a status tone no longer tints the whole card: the card keeps its own color (rotating or `color:`) and only the status dot carries the status (green `ok`, yellow `warn`, red `danger`).
+
 ## 0.20.1
 
 - **Fix:** every button (primary, secondary, danger, highlight, ghost) has the same hover: a light tint over its own color; disabled buttons do not react.
