@@ -81,6 +81,18 @@ class RecordsTest < DataTest
     assert row.reject { |entry| entry.column.category == "public" }.all?(&:masked)
   end
 
+  def test_long_string_column_is_masked_without_its_length
+    # arrange
+    configure_minimal
+    insert_student(name: "x" * 60)
+
+    # act
+    row = list.rows.first
+
+    # assert
+    assert_equal "•••••", cell(row, "name").value
+  end
+
   def test_public_columns_are_in_the_clear
     # arrange
     configure_minimal

@@ -833,6 +833,19 @@ class CardTest < BackofficeTest
     assert_nil result.trend
   end
 
+  def test_evaluate_masks_a_long_text_card_without_its_length
+    # arrange
+    card = Card.build(:bio, label: "Bio", value: ->(_ctx) { "a" * 60 }, category: :contact, format: :text)
+
+    # act
+    result = Card.evaluate(card, context)
+
+    # assert
+    assert result.masked
+    assert_equal Lucid::Backoffice::Mask::TEXT, result.display
+    refute_match(/texto|caracteres/, result.display)
+  end
+
   def test_evaluate_masks_a_numeric_card_without_trend
     # arrange
     card = Card.build(:mrr, label: "MRR", value: ->(_ctx) { 40 }, category: :financial, trend: true)

@@ -56,6 +56,28 @@ class MaskTest < BackofficeTest
     assert_equal "[texto, 41 caracteres]", result
   end
 
+  def test_long_string_is_fully_masked_without_its_length
+    # arrange
+    value = "a" * 43
+
+    # act
+    result = mask(value, :string)
+
+    # assert
+    assert_equal "•••••", result
+  end
+
+  def test_text_of_one_hundred_and_twenty_characters_shows_its_length
+    # arrange
+    value = "a" * 120
+
+    # act
+    result = mask(value, :text)
+
+    # assert
+    assert_equal "[texto, 120 caracteres]", result
+  end
+
   def test_text_of_exactly_forty_characters_is_short
     # arrange
     value = "a" * 40

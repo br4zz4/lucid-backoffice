@@ -102,6 +102,18 @@ class DataIntegrationTest < PanelTest
     refute_includes response.body, "a" * 55
   end
 
+  def test_long_string_column_is_fully_masked_without_its_length
+    # arrange
+    insert_student(name: "b" * 55)
+
+    # act
+    get "/backoffice/data/students/1", headers: as(1)
+
+    # assert
+    refute_includes response.body, "[texto, 55 caracteres]"
+    refute_includes response.body, "b" * 55
+  end
+
   def test_unknown_internal_and_malicious_tables_are_404_without_sql_naming_them
     # arrange
     names = ["pg_shadow", "schema_migrations", "ar_internal_metadata", "lucid_backoffice_reveals", "users;drop", "students\" --", "../x", "nope"]
