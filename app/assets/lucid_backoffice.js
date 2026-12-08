@@ -38,16 +38,42 @@ function lbBindConfirmDialogs(root) {
     var submit = dialog.querySelector("[data-lb-submit]");
     var fields = dialog.querySelectorAll("[data-lb-reason], [data-lb-confirmation]");
     var cancel = dialog.querySelector("[data-lb-confirm-cancel]");
+    var phased = !!dialog.closest(".lb-action-dialog");
+    var opened = null;
+    var behind = function () { return form.querySelectorAll(":scope > :not(dialog)"); };
+    var dismiss = function () {
+      if (!phased || !dialog.open || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { dialog.close(); return; }
+      dialog.classList.add("lb-leaving");
+      dialog.addEventListener("animationend", function () {
+        dialog.classList.remove("lb-leaving");
+        dialog.close();
+      }, { once: true });
+    };
     form.querySelectorAll("[data-lb-confirm-open]").forEach(function (opener) {
       opener.addEventListener("click", function () {
         if (submit) {
           var value = opener.getAttribute("data-lb-submit-value");
           if (value !== null) { submit.value = value; submit.textContent = opener.textContent; }
         }
-        dialog.showModal();
+        opened = opener;
+        if (phased) {
+          behind().forEach(function (node) { node.inert = true; });
+          form.setAttribute("data-lb-phase", "confirm");
+          dialog.show();
+        } else {
+          dialog.showModal();
+        }
         if (fields.length > 0) { fields[0].focus(); }
       });
     });
+    if (phased) {
+      dialog.addEventListener("keydown", function (event) {
+        if (event.key !== "Escape") { return; }
+        event.preventDefault();
+        event.stopPropagation();
+        dismiss();
+      });
+    }
     fields.forEach(function (field) {
       field.addEventListener("keydown", function (event) {
         if (event.key !== "Enter") { return; }
@@ -55,9 +81,14 @@ function lbBindConfirmDialogs(root) {
         if (submit && !submit.disabled) { submit.click(); }
       });
     });
-    if (cancel) { cancel.addEventListener("click", function () { dialog.close(); }); }
-    dialog.addEventListener("click", function (event) { if (event.target === dialog) { dialog.close(); } });
+    if (cancel) { cancel.addEventListener("click", dismiss); }
+    dialog.addEventListener("click", function (event) { if (event.target === dialog) { dismiss(); } });
     dialog.addEventListener("close", function () {
+      if (phased) {
+        form.removeAttribute("data-lb-phase");
+        behind().forEach(function (node) { node.inert = false; });
+        if (opened) { opened.focus(); }
+      }
       fields.forEach(function (field) {
         field.value = "";
         field.dispatchEvent(new Event("input", { bubbles: true }));
@@ -306,6 +337,10 @@ document.addEventListener("DOMContentLoaded", function () {
     var closer = event.target.closest && event.target.closest("[data-lb-modal-close]");
     if (closer) { event.preventDefault(); dialog.close(); return; }
     if (event.target === dialog) { dialog.close(); }
+  });
+
+  dialog.addEventListener("cancel", function (event) {
+    if (body.querySelector("[data-lb-phase]")) { event.preventDefault(); }
   });
 
   dialog.addEventListener("close", function () { body.replaceChildren(); });

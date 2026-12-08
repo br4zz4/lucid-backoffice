@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.2
+
+- **Improvement:** inside the Action modal the danger confirmation is a phase of the same modal (the previous step fades and blurs, the confirmation slides in and takes focus; Esc or Cancel go back) instead of a second modal on top.
+
 ## 0.15.1
 
 - **Fix:** the Action form inside the modal no longer draws its own card (border, shadow, padding) and Cancel has a visible quiet look.
