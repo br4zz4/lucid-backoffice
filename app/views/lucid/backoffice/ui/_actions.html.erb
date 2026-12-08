@@ -27,7 +27,7 @@
           <% menu.each do |a, _visible, reason| %>
             <% path = lb_routes.new_action_path(action_key: a.key, record_id: record&.id, tenant_id: tenant && tenancy.identifier(tenant)) %>
             <% icon = a.icon ? Lucid::Backoffice::Icons.svg(a.icon) : "".html_safe %>
-            <% if reason %><span class="lb-menu-item" aria-disabled="true"><%= icon %><%= a.label %><small><%= reason %></small></span>
+            <% if reason %><span class="lb-menu-item" aria-disabled="true" title="<%= reason %>"><%= icon %><%= a.label %></span>
             <% else %><a class="lb-menu-item<%= " lb-menu-danger" if a.danger == :high %>" href="<%= path %>" data-lb-modal><%= icon %><%= a.label %></a><% end %>
           <% end %>
         </div>

@@ -1540,7 +1540,8 @@ class ActionsIntegrationTest < PanelTest
     assert_equal 1, dom.css(".lb-actions span.lb-button[aria-disabled=true]").reject { |node| node.ancestors("details").any? }.size
     assert_equal 3, items.size
     assert items.all? { |item| item.name != "a" && item["href"].nil? }
-    assert_equal 3, menu.css("small").size
+    assert_empty menu.css("small")
+    assert items.all? { |item| item["title"].to_s.strip != "" }
     assert_empty dom.css("a[href*='/actions/']")
   end
 

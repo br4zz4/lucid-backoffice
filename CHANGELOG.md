@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.5
+
+- **Improvement:** the reason an action is unavailable shows as a tooltip (`title`) on the disabled item of the Actions menu instead of text under its label.
+
 ## 0.17.4
 
 - **Fix:** new `.lb-steps` list (no bullets, no indent, compact text, fixed-size dot) for step lists inside a card.
