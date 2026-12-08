@@ -144,7 +144,10 @@
 .lb-label-cell { font-weight: 600; }
 .lb-locked { color: var(--lb-muted); letter-spacing: .12em; cursor: not-allowed; }
 .lb-locked-note { color: var(--lb-muted); display: block; }
-.lb-secret-value { width: 100%; font-family: var(--lb-font-mono); }
+.lb-secret { display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem; }
+.lb-secret h2, .lb-secret .lb-flash { margin: 0; }
+.lb-secret-value { width: 100%; box-sizing: border-box; font-family: var(--lb-font-mono); }
+.lb-secret-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
 .lb-masked { color: var(--lb-muted); letter-spacing: .12em; font-family: var(--lb-font-mono); }
 .lb-grouped td:first-child { border-left: 2px solid var(--lb-accent); }
 
