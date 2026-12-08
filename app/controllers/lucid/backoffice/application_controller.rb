@@ -22,7 +22,7 @@ module Lucid
       end
 
       helper_method :current_operator, :allowed?, :lucid_backoffice_menu, :tenancy, :current_tenant, :lb_routes,
-                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_card_href, :lb_page_path, :lb_menu_href, :lb_menu_groups, :lb_diagnostics_visible?, :lb_diagnostics, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :lb_app_link_offered?, :lb_record_app_link_path, :lb_tenant_app_link_path, :context_table_groups, :lb_group_tone, :recent_tenants
+                    :lb_root_path, :lb_context_crumbs, :current_reveals, :context_label, :context_schema, :context_tables, :context_switch_tenants, :table_link, :lb_current?, :revealable_categories, :lb_card_href, :lb_page_path, :lb_menu_href, :lb_menu_groups, :lb_diagnostics_visible?, :lb_diagnostics, :lb_scheme, :lb_back_url, :lb_initials, :lb_tenant_tone, :lb_app_link_offered?, :lb_record_app_link_path, :lb_link_buttons, :lb_tenant_app_link_path, :context_table_groups, :lb_group_tone, :recent_tenants
 
       private
 
@@ -254,6 +254,19 @@ module Lucid
         return lb_routes.record_app_link_path(table: table, id: id) unless current_tenant
 
         lb_routes.tenant_record_app_link_path(tenant_id: tenancy.identifier(current_tenant), table: table, id: id)
+      end
+
+      # The link buttons of +table+ the operator may follow here, as +[button, path]+ pairs for the record +id+.
+      def lb_link_buttons(table, id)
+        resource = Resource.for(table.to_s)
+        return [] unless resource
+
+        resource.link_buttons.select do |button|
+          allowed?(button.permission, { tenant: current_tenant, table: table.to_s }) && AppLink.visible?(table.to_s, button.declaration, lb_visible_categories)
+        end.map do |button|
+          path = current_tenant ? lb_routes.tenant_record_link_button_path(tenant_id: tenancy.identifier(current_tenant), table: table, id: id, button_key: button.key) : lb_routes.record_link_button_path(table: table, id: id, button_key: button.key)
+          [button, path]
+        end
       end
 
       # The App link of the home of +tenant+, nil when the operator may not follow it or the app gave no base.

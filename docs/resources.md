@@ -79,4 +79,4 @@ Validation errors become a readable failure and nothing is written. `creatable` 
 
 ## App link and impersonatable
 
-`app_link "/schools/{id}"` points a table to its screen in the app (an icon on the record and on each row); `impersonatable` adds "View as this user". See [app links](app-links.md) and [impersonation](impersonation.md).
+`link_button :enter, label: "Enter school", icon: :log_in, path: "/tenants/{subdomain}"` adds a button to another screen of the panel (path relative to the panel root, `{column}` placeholders escaped) on the record, next to the actions, and on each row; it needs `permission:` (default `:browse`) in the table's context and public or revealed columns. `app_link "/schools/{id}"` points a table to its screen in the app (an icon on the record and on each row); `impersonatable` adds "View as this user". See [app links](app-links.md) and [impersonation](impersonation.md).

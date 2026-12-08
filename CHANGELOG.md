@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0
+
+- **Feature:** `link_button :key, label:, path: "/tenants/{subdomain}", icon:, permission: :browse` in a Resource adds a button that leads to another screen of the panel, next to the actions of the record and at the end of each row. The path is relative to the panel root, takes `{column}` placeholders (escaped) and is offered only while every column it reads is public or revealed. See `docs/resources.md`.
+
 ## 0.14.1
 
 - **Improvement:** the unlock buttons of locked fields are icon-only with the text as a hover tooltip, and the hide button shows a struck-through eye.

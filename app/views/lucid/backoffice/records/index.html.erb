@@ -11,13 +11,15 @@
   <% show_path = ->(id) { current_tenant ? tenant_record_path(tenant_id: tenancy.identifier(current_tenant), table: params[:table], id: id) : record_path(table: params[:table], id: id) } %>
   <% row_id = ->(cells) { cells.find { |c| c.column.name == "id" }&.value } %>
   <% app_offered = lb_app_link_offered?(params[:table]) %>
+  <% link_buttons_declared = Lucid::Backoffice::Resource.for(params[:table])&.link_buttons&.any? %>
   <% impersonate = Lucid::Backoffice::Resource.for(params[:table])&.impersonatable_action %>
   <% impersonate = nil unless impersonate && allowed?(impersonate.permission, { tenant: current_tenant, action: impersonate.key }) %>
   <%= render "lucid/backoffice/ui/table", columns: @page.columns, rows: @page.rows, sort: ->(column) { sort_header(column) }, label_column: @label_column,
         row_href: ->(cells) { id = row_id.call(cells); id && show_path.call(id) },
-        row_links: (app_offered || impersonate ? ->(cells) {
+        row_links: (app_offered || impersonate || link_buttons_declared ? ->(cells) {
           id = row_id.call(cells)
           id && render("lucid/backoffice/ui/row_links",
+                       link_buttons: lb_link_buttons(params[:table], id),
                        app_path: (app_offered ? lb_record_app_link_path(params[:table], id) : nil),
                        impersonate_path: (impersonate ? lb_routes.new_action_path(action_key: impersonate.key, record_id: id, tenant_id: current_tenant && tenancy.identifier(current_tenant)) : nil))
         } : nil),
