@@ -185,9 +185,9 @@ Telas editadas: o form de Action em `GET <mount>/actions/:action_key/new` e a pr
 
 ## SEQUENCE
 
-1. #<pr> — confirmação de danger em modal
+1. #103 — confirmação de danger em modal
 
-Merge in this order: #<pr>
+Merge in this order: #103
 
 # definition of done
 
