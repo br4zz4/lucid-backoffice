@@ -1,0 +1,62 @@
+require "test_helper"
+require "open3"
+
+class ActionModalJsTest < Minitest::Test
+  JS = File.expand_path("../../../app/assets/lucid_backoffice.js", __dir__)
+
+  def source = @source ||= File.read(JS)
+
+  def test_defines_the_binders_reapplied_on_injected_content
+    # arrange
+    names = %w[lbBindActionForms lbBindCopy lbBindLockedFields]
+
+    # act
+    missing = names.reject { |name| source.match?(/function\s+#{name}\b|(?:const|let|var)\s+#{name}\b|#{name}\s*=/) }
+
+    # assert
+    assert_empty missing
+  end
+
+  def test_calls_each_binder_more_than_once_so_injected_content_is_bound
+    # arrange
+    names = %w[lbBindActionForms lbBindCopy lbBindLockedFields]
+
+    # act
+    counts = names.to_h { |name| [name, source.scan(/\b#{name}\s*\(/).size] }
+
+    # assert
+    assert counts.values.all? { |count| count >= 2 }, counts.inspect
+  end
+
+  def test_intercepts_the_links_marked_for_the_modal
+    # arrange
+    # act
+    # assert
+    assert_includes source, "a[data-lb-modal]"
+    assert_includes source, "data-lb-action-dialog"
+    assert_includes source, "data-lb-action-dialog-body"
+    assert_includes source, "showModal"
+    assert_includes source, "data-lb-modal-close"
+  end
+
+  def test_sends_the_modal_header_and_follows_the_location_header
+    # arrange
+    # act
+    # assert
+    assert_includes source, "X-Lucid-Modal"
+    assert_includes source, "X-Lucid-Location"
+    assert_match(/location\.(assign|href)/, source)
+  end
+
+  def test_the_asset_is_valid_javascript
+    # arrange
+    node = ENV["PATH"].to_s.split(File::PATH_SEPARATOR).map { |dir| File.join(dir, "node") }.find { |path| File.executable?(path) }
+    skip "node not available" unless node
+
+    # act
+    output, status = Open3.capture2e(node, "--check", JS)
+
+    # assert
+    assert_predicate status, :success?, output
+  end
+end
