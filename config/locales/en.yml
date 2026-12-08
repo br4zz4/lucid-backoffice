@@ -103,7 +103,7 @@ en:
     locked_value: "•••••"
     locked_field: Reveal the data to edit
     execute: Execute
-    type_to_confirm: "Type %{expected} to confirm"
+    type_to_confirm_html: 'Type <strong class="lb-confirm-word">%{expected}</strong> to confirm'
     action_done: Done
     action_stale: "The state changed, review the preview"
     impersonating: "Impersonating %{user} in %{tenant}, read-only"

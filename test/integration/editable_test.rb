@@ -260,7 +260,7 @@ class EditableIntegrationTest < PanelTest
     gadget = Gadget.create!(name: "Torno")
     get "#{ACTIONS}/destroy_gadgets/new", params: { record_id: gadget.id }, headers: as(1)
     snapshot = snapshot_value
-    expected = dom.at_css("input[name=confirmation][data-lb-confirmation]")
+    expected = dom.at_css("dialog[data-lb-confirm-dialog] input[name=confirmation][data-lb-confirmation]")
     wrong = nil
 
     # act

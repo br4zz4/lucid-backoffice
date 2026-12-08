@@ -17,7 +17,7 @@ end
 - **Fields:** `:string :text :integer :boolean :date :select :record`, or `partial:` for your own input. A field named like an attribute of the record starts with its current value (`initial_values`); a required field must still be submitted.
 - **Preview:** by default each field named like an attribute shows before and after, masked by the category of the column. Write `preview { |p| p.change(record, :role, to: role); p.list("Versions", pending) }` for anything else. The state read for the preview is compared at execution: if it changed, nothing runs.
 - **Availability:** `only_if { }` hides the action, `unavailable "why", if: -> { }` shows it disabled with the reason.
-- **Danger:** `danger :high` asks the operator to type the tenant identifier (or the record id).
+- **Danger:** `danger :high` opens a modal with the reason and a request to type the tenant identifier (or the record id), highlighted in the theme's `danger` color. Submit is enabled only when both are valid, and the server checks them again.
 - **Execution:** a mandatory reason, the permission of the action (`:run_action` by default), a transaction (`transaction false` to opt out, e.g. HTTP) and one `backoffice.action.<key>` event with the reason.
 - **With a Command:** `perform with: Users::ChangeRole` passes the fields as attributes (plus `record` and `tenant` when the Command declares them). A failure shows `result[:errors].first`, or `lucid_backoffice.actions.<key>.failures.<type>`, or the humanized type. The Command's own event and the action event both stay.
 - **Reason kind:** `reason_kind :impersonation` makes the action follow the `config.require_reason` setting of another kind (`:action` by default).

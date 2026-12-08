@@ -1,6 +1,6 @@
 ---
 title: Confirmação de danger em modal com o identificador em vermelho
-status: proposed
+status: done
 created: 2026-12-07
 updated: 2026-12-07
 owner: "@oporpino"
@@ -191,24 +191,24 @@ Merge in this order: #<pr>
 
 # definition of done
 
-- [ ] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
-- [ ] Testes automáticos passando — `test.diff` e lint locais verdes e CI do PR verde (a suíte completa roda só no CI, nunca local)
-- [ ] Toda task do "how" executada
-- [ ] Documentação atualizada (`docs/actions.md`, `CHANGELOG.md`, `docs/CONTEXT.md`)
-- [ ] Staging: `staging: none` (gem sem staging próprio), passo pulado e reportado
-- [ ] Banner `FINISHED` impresso como última saída (`br4zz4:finish`, Step 7), só com todos os itens acima marcados
-- [ ] Cenário "prévia de Action danger high abre a confirmação em modal": teste de DOM do opener, do dialog fechado, da ordem motivo → confirmação e do envio desabilitado com `formaction` de execução
-- [ ] Cenário "identificador destacado na cor danger do tema": teste de `strong.lb-confirm-word` com o id e teste do CSS (`var(--lb-danger)`, `text-transform: none`)
-- [ ] Cenário "identificador nunca vira HTML": teste de escape de `type_to_confirm_html`
-- [ ] Cenário "o envio só é habilitado com motivo válido e confirmação idêntica": envio `disabled` no HTML e o sync do `[data-lb-action-form]` cobrindo o dialog (teste de fonte JS)
-- [ ] Cenário "motivo desligado": teste do dialog sem motivo e com a confirmação
-- [ ] Cenário "Action danger high com opções de submit": teste de `data-lb-submit-value` por opção e `name=submit` no envio do dialog; teste de fonte JS com `data-lb-submit-value`
-- [ ] Cenário "cancelar, Esc ou clique no fundo": teste de fonte JS com o listener `"close"` que limpa os campos e com `data-lb-confirm-cancel`
-- [ ] Cenário "falha no servidor": teste de 422 com flash, dialog sem `open` e nada executado
-- [ ] Cenário "Action sem danger high": teste sem dialog, com motivo inline e o `execute_button` atual
-- [ ] Chave `type_to_confirm` removida de `en.yml` e `pt-BR.yml` e nenhuma referência restante (`grep -rn "type_to_confirm\b" app config` vazio)
-- [ ] `VERSION == "0.12.0"` e `## 0.12.0` no CHANGELOG com a Feature e a Note da chave I18n
-- [ ] Issue de follow-up aberta: "bloquear colar na danger confirmation (configurável, default liberado)"
+- [x] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
+- [x] Testes automáticos passando — `test.diff` e lint locais verdes e CI do PR verde (a suíte completa roda só no CI, nunca local)
+- [x] Toda task do "how" executada
+- [x] Documentação atualizada (`docs/actions.md`, `CHANGELOG.md`, `docs/CONTEXT.md`)
+- [x] Staging: `staging: none` (gem sem staging próprio), passo pulado e reportado
+- [x] Banner `FINISHED` impresso como última saída (`br4zz4:finish`, Step 7), só com todos os itens acima marcados
+- [x] Cenário "prévia de Action danger high abre a confirmação em modal": teste de DOM do opener, do dialog fechado, da ordem motivo → confirmação e do envio desabilitado com `formaction` de execução
+- [x] Cenário "identificador destacado na cor danger do tema": teste de `strong.lb-confirm-word` com o id e teste do CSS (`var(--lb-danger)`, `text-transform: none`)
+- [x] Cenário "identificador nunca vira HTML": teste de escape de `type_to_confirm_html`
+- [x] Cenário "o envio só é habilitado com motivo válido e confirmação idêntica": envio `disabled` no HTML e o sync do `[data-lb-action-form]` cobrindo o dialog (teste de fonte JS)
+- [x] Cenário "motivo desligado": teste do dialog sem motivo e com a confirmação
+- [x] Cenário "Action danger high com opções de submit": teste de `data-lb-submit-value` por opção e `name=submit` no envio do dialog; teste de fonte JS com `data-lb-submit-value`
+- [x] Cenário "cancelar, Esc ou clique no fundo": teste de fonte JS com o listener `"close"` que limpa os campos e com `data-lb-confirm-cancel`
+- [x] Cenário "falha no servidor": teste de 422 com flash, dialog sem `open` e nada executado
+- [x] Cenário "Action sem danger high": teste sem dialog, com motivo inline e o `execute_button` atual
+- [x] Chave `type_to_confirm` removida de `en.yml` e `pt-BR.yml` e nenhuma referência restante (`grep -rn "type_to_confirm\b" app config` vazio)
+- [x] `VERSION == "0.12.0"` e `## 0.12.0` no CHANGELOG com a Feature e a Note da chave I18n
+- [x] Issue de follow-up aberta: "bloquear colar na danger confirmation (configurável, default liberado)"
 
 ## documentation
 
