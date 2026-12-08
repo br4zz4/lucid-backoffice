@@ -1079,4 +1079,162 @@ class RecordsTest < DataTest
     assert_equal %w[high high], page.rows.map { |row| cell(row, "score").signal.to_h[:key] }
     assert_empty page.ignored_filters
   end
+
+  def classify_staff(yaml = "students:\n  name: staff\n  email: staff\n  cpf: documents\n  status: public\n")
+    path = write_yaml(yaml)
+    configure_minimal do |config|
+      config.classification_path = path
+      config.categories = %w[public staff contact documents unclassified]
+    end
+  end
+
+  def test_readable_column_is_in_the_clear_without_being_revealed
+    # arrange
+    classify_staff
+    insert_student(name: "Maria", email: "maria@x.test")
+
+    # act
+    row = list(readable: ["staff"]).rows.first
+
+    # assert
+    assert_equal "maria@x.test", cell(row, "email").value
+    assert_equal "Maria", cell(row, "name").value
+    refute cell(row, "email").masked
+    refute cell(row, "email").revealed
+  end
+
+  def test_readable_column_in_find_is_in_the_clear_and_not_revealed
+    # arrange
+    classify_staff
+    insert_student(email: "maria@x.test")
+
+    # act
+    row = find("1", readable: ["staff"])
+
+    # assert
+    assert_equal "maria@x.test", cell(row, "email").value
+    refute cell(row, "email").revealed
+  end
+
+  def test_readable_does_not_open_other_categories
+    # arrange
+    classify_staff
+    insert_student(cpf: "111.222.333-44")
+
+    # act
+    row = list(readable: ["staff"]).rows.first
+
+    # assert
+    assert_equal "•••••", cell(row, "cpf").value
+    assert cell(row, "cpf").masked
+  end
+
+  def test_without_readable_the_column_stays_masked
+    # arrange
+    classify_staff
+    insert_student(email: "maria@x.test")
+
+    # act
+    row = list.rows.first
+
+    # assert
+    assert_equal "•••••", cell(row, "email").value
+    assert cell(row, "email").masked
+  end
+
+  def test_revealed_marks_the_cell_but_readable_does_not
+    # arrange
+    classify_staff("students:\n  name: staff\n  email: contact\n")
+    insert_student
+
+    # act
+    row = list(readable: ["staff"], revealed: ["contact"]).rows.first
+
+    # assert
+    assert cell(row, "email").revealed
+    refute cell(row, "name").revealed
+  end
+
+  def test_secret_columns_stay_hidden_with_readable
+    # arrange
+    classify_staff
+    insert_student(password_digest: "HASH")
+
+    # act
+    row = list(readable: %w[staff contact documents]).rows.first
+
+    # assert
+    assert_nil cell(row, "password_digest")
+  end
+
+  def test_readable_column_is_filterable
+    # arrange
+    classify_staff
+    insert_student(email: "a@x.test")
+    insert_student(email: "b@x.test")
+
+    # act
+    page = list(query: query(filters: { "email" => "a@x.test" }), readable: ["staff"])
+
+    # assert
+    assert_equal [1], ids(page)
+    assert_empty page.ignored_filters
+  end
+
+  def test_readable_column_is_searchable
+    # arrange
+    classify_staff
+    insert_student(name: "Zed", email: "maria@x.test")
+    insert_student(name: "Joao", email: "joao@x.test")
+
+    # act
+    page = list(query: query(search: "maria"), readable: ["staff"])
+
+    # assert
+    assert_equal [1], ids(page)
+  end
+
+  def test_readable_column_is_sortable
+    # arrange
+    classify_staff
+    insert_student(name: "b")
+    insert_student(name: "a")
+
+    # act
+    page = list(query: query(sort: "name"), readable: ["staff"])
+
+    # assert
+    assert_equal [2, 1], ids(page)
+    assert_empty page.ignored_filters
+  end
+
+  def test_without_readable_search_filter_and_sort_ignore_the_column
+    # arrange
+    classify_staff
+    insert_student(name: "Zed", email: "maria@x.test")
+
+    # act
+    searched = list(query: query(search: "maria"))
+    filtered = list(query: query(filters: { "email" => "maria@x.test" }))
+    sorted = list(query: query(sort: "name"))
+
+    # assert
+    assert_equal 0, searched.total
+    assert_equal %w[email], filtered.ignored_filters
+    assert_equal %w[name], sorted.ignored_filters
+  end
+
+  def test_readable_and_revealed_combine_in_search
+    # arrange
+    classify_staff("students:\n  name: staff\n  email: contact\n")
+    insert_student(name: "Zed", email: "maria@x.test")
+    insert_student(name: "Maria", email: "p@x.test")
+    insert_student(name: "Joao", email: "j@x.test")
+
+    # act
+    page = list(query: query(search: "maria"), readable: ["staff"], revealed: ["contact"])
+
+    # assert
+    assert_equal [1, 2], ids(page)
+  end
 end

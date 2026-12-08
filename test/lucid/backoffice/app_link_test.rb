@@ -497,4 +497,39 @@ class AppLinkTest < DataTest
     # assert
     assert_equal "evil.test", error.host
   end
+
+  def test_offered_is_true_when_the_dependent_category_is_visible_through_read
+    # arrange
+    configure_bases do |config|
+      config.classification_path = write_yaml("students:\n  email: staff\n")
+      config.categories = %w[public staff contact unclassified]
+      config.authorize = ->(*) { true }
+    end
+    declare { app_link "/students/{email}" }
+
+    # act
+    offered = AppLink.offered?(table: "students", tenant: ALFA, operator: operator, revealed: ["staff"])
+    hidden = AppLink.offered?(table: "students", tenant: ALFA, operator: operator, revealed: [])
+
+    # assert
+    assert_equal true, offered
+    assert_equal false, hidden
+  end
+
+  def test_resolve_builds_the_url_from_a_readable_category_column
+    # arrange
+    configure_bases do |config|
+      config.classification_path = write_yaml("students:\n  email: staff\n")
+      config.categories = %w[public staff contact unclassified]
+      config.authorize = ->(*) { true }
+    end
+    declare { app_link "/students/{email}" }
+    insert_student(email: "eq@x.test")
+
+    # act
+    url = resolve(revealed: ["staff"])
+
+    # assert
+    assert_equal "/students/eq%40x.test", url
+  end
 end

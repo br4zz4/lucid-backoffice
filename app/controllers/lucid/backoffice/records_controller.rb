@@ -13,9 +13,10 @@ module Lucid
         columns = Records.visible(@schema, params[:table], resource)
         @query, url_ignored = build_query(columns)
         PanelActivity.browse(table: params[:table], tenant: current_tenant, criteria: criteria_names(@query, columns))
-        @page = Records.list(schema: @schema, table: params[:table], query: @query, page: params[:page], revealed: revealed, resource: resource)
+        @page = Records.list(schema: @schema, table: params[:table], query: @query, page: params[:page], revealed: revealed, readable: readable, resource: resource)
         @ignored = (@page.ignored_filters + url_ignored).uniq
-        @revealed = revealed
+        @revealed = visible_categories
+        @shown = revealed
         @query_path = query_path
         @label_column = label_column(@page.columns)
         @period = Registry::Period.for(params[:period])
@@ -38,7 +39,7 @@ module Lucid
       def show
         authorize!(:browse, { tenant: current_tenant, table: params[:table], model: model })
         PanelActivity.view(table: params[:table], id: params[:id].to_i, tenant: current_tenant)
-        @cells = Records.find(schema: @schema, table: params[:table], id: params[:id], revealed: revealed, resource: resource)
+        @cells = Records.find(schema: @schema, table: params[:table], id: params[:id], revealed: revealed, readable: readable, resource: resource)
         @related = Records.related(schema: @schema, table: params[:table], id: params[:id])
                           .select { |item| allowed?(:browse, { tenant: current_tenant, table: item.table }) }
         @record = model && model < ActiveRecord::Base ? tenancy.with(current_tenant) { model.find_by(id: params[:id]) } : nil
@@ -90,9 +91,9 @@ module Lucid
       end
 
       def criteria_names(query, columns)
-        searched = query.search ? query.searchable_columns(columns, revealed, declared: resource&.searchable.presence).map(&:name) : []
-        applied = query.filters.keys.select { |name| query.applicable_filter?(name, columns, revealed) }
-        applied + (query.sortable?(columns, revealed) ? [query.sort] : []) + searched
+        searched = query.search ? query.searchable_columns(columns, visible_categories, declared: resource&.searchable.presence).map(&:name) : []
+        applied = query.filters.keys.select { |name| query.applicable_filter?(name, columns, visible_categories) }
+        applied + (query.sortable?(columns, visible_categories) ? [query.sort] : []) + searched
       end
 
       helper_method :sort_header
@@ -138,6 +139,14 @@ module Lucid
 
       def revealed
         Reveal.categories_for(operator: current_operator, tenant: current_tenant)
+      end
+
+      def readable
+        Visibility.readable(operator: current_operator, tenant: current_tenant)
+      end
+
+      def visible_categories
+        revealed | readable
       end
     end
   end

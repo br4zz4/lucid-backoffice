@@ -232,7 +232,7 @@ module Lucid
       # Evaluates +cards+ the operator may see, in +ctx+; a card with a permission needs it in the page's context.
       def lb_card_results(cards, ctx, permission_context = {})
         cards.select { |card| card.permission.nil? || allowed?(card.permission, permission_context) }
-             .map { |card| Card.evaluate(card, ctx, revealed: lb_revealed_categories) }
+             .map { |card| Card.evaluate(card, ctx, revealed: lb_visible_categories) }
       end
 
       def lb_page_path(page)
@@ -241,13 +241,13 @@ module Lucid
         lb_routes.tenant_page_path(tenant_id: tenancy.identifier(current_tenant), page_key: page.key)
       end
 
-      def lb_revealed_categories
-        Reveal.categories_for(operator: current_operator, tenant: current_tenant)
+      def lb_visible_categories
+        Visibility.visible(operator: current_operator, tenant: current_tenant)
       end
 
       # Whether the App link of +table+ is offered to the operator in the current context (declared, allowed, readable).
       def lb_app_link_offered?(table)
-        AppLink.offered?(table: table.to_s, tenant: current_tenant, operator: current_operator, revealed: lb_revealed_categories)
+        AppLink.offered?(table: table.to_s, tenant: current_tenant, operator: current_operator, revealed: lb_visible_categories)
       end
 
       def lb_record_app_link_path(table, id)

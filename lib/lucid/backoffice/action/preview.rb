@@ -33,11 +33,12 @@ module Lucid
           Digest::SHA256.hexdigest(JSON.generate([changes.map { |c| [c.label, c.before.to_s] }, listings.map { |l| [l.title, l.items.map(&:to_s)] }]))
         end
 
-        # @return [Array<Change>] the changes with values masked unless the operator revealed the category
-        def masked(revealed: [])
+        # @return [Array<Change>] the changes with values masked unless the operator revealed or may read the category
+        def masked(revealed: [], readable: [])
           changes.map do |c|
-            open = revealed.include?(c.category)
-            Change.new(label: c.label, category: c.category, revealed: open && c.category != Classification::PUBLIC,
+            shown = revealed.include?(c.category)
+            open = shown || readable.include?(c.category)
+            Change.new(label: c.label, category: c.category, revealed: shown && c.category != Classification::PUBLIC,
                        before: Mask.call(value: c.before, category: c.category, column_type: type_of(c.before), revealed: open),
                        after: Mask.call(value: c.after, category: c.category, column_type: type_of(c.after), revealed: open))
           end

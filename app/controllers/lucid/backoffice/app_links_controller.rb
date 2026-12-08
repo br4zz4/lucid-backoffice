@@ -10,9 +10,9 @@ module Lucid
         raise Records::NotFound, "no app link" unless params[:id].to_s.match?(/\A\d+\z/)
 
         id = params[:id].to_i
-        raise Records::NotFound, "no app link" unless AppLink.offered?(table: params[:table], tenant: current_tenant, operator: current_operator, revealed: lb_revealed_categories)
+        raise Records::NotFound, "no app link" unless AppLink.offered?(table: params[:table], tenant: current_tenant, operator: current_operator, revealed: lb_visible_categories)
 
-        url = guarded { AppLink.resolve(table: params[:table], id: id, tenant: current_tenant, revealed: lb_revealed_categories) }
+        url = guarded { AppLink.resolve(table: params[:table], id: id, tenant: current_tenant, revealed: lb_visible_categories) }
         return unless url
 
         PanelActivity.app_link(tenant: current_tenant, table: params[:table], id: id)
