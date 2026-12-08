@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.1
+
+- **Improvement:** the unlock buttons of locked fields are icon-only with the text as a hover tooltip, and the hide button shows a struck-through eye.
+- **Improvement:** the Action modal has a fixed header, a scrolling body that fades under it and a fixed footer with Cancel, Preview and Execute side by side; buttons inside the modal have no shadow and Preview moves focus to the reason or the Execute button.
+
 ## 0.14.0
 
 - **Improvement:** the one-time secret screen (reset link) has consistent spacing: the warning sits right under the value and Copy and Continue share one row.

@@ -138,6 +138,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 function lbBindLockedFields(root) {
   var eye = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+  var eyeSlash = '<path d="M3 3l18 18"/>';
   root.querySelectorAll(".lb-locked-field").forEach(function (box) {
     var button = box.querySelector("[data-lb-unlock-button]");
     if (!button) { return; }
@@ -150,7 +151,11 @@ function lbBindLockedFields(root) {
     var conceal = function (on) {
       box.classList.toggle("lb-concealed", on);
       button.setAttribute("aria-pressed", on ? "false" : "true");
-      label.textContent = button.getAttribute(on ? "data-lb-show" : "data-lb-hide");
+      var text = button.getAttribute(on ? "data-lb-show" : "data-lb-hide");
+      label.textContent = text;
+      button.title = text;
+      button.setAttribute("aria-label", text);
+      icon.innerHTML = on ? eye : eye + eyeSlash;
     };
 
     var arm = function (control) {
@@ -255,7 +260,7 @@ function lbModalFetch(url, options) {
       lbBindLockedFields(body);
       lbBindConfirmDialogs(body);
       if (!dialog.open) { dialog.showModal(); }
-      var first = body.querySelector("input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled])");
+      var first = body.querySelector(".lb-modal-scroll [data-lb-reason]") || body.querySelector("[data-lb-confirm-open], [data-lb-submit]:not([disabled])") || body.querySelector("input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled])");
       if (first) { first.focus(); }
     });
   });
