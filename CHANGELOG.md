@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0
+
+- **Feature:** `column :account_id, :reference, table: :accounts, show: :email` shows a column of the record a foreign key points to, as a link to it. `shared: true` reads the target from the shared schema, so a tenant table can show and link a shared record. See `docs/resources.md`.
+
 ## 0.21.1
 
 - **Fix:** the type-to-confirm dialog has even spacing between title, reason, confirmation field and buttons.

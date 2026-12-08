@@ -323,6 +323,27 @@ class DiagnosticsTest < DataTest
     assert_equal "user_id", typo.suggestion
   end
 
+  def test_reference_table_and_show_column_are_checked
+    # arrange
+    resource do
+      column :id, :reference, table: :ghosts, show: :email
+      column :name, :reference, table: :orders, show: :stauts
+      column :email, :reference, table: :orders, show: :status
+    end
+
+    # act
+    found = problems.select { |problem| problem.kind == :name }
+
+    # assert
+    assert_equal 2, found.size
+    ghosts = found.find { |problem| problem.subject.include?("column :id reference") }
+    typo = found.find { |problem| problem.subject.include?("column :name reference") }
+    assert_equal "table not found", ghosts.message
+    assert_includes ghosts.subject, "ghosts"
+    assert_equal "column not found in orders", typo.message
+    assert_equal "status", typo.suggestion
+  end
+
   def test_registry_card_link_table_and_filter_columns_are_checked
     # arrange
     declare do |panel|

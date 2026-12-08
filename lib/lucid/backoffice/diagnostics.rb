@@ -110,6 +110,7 @@ module Lucid
           declared.each { |kind, names| Array(names).each { |name| check_column(label, kind, resource.table, name, location) } }
           resource.filters.each { |name| check_index(label, :filter, resource.table, name, location) }
           resource.associations.each { |association| check_association(label, association, location) }
+          resource.references.each { |name, declaration| check_reference(label, name, declaration, location) }
           (resource.cards + resource.record_cards).each { |card| check_link(card, label, location) }
         end
 
@@ -124,6 +125,14 @@ module Lucid
           return if indexed_of(table).include?(name.to_s)
 
           add(:index, "#{label} #{kind} :#{name}", "no index on #{table}.#{name}", location)
+        end
+
+        def check_reference(label, name, declaration, location)
+          subject = "#{label} column :#{name} reference"
+          table = declaration[:table]
+          return add(:name, "#{subject} table :#{table}", "table not found", location, suggest(table, tables)) unless table?(table)
+
+          check_column(subject, :show, table, declaration[:show], location)
         end
 
         def check_association(label, association, location)

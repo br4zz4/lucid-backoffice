@@ -1249,4 +1249,224 @@ class RecordsTest < DataTest
     # assert
     assert_equal [1, 2], ids(page)
   end
+
+  class SharedSchemaTenancy
+    def shared_schema = "bo_limit"
+  end
+
+  def reference_resource(**options)
+    Class.new(Lucid::Backoffice::Resource) do
+      table :students
+      column :guardian_id, :reference, table: :guardians, show: :email, **options
+    end
+  end
+
+  def insert_guardian(id, schema = "public", **values)
+    row = { id: id, email: "g#{id}@example.com", name: "Guardian #{id}" }.merge(values)
+    columns = row.keys.map { |name| connection.quote_column_name(name) }.join(", ")
+    quoted = row.values.map { |value| connection.quote(value) }.join(", ")
+    connection.execute("INSERT INTO #{schema}.guardians (#{columns}) VALUES (#{quoted})")
+  end
+
+  def create_shared_guardians
+    connection.execute("CREATE SCHEMA bo_limit")
+    connection.execute("CREATE TABLE bo_limit.guardians (id bigserial PRIMARY KEY, cpf varchar, name varchar, email varchar, status varchar)")
+  end
+
+  def test_reference_cell_shows_the_target_column_with_a_link_when_revealed
+    # arrange
+    write_classification("students:\n  guardian_id: public\nguardians:\n  email: public\n")
+    insert_guardian(9)
+    insert_student(guardian_id: 9)
+    resource = reference_resource
+
+    # act
+    listed = cell(list(resource: resource).rows.first, "guardian_id")
+    found = cell(find(1, resource: resource), "guardian_id")
+
+    # assert
+    [listed, found].each do |entry|
+      assert_equal "g9@example.com", entry.value
+      assert_equal({ table: "guardians", id: 9, shared: false }, entry.link)
+      refute entry.masked
+    end
+  end
+
+  def test_reference_cell_is_masked_by_the_category_of_the_target_column
+    # arrange
+    write_classification("students:\n  guardian_id: public\nguardians:\n  email: contact\n")
+    insert_guardian(9)
+    insert_student(guardian_id: 9)
+    resource = reference_resource
+
+    # act
+    listed = cell(list(resource: resource).rows.first, "guardian_id")
+    found = cell(find(1, resource: resource), "guardian_id")
+
+    # assert
+    [listed, found].each do |entry|
+      assert entry.masked
+      refute_includes entry.value.to_s, "g9@example.com"
+      assert_equal({ table: "guardians", id: 9, shared: false }, entry.link)
+      refute entry.revealed
+    end
+  end
+
+  def test_reference_cell_shows_the_value_once_the_target_category_is_revealed
+    # arrange
+    write_classification("students:\n  guardian_id: public\nguardians:\n  email: contact\n")
+    insert_guardian(9)
+    insert_student(guardian_id: 9)
+    resource = reference_resource
+
+    # act
+    listed = cell(list(resource: resource, revealed: ["contact"]).rows.first, "guardian_id")
+    found = cell(find(1, resource: resource, revealed: ["contact"]), "guardian_id")
+
+    # assert
+    [listed, found].each do |entry|
+      assert_equal "g9@example.com", entry.value
+      refute entry.masked
+      assert entry.revealed
+    end
+  end
+
+  def test_reference_cell_shows_the_value_when_the_target_category_is_readable
+    # arrange
+    classify_staff("students:\n  guardian_id: public\nguardians:\n  email: staff\n")
+    insert_guardian(9)
+    insert_student(guardian_id: 9)
+
+    # act
+    entry = cell(list(resource: reference_resource, readable: ["staff"]).rows.first, "guardian_id")
+
+    # assert
+    assert_equal "g9@example.com", entry.value
+    refute entry.masked
+    refute entry.revealed
+  end
+
+  def test_reference_with_a_missing_target_record_keeps_the_raw_id
+    # arrange
+    write_classification("students:\n  guardian_id: public\nguardians:\n  email: public\n")
+    insert_guardian(9)
+    insert_student(guardian_id: 5)
+
+    # act
+    entry = cell(list(resource: reference_resource).rows.first, "guardian_id")
+
+    # assert
+    assert_equal 5, entry.value
+    assert_equal({ table: "guardians", id: 5 }, entry.link)
+  end
+
+  def test_null_reference_has_no_link_and_no_lookup
+    # arrange
+    write_classification("students:\n  guardian_id: public\nguardians:\n  email: public\n")
+    insert_student(guardian_id: nil)
+
+    # act
+    statements = capture_sql { @entry = cell(list(resource: reference_resource).rows.first, "guardian_id") }
+
+    # assert
+    assert_nil @entry.value
+    assert_nil @entry.link
+    assert_empty statements.grep(/SELECT id, "email"/)
+  end
+
+  def test_reference_runs_one_query_per_column_for_the_whole_page
+    # arrange
+    write_classification("students:\n  guardian_id: public\nguardians:\n  email: public\n")
+    insert_guardian(1)
+    insert_guardian(2)
+    3.times { |index| insert_student(guardian_id: index.even? ? 1 : 2) }
+
+    # act
+    statements = capture_sql { @page = list(resource: reference_resource) }
+
+    # assert
+    assert_equal 1, statements.grep(/SELECT id, "email" FROM/).size
+    assert_equal %w[g1@example.com g2@example.com g1@example.com], @page.rows.map { |row| cell(row, "guardian_id").value }
+  end
+
+  def test_reference_with_an_unknown_target_table_falls_back_to_the_foreign_key
+    # arrange
+    write_classification("students:\n  guardian_id: public\n")
+    insert_student(guardian_id: 9)
+    resource = Class.new(Lucid::Backoffice::Resource) do
+      table :students
+      column :guardian_id, :reference, table: :ghosts, show: :email
+    end
+
+    # act
+    entry = cell(list(resource: resource).rows.first, "guardian_id")
+
+    # assert
+    assert_equal 9, entry.value
+    assert_equal({ table: "guardians", id: 9 }, entry.link)
+  end
+
+  def test_reference_with_an_unknown_show_column_falls_back_to_the_foreign_key
+    # arrange
+    write_classification("students:\n  guardian_id: public\n")
+    insert_guardian(9)
+    insert_student(guardian_id: 9)
+    resource = Class.new(Lucid::Backoffice::Resource) do
+      table :students
+      column :guardian_id, :reference, table: :guardians, show: :ghost
+    end
+
+    # act
+    entry = cell(list(resource: resource).rows.first, "guardian_id")
+
+    # assert
+    assert_equal 9, entry.value
+    assert_equal({ table: "guardians", id: 9 }, entry.link)
+  end
+
+  def test_shared_reference_reads_the_target_from_the_shared_schema_of_the_adapter
+    # arrange
+    write_classification("students:\n  guardian_id: public\nguardians:\n  email: public\n")
+    create_shared_guardians
+    insert_guardian(9, "bo_limit", email: "shared@example.com")
+    insert_guardian(9, "public", email: "tenant@example.com")
+    insert_student(guardian_id: 9)
+    configure_minimal { |config| config.tenancy = SharedSchemaTenancy.new }
+
+    # act
+    entry = cell(list(resource: reference_resource(shared: true)).rows.first, "guardian_id")
+
+    # assert
+    assert_equal "shared@example.com", entry.value
+    assert_equal({ table: "guardians", id: 9, shared: true }, entry.link)
+  end
+
+  def test_shared_reference_without_the_table_in_the_shared_schema_falls_back_to_the_foreign_key
+    # arrange
+    write_classification("students:\n  guardian_id: public\nguardians:\n  email: public\n")
+    connection.execute("CREATE SCHEMA bo_limit")
+    insert_guardian(9, "public")
+    insert_student(guardian_id: 9)
+    configure_minimal { |config| config.tenancy = SharedSchemaTenancy.new }
+
+    # act
+    entry = cell(list(resource: reference_resource(shared: true)).rows.first, "guardian_id")
+
+    # assert
+    assert_equal 9, entry.value
+    assert_equal({ table: "guardians", id: 9 }, entry.link)
+  end
+
+  def test_without_a_resource_there_is_no_reference_lookup
+    # arrange
+    write_classification("students:\n  guardian_id: public\nguardians:\n  email: public\n")
+    insert_guardian(9)
+    insert_student(guardian_id: 9)
+
+    # act
+    entry = cell(list.rows.first, "guardian_id")
+
+    # assert
+    assert_equal 9, entry.value
+  end
 end
