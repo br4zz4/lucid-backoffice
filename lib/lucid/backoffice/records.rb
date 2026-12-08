@@ -17,7 +17,8 @@ module Lucid
 
       # @param filters [Hash] equality filters, applied only to usable columns; the rest is ignored
       # @param query [Query, nil] filters, search and sort together; +filters+ are merged into it
-      # @param revealed [#include?] categories the operator revealed
+      # @param revealed [#include?] categories the operator revealed (only they mark a cell revealed)
+      # @param readable [#include?] categories the operator may read without a Reveal
       # @raise [NotFound] +table+ is not in the catalog of +schema+
       def list(schema:, table:, filters: {}, query: nil, page: 1, revealed: [], readable: [], resource: nil)
         columns = visible(schema, table, resource)

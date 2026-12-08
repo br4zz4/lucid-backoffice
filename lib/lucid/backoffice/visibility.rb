@@ -2,7 +2,7 @@ module Lucid
   module Backoffice
     # Which categories an operator may read in clear: the readable ones (permission +:read+) plus the revealed ones.
     module Visibility
-      NEVER_READABLE = [Classification::PUBLIC, Classification::UNCLASSIFIED].freeze
+      NEVER_READABLE = [Classification::PUBLIC, Classification::UNCLASSIFIED, "secret"].freeze
 
       module_function
 
