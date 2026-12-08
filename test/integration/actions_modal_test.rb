@@ -73,7 +73,7 @@ class ActionsModalTest < PanelTest
   end
 
   def refute_layout
-    ["<html", "<head", "<dialog", "lb-main", "lb-topbar", "data-lb-action-dialog"].each { |marker| refute_includes response.body, marker }
+    ["<html", "<head", "lb-main", "lb-topbar", "data-lb-action-dialog"].each { |marker| refute_includes response.body, marker }
   end
 
   def test_get_new_with_the_modal_header_renders_the_form_without_layout
@@ -310,6 +310,25 @@ class ActionsModalTest < PanelTest
     refute_layout
     assert_includes alert_text, "confirmation"
     assert_equal "teacher", account.reload.role
+  end
+
+  def test_danger_high_preview_with_the_header_renders_the_confirm_dialog_without_layout
+    # arrange
+    configure_actions
+    grant_contact_reveal
+    role_action { danger :high }
+    account = create_account
+
+    # act
+    get "#{ACTIONS}/change_user_role/new", params: { record_id: account.id, fields: { role: "coordinator" }, unlocked: %w[role] }, headers: modal
+    confirm = dom.at_css("form[data-lb-action-form] dialog[data-lb-confirm-dialog]")
+
+    # assert
+    assert_response :ok
+    refute_layout
+    assert confirm
+    assert confirm.at_css("[data-lb-confirmation]")
+    assert_empty dom.css("dialog[data-lb-action-dialog]")
   end
 
   def test_stale_state_with_the_header_is_422_without_layout

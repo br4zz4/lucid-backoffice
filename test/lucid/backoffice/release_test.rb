@@ -362,11 +362,13 @@ class BackofficeReleaseTest < Minitest::Test
     reveal_modals = source.lines.select { |line| line.include?("showModal") && line.match?(/reveal/i) }
     diagnostics_block = source[/querySelectorAll\("\[data-lb-diagnostics\]"\).*?\n  \}\);/m].to_s
     confirm_block = source[/querySelectorAll\("\[data-lb-confirm-dialog\]"\).*?\n  \}\);/m].to_s
+    action_dialog = %w[lbActionDialog lbModalFetch lbOpenActionModal].sum { |name| source[/^function #{name}\b.*?\n\}/m].to_s.scan("showModal").size }
 
     # assert
     assert_empty leftovers
     assert_empty reveal_modals
-    assert_equal source.scan("showModal").size - confirm_block.scan("showModal").size, diagnostics_block.scan("showModal").size
+    assert_operator action_dialog, :>, 0
+    assert_equal source.scan("showModal").size - confirm_block.scan("showModal").size - action_dialog, diagnostics_block.scan("showModal").size
     assert_equal 1, confirm_block.scan("showModal").size
     assert_includes source, "data-lb-reason-form"
   end

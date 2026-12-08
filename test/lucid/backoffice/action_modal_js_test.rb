@@ -3,15 +3,14 @@ require "open3"
 
 class ActionModalJsTest < Minitest::Test
   JS = File.expand_path("../../../app/assets/lucid_backoffice.js", __dir__)
+  BINDERS = %w[lbBindActionForms lbBindCopy lbBindLockedFields lbBindConfirmDialogs].freeze
 
   def source = @source ||= File.read(JS)
 
   def test_defines_the_binders_reapplied_on_injected_content
     # arrange
-    names = %w[lbBindActionForms lbBindCopy lbBindLockedFields]
-
     # act
-    missing = names.reject { |name| source.match?(/function\s+#{name}\b|(?:const|let|var)\s+#{name}\b|#{name}\s*=/) }
+    missing = BINDERS.reject { |name| source.match?(/function\s+#{name}\b|(?:const|let|var)\s+#{name}\b|#{name}\s*=/) }
 
     # assert
     assert_empty missing
@@ -19,13 +18,22 @@ class ActionModalJsTest < Minitest::Test
 
   def test_calls_each_binder_more_than_once_so_injected_content_is_bound
     # arrange
-    names = %w[lbBindActionForms lbBindCopy lbBindLockedFields]
-
     # act
-    counts = names.to_h { |name| [name, source.scan(/\b#{name}\s*\(/).size] }
+    counts = BINDERS.to_h { |name| [name, source.scan(/\b#{name}\s*\(/).size] }
 
     # assert
     assert counts.values.all? { |count| count >= 2 }, counts.inspect
+  end
+
+  def test_the_confirm_dialog_binder_runs_on_load_and_on_injected_content
+    # arrange
+    on_load = source[/DOMContentLoaded[^\n]*lbBindConfirmDialogs\(document\)/]
+    fetch_body = source[/function lbModalFetch\b.*?\n\}/m].to_s
+
+    # act
+    # assert
+    assert on_load
+    assert_match(/lbBindConfirmDialogs\(/, fetch_body)
   end
 
   def test_intercepts_the_links_marked_for_the_modal
