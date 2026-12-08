@@ -19,33 +19,34 @@ module Lucid
       # @param query [Query, nil] filters, search and sort together; +filters+ are merged into it
       # @param revealed [#include?] categories the operator revealed
       # @raise [NotFound] +table+ is not in the catalog of +schema+
-      def list(schema:, table:, filters: {}, query: nil, page: 1, revealed: [], resource: nil)
+      def list(schema:, table:, filters: {}, query: nil, page: 1, revealed: [], readable: [], resource: nil)
         columns = visible(schema, table, resource)
+        usable = revealed.to_a | readable.to_a
         query = Query.new(filters: filters.to_h.merge(query&.filters.to_h), search: query&.search, sort: query&.sort, dir: query&.dir)
-        ignored = query.ignored(columns, revealed)
-        ignored << "search" if query.search && query.searchable_columns(columns, revealed, declared: resource&.searchable.presence).empty?
+        ignored = query.ignored(columns, usable)
+        ignored << "search" if query.search && query.searchable_columns(columns, usable, declared: resource&.searchable.presence).empty?
         references = Catalog.references(schema, table)
-        conditions = conditions_for(query, columns, revealed, resource)
+        conditions = conditions_for(query, columns, usable, resource)
         per = Lucid::Backoffice.configuration.page_size
         total = connection.select_value("SELECT COUNT(*) FROM #{qualified(schema, table)}#{where(conditions)}").to_i
         page = [page.to_i, 1].max
         rows = connection.select_all(
-          "SELECT #{select_list(columns)} FROM #{qualified(schema, table)}#{where(conditions)}#{order(columns, query, revealed)} " \
+          "SELECT #{select_list(columns)} FROM #{qualified(schema, table)}#{where(conditions)}#{order(columns, query, usable)} " \
           "LIMIT #{per} OFFSET #{(page - 1) * per}"
         ).to_a
-        Page.new(columns: columns, rows: rows.map { |row| cells(row, columns, revealed, references, table: table, resource: resource) }, page: page,
+        Page.new(columns: columns, rows: rows.map { |row| cells(row, columns, revealed, references, table: table, resource: resource, readable: readable) }, page: page,
                  pages: [(total / per.to_f).ceil, 1].max, total: total, ignored_filters: ignored)
       end
 
       # @raise [NotFound] the table or the record does not exist
-      def find(schema:, table:, id:, revealed: [], resource: nil)
+      def find(schema:, table:, id:, revealed: [], readable: [], resource: nil)
         columns = visible(schema, table, resource)
         raise NotFound, "no such record" unless columns.any? { |column| column.name == "id" } && Integer(id, exception: false)
 
         row = connection.select_all("SELECT #{select_list(columns)} FROM #{qualified(schema, table)} WHERE id = #{Integer(id)} LIMIT 1").first
         raise NotFound, "no such record" unless row
 
-        cells(row, columns, revealed, Catalog.references(schema, table), table: table, resource: resource)
+        cells(row, columns, revealed, Catalog.references(schema, table), table: table, resource: resource, readable: readable)
       end
 
       # @return [Array<Related>] tables that point at the record, with how many rows do
@@ -103,10 +104,10 @@ module Lucid
         model.defined_enums.transform_values { |mapping| mapping.invert.transform_keys(&:to_s) }
       end
 
-      def cells(row, columns, revealed, references = {}, table: nil, resource: nil)
+      def cells(row, columns, revealed, references = {}, table: nil, resource: nil, readable: [])
         enums = table ? enum_labels(table) : {}
         columns.map do |column|
-          open = revealed.include?(column.category)
+          open = (revealed.to_a | readable.to_a).include?(column.category)
           value = Mask.call(value: row[column.name], category: column.category, column_type: column.type, revealed: open)
           masked = !open && column.category != Classification::PUBLIC
           label = enums.dig(column.name, row[column.name].to_s)
@@ -115,7 +116,7 @@ module Lucid
           link = { table: target, id: row[column.name] } if target && !masked && !row[column.name].nil?
           signal = signal_state(resource, table, column.name, row[column.name]) unless masked
           badge = badge_state(resource, table, column.name, row[column.name]) unless masked
-          Cell.new(column: column, value: value, masked: masked, link: link, revealed: open && column.category != Classification::PUBLIC, signal: signal, badge: badge)
+          Cell.new(column: column, value: value, masked: masked, link: link, revealed: revealed.include?(column.category) && column.category != Classification::PUBLIC, signal: signal, badge: badge)
         end
       end
 

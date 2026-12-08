@@ -877,4 +877,28 @@ class CardTest < BackofficeTest
     # assert
     refute result.masked
   end
+
+  def test_evaluate_shows_the_value_of_a_visible_readable_category_without_a_reveal_flag
+    # arrange
+    card = Card.build(:email, label: "Email", value: ->(_ctx) { "zef@x.test" }, category: :staff, format: :text)
+
+    # act
+    result = Card.evaluate(card, context, revealed: ["staff"])
+
+    # assert
+    refute result.masked
+    assert_equal "zef@x.test", result.display
+  end
+
+  def test_evaluate_masks_a_staff_card_when_it_is_not_visible
+    # arrange
+    card = Card.build(:email, label: "Email", value: ->(_ctx) { "zef@x.test" }, category: :staff, format: :text)
+
+    # act
+    result = Card.evaluate(card, context, revealed: [])
+
+    # assert
+    assert result.masked
+    refute_includes result.display, "zef@x.test"
+  end
 end

@@ -20,6 +20,7 @@ module Lucid
         return if self.class.lucid_backoffice_unmasked || self.class.table_name.to_s.start_with?("lucid_backoffice_")
 
         revealed = Current.revealed_categories ||= Reveal.categories_for(operator: Current.actor, tenant: Current.tenant_identifier)
+        revealed |= Visibility.readable(operator: Current.actor, tenant: Current.tenant_identifier)
         self.class.columns.each do |column|
           category = Classification.category_for(self.class.table_name, column.name)
           next if category == Classification::PUBLIC || revealed.include?(category) || !has_attribute?(column.name)

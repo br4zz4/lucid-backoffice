@@ -1775,6 +1775,168 @@ class DataIntegrationTest < PanelTest
     assert_includes response.body, ".lb-signal-dot"
     assert_includes response.body, "prefers-reduced-motion"
   end
+
+  def configure_readable(read: ->(context) { context[:category] == "staff" }, permissions: %i[browse view_tenant], tenancy: nil)
+    path = write_yaml("students:\n  email: staff\n  name: staff\n  cpf: documents\n  notes: unclassified\n  status: public\n")
+    configure_panel(permissions: { 1 => permissions }, tenancy: tenancy) do |config|
+      config.classification_path = path
+      config.categories = %w[public staff documents unclassified]
+      config.authorize = lambda { |_operator, permission, context|
+        permission == :read ? read.call(context) : permissions.include?(permission)
+      }
+    end
+  end
+
+  def test_readable_category_is_in_the_clear_in_list_and_detail_without_a_reveal
+    # arrange
+    configure_readable
+    insert_student(email: "equipe@x.test")
+
+    # act
+    get LIST, headers: as(1)
+    in_list = list_cell_nodes("email").map { |node| node.text.strip }
+    cpf_in_list = list_cell_nodes("cpf").map { |node| node.text.strip }
+    get "/backoffice/data/students/1", headers: as(1)
+    in_detail = detail_cell_nodes("email").map { |node| node.text.strip }
+
+    # assert
+    assert_response :ok
+    assert_equal ["equipe@x.test"], in_list
+    assert_equal ["equipe@x.test"], in_detail
+    assert_equal [MASKED], cpf_in_list
+  end
+
+  def test_readable_cell_is_not_marked_as_revealed_and_the_eye_stays_off
+    # arrange
+    configure_readable
+    insert_student
+
+    # act
+    get LIST, headers: as(1)
+    in_list = dom.css("[data-lb-revealed]")
+    get "/backoffice/data/students/1", headers: as(1)
+    in_detail = dom.css("[data-lb-revealed]")
+
+    # assert
+    assert_empty in_list
+    assert_empty in_detail
+    assert_equal 0, Lucid::Backoffice::Reveal.count
+    assert_equal 0, events("backoffice.reveal.grant").size
+  end
+
+  def test_readable_category_is_searchable_filterable_and_sortable
+    # arrange
+    configure_readable
+    insert_student(name: "Bruno", email: "bruno@equipe.test")
+    insert_student(name: "Ana", email: "ana@equipe.test")
+    insert_student(name: "Carla", email: "carla@outra.test")
+
+    # act
+    run_query(criteria: { search: "equipe" })
+    searched = names.sort
+    run_query(criteria: { filters: { email: "ana@equipe.test" } })
+    filtered = names
+    flash_after_filter = dom.css(".lb-flash-warn")
+    run_query(criteria: { sort: "name", dir: "asc" })
+    sorted = names
+    flash_after_sort = dom.css(".lb-flash-warn")
+
+    # assert
+    assert_equal %w[Ana Bruno], searched
+    assert_equal %w[Ana], filtered
+    assert_empty flash_after_filter
+    assert_equal %w[Ana Bruno Carla], sorted
+    assert_empty flash_after_sort
+  end
+
+  def test_readable_column_is_offered_in_the_filter_select_and_sorts_in_the_header
+    # arrange
+    configure_readable
+    insert_student
+
+    # act
+    get LIST, headers: as(1)
+    options = dom.css("select[name=filter_column] option").map(&:text)
+    header = dom.css("thead th").find { |th| th.children.first.text.strip == "email" }
+
+    # assert
+    assert_includes options, "email"
+    refute_includes options, "cpf"
+    refute_nil header.at_css("a, button")
+  end
+
+  def test_without_the_read_permission_the_column_is_masked_unfilterable_and_not_searchable
+    # arrange
+    configure_readable(read: ->(_context) { false })
+    insert_student(name: "Zeferino", email: "equipe@x.test")
+
+    # act
+    get LIST, headers: as(1)
+    shown = list_cell_nodes("email").map { |node| node.text.strip }
+    options = dom.css("select[name=filter_column] option").map(&:text)
+    run_query(criteria: { search: "equipe" })
+    found = dom.css("tbody tr")
+
+    # assert
+    assert_equal [MASKED], shown
+    refute_includes options, "email"
+    assert_empty found
+    refute_includes response.body, "equipe@x.test"
+  end
+
+  def test_read_is_per_tenant_context
+    # arrange
+    create_tenant_schemas
+    configure_readable(read: ->(context) { context[:category] == "staff" && context[:tenant].nil? }, tenancy: FakeTenancy.new)
+    insert_student(email: "equipe@x.test")
+
+    # act
+    get LIST, headers: as(1)
+    outside = list_cell_nodes("email").map { |node| node.text.strip }
+    get "/backoffice/tenants/alfa/data/students", headers: as(1)
+    inside = list_cell_nodes("email").map { |node| node.text.strip }
+
+    # assert
+    assert_equal ["equipe@x.test"], outside
+    assert_equal [MASKED], inside
+    refute_includes response.body, SECRETS[:email]
+  end
+
+  def test_unclassified_is_masked_even_if_read_is_allowed_for_everything
+    # arrange
+    configure_readable(read: ->(_context) { true })
+    insert_student(notes: "nota-privada-xyz")
+
+    # act
+    get LIST, headers: as(1)
+    notes = list_cell_nodes("notes").map { |node| node.text.strip }
+    get "/backoffice/data/students/1", headers: as(1)
+    detail = detail_cell_nodes("notes").map { |node| node.text.strip }
+
+    # assert
+    assert_equal [MASKED], notes
+    assert_equal [MASKED], detail
+    refute_includes response.body, "nota-privada-xyz"
+  end
+
+  def test_secret_columns_stay_hidden_even_if_read_is_allowed_for_everything
+    # arrange
+    configure_readable(read: ->(_context) { true })
+    insert_student
+
+    # act
+    get LIST, headers: as(1)
+    list = response.body
+    get "/backoffice/data/students/1", headers: as(1)
+    detail = response.body
+
+    # assert
+    %w[password_digest api_token otp_secret encrypted_phone].each do |column|
+      refute_includes list, column
+      refute_includes detail, column
+    end
+    refute_includes list, SECRETS[:password_digest]
+  end
 end
 
 class TableCardsIntegrationTest < PanelTest

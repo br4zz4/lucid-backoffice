@@ -410,4 +410,58 @@ class ActionPreviewTest < ActionTest
     # assert
     refute_equal first, second
   end
+
+  def test_masked_shows_values_of_a_readable_category
+    # arrange
+    configure_actions
+    preview = preview()
+    preview.change(create_account(role: "teacher"), :role, to: "coordinator")
+
+    # act
+    change = preview.masked(readable: ["contact"]).first
+
+    # assert
+    assert_equal %w[teacher coordinator], [change.before, change.after]
+  end
+
+  def test_masked_does_not_flag_a_readable_change_as_revealed
+    # arrange
+    configure_actions
+    preview = preview()
+    preview.change(create_account(role: "teacher"), :role, to: "coordinator")
+
+    # act
+    change = preview.masked(readable: ["contact"]).first
+
+    # assert
+    refute change.revealed
+  end
+
+  def test_masked_keeps_masking_when_the_readable_category_is_another
+    # arrange
+    configure_actions
+    preview = preview()
+    preview.change(create_account(role: "teacher"), :role, to: "coordinator")
+
+    # act
+    change = preview.masked(readable: ["financial"]).first
+
+    # assert
+    assert_equal [Lucid::Backoffice::Mask::TEXT, Lucid::Backoffice::Mask::TEXT], [change.before, change.after]
+  end
+
+  def test_masked_flags_revealed_but_not_readable_when_both_are_given
+    # arrange
+    configure_actions
+    preview = preview()
+    account = create_account(role: "teacher", level: 1)
+    preview.change(account, :role, to: "coordinator")
+    preview.change(account, :level, to: 2)
+
+    # act
+    changes = preview.masked(revealed: ["contact"], readable: ["financial"])
+
+    # assert
+    assert_equal [true], changes.select { |change| change.revealed }.map(&:revealed)
+  end
 end

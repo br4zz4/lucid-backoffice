@@ -100,4 +100,49 @@ class QueryTest < DataTest
     # assert
     assert_equal %w[status], names
   end
+
+  def write_staff
+    path = write_yaml("students:\n  status: public\n  email: staff\n")
+    configure_minimal do |config|
+      config.classification_path = path
+      config.categories = %w[public staff contact unclassified]
+    end
+  end
+
+  def test_usable_is_true_for_a_visible_category_including_readable_ones
+    # arrange
+    write_staff
+    email = columns.find { |column| column.name == "email" }
+
+    # act
+    results = [Query.usable?(email, ["staff"]), Query.usable?(email, %w[contact staff]), Query.usable?(email, ["contact"])]
+
+    # assert
+    assert_equal [true, true, false], results
+  end
+
+  def test_ignored_does_not_list_filters_and_sort_over_visible_categories
+    # arrange
+    write_staff
+    query = Query.new(filters: { "email" => "a" }, sort: "email")
+
+    # act
+    visible = query.ignored(columns, ["staff"])
+    hidden = query.ignored(columns, [])
+
+    # assert
+    assert_empty visible
+    assert_equal %w[email email], hidden
+  end
+
+  def test_searchable_columns_include_columns_of_visible_categories
+    # arrange
+    write_staff
+
+    # act
+    names = Query.new.searchable_columns(columns, ["staff"]).map(&:name)
+
+    # assert
+    assert_includes names, "email"
+  end
 end

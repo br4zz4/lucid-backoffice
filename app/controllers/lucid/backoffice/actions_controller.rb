@@ -138,6 +138,10 @@ module Lucid
         @revealed_categories ||= Reveal.categories_for(operator: current_operator, tenant: current_tenant)
       end
 
+      def readable_categories
+        @readable_categories ||= Visibility.readable(operator: current_operator, tenant: current_tenant)
+      end
+
       def find_record
         return nil unless @action_class.target && !@action_class.collection? && !%w[tenant global].include?(@action_class.target)
 
@@ -160,7 +164,7 @@ module Lucid
         preview = @action.build_preview
         @snapshot = preview.snapshot
         @nonce = issue_nonce if @action_class.secret
-        @changes = preview.masked(revealed: revealed_categories)
+        @changes = preview.masked(revealed: revealed_categories, readable: readable_categories)
         @listings = preview.listings
       rescue ArgumentError => e
         @invalid = e.message

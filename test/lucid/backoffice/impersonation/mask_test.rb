@@ -298,4 +298,73 @@ class ImpersonationMaskTest < BackofficeTest
     refute found.readonly?
     assert_equal "inactive", Student.find(student.id).status
   end
+
+  def configure_staff_readable(allowed: true)
+    path = write_yaml("pupils:\n  name: staff\n  status: public\n  cpf: documents\n")
+    Lucid::Backoffice.configuration.classification_path = path
+    Lucid::Backoffice.configuration.categories = %w[public staff documents minors contact unclassified]
+    Lucid::Backoffice::Classification.reset!
+    Lucid::Backoffice.configuration.authorize = lambda do |_operator, permission, context|
+      permission == :read && allowed && context[:category] == "staff"
+    end
+  end
+
+  def test_readable_category_is_not_masked
+    # arrange
+    configure_staff_readable
+    student = create_student
+    impersonate
+
+    # act
+    found = Student.find(student.id)
+
+    # assert
+    assert_equal "Maria Silva", found.name
+    assert_equal "•••••", found.cpf
+  end
+
+  def test_readable_category_stays_masked_without_the_read_permission
+    # arrange
+    configure_staff_readable(allowed: false)
+    student = create_student
+    impersonate
+
+    # act
+    found = Student.find(student.id)
+
+    # assert
+    assert_equal "•••••", found.name
+  end
+
+  def test_readable_category_is_asked_with_the_impersonation_tenant
+    # arrange
+    configure_staff_readable
+    contexts = []
+    base = Lucid::Backoffice.configuration.authorize
+    Lucid::Backoffice.configuration.authorize = lambda { |operator, permission, context|
+      contexts << context if permission == :read
+      base.call(operator, permission, context)
+    }
+    student = create_student
+    impersonate(tenant: "alfa")
+
+    # act
+    Student.find(student.id)
+
+    # assert
+    assert_includes contexts, { tenant: "alfa", category: "staff" }
+  end
+
+  def test_readable_record_is_still_readonly
+    # arrange
+    configure_staff_readable
+    student = create_student
+    impersonate
+
+    # act
+    found = Student.find(student.id)
+
+    # assert
+    assert found.readonly?
+  end
 end
