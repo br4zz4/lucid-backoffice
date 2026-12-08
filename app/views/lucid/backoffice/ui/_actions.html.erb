@@ -22,7 +22,7 @@
     <% end %>
     <% if menu.any? %>
       <details class="lb-menu">
-        <summary class="lb-button lb-button-secondary"><%= t("lucid_backoffice.more_actions") %></summary>
+        <summary class="lb-button lb-button-secondary"><%= Lucid::Backoffice::Icons.svg(:menu) %><%= t("lucid_backoffice.more_actions") %></summary>
         <div class="lb-menu-list">
           <% menu.each do |a, _visible, reason| %>
             <% path = lb_routes.new_action_path(action_key: a.key, record_id: record&.id, tenant_id: tenant && tenancy.identifier(tenant)) %>

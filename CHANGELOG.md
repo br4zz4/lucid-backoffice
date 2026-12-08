@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.3
+
+- **Improvement:** the "Actions" menu button shows a hamburger icon (new `menu` icon) before its label.
+
 ## 0.17.2
 
 - **Fix:** an unchecked boolean field of an Action now sends `0` (a hidden field before the checkbox), so a form whose only field is a checkbox still reaches the preview; before, `fields` was absent and the preview (with its snapshot) never rendered.
