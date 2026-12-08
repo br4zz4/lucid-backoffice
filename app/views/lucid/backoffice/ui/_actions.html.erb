@@ -16,7 +16,7 @@
       <% css = "lb-button lb-button-#{kind}" %>
       <span class="lb-action">
         <% icon = a.icon ? Lucid::Backoffice::Icons.svg(a.icon) : "".html_safe %>
-        <% if reason %><span class="<%= css %>" aria-disabled="true" title="<%= reason %>"><%= icon %><%= a.label %></span><small><%= reason %></small>
+        <% if reason %><span class="<%= css %>" aria-disabled="true" title="<%= reason %>"><%= icon %><%= a.label %></span>
         <% else %><a class="<%= css %>" href="<%= path %>" data-lb-modal><%= icon %><%= a.label %></a><% end %>
       </span>
     <% end %>
