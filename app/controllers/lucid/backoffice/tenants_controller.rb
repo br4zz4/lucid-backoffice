@@ -7,7 +7,7 @@ module Lucid
         return render(plain: "Not found", status: :not_found) unless Tenancy.searchable?(tenancy)
 
         authorize!(:view_tenant)
-        found = tenancy.search(params[:q].to_s.first(100), limit: SEARCH_LIMIT, offset: 0)
+        found = tenancy.search(params[:q].to_s.first(100), limit: SEARCH_LIMIT, offset: 0, **Tenancy.archived_options(params[:archived].to_s == "1"))
         tenants = found.select { |tenant| allowed?(:view_tenant, { tenant: tenant }) }
         response.headers["Cache-Control"] = "no-store"
         render partial: "lucid/backoffice/tenants/switcher_items", locals: { tenants: tenants }, layout: false

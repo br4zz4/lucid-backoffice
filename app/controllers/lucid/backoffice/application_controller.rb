@@ -203,7 +203,7 @@ module Lucid
       end
 
       def context_switch_tenants
-        tenancy.tenants.select { |tenant| allowed?(:view_tenant, { tenant: tenant }) }
+        tenancy.tenants(**Lucid::Backoffice::Tenancy.archived_options(false)).select { |tenant| allowed?(:view_tenant, { tenant: tenant }) }
       end
 
       def context_table_groups

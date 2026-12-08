@@ -104,7 +104,8 @@ module Lucid
             columns: resource.columns, detail: resource.detail, hide: resource.hidden, column: resource.display.keys,
             search: resource.searchable, filter: resource.filters, editable: (resource.editable_through_command? ? [] : resource.editable_columns),
             creatable: (resource.creatable_through_command? ? [] : resource.creatable_columns),
-            label: [resource.label && resource.label[:from]].compact, app_link: resource.app_link&.columns || []
+            label: [resource.label && resource.label[:from]].compact, app_link: resource.app_link&.columns || [],
+            archived: [resource.archived_column].compact
           }
           declared.each { |kind, names| Array(names).each { |name| check_column(label, kind, resource.table, name, location) } }
           resource.filters.each { |name| check_index(label, :filter, resource.table, name, location) }

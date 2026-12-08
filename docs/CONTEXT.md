@@ -74,6 +74,9 @@ _Avoid_: theme (the theme is the set of tokens; a scheme is one of its two varia
 **App link** — a way out of the panel to the same thing in the host app: a record or a tenant opened at its own screen in the app (e.g. a school's home). The app says where each one lives; the gem only offers it to operators allowed to follow it, never when it would put a masked value in the address, and records every time it is followed.
 _Avoid_: external link, deep link, shortcut.
 
+**Archived record** — a record the app marks as out of use: hidden from lists and tenant pickers until the operator asks to see it, never removed.
+_Avoid_: deleted, soft-deleted, inactive.
+
 **Landing** — where an Impersonation drops the operator inside the app once it begins; the app's root unless the app chooses a screen, usually the App link of the record it started from.
 
 **Email available** — whether the host app can send email at all; the gem asks the app (with a default read from the app's mailer settings) and never knows the provider.
