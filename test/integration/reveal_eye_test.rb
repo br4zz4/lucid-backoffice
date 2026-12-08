@@ -199,7 +199,7 @@ class RevealEyeIntegrationTest < PanelTest
     get "/backoffice/tenants/alfa", headers: as(1)
 
     # assert
-    assert_empty dom.css("dialog")
+    assert_empty dom.css("dialog:not([data-lb-action-dialog])")
     assert_empty eye_dialog.css("button[data-lb-reveal-close]")
     assert_includes eye_dialog.css("p").map { |p| p.text.squish }, label(:reveal_explainer, minutes: minutes)
   end

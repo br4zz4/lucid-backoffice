@@ -3,6 +3,11 @@ module Lucid
     # Preview and execution of corrective actions. Nothing is written without a reason, the permission of
     # the action and a preview whose state still matches.
     class ActionsController < ApplicationController
+      MODAL_HEADER = "X-Lucid-Modal"
+      LOCATION_HEADER = "X-Lucid-Location"
+
+      layout :lb_action_layout
+      helper_method :lb_modal?
       before_action :load_action
 
       def new
@@ -31,7 +36,7 @@ module Lucid
 
       def create
         authorize!(@action_class.permission, context)
-        return redirect_to(replay_path, alert: I18n.t("lucid_backoffice.action_replayed")) unless nonce_valid?
+        return lb_redirect(replay_path, alert: I18n.t("lucid_backoffice.action_replayed")) unless nonce_valid?
         result = tenancy.with(current_tenant) do
           Action::Runner.call(@action_class, operator: current_operator, reason: params[:reason], snapshot: params[:snapshot].to_s,
                               record: find_record, tenant: current_tenant, params: field_params, confirmation: params[:confirmation],
@@ -41,10 +46,11 @@ module Lucid
           return render_secret(result) if result.secret.present?
 
           notice = result.message.presence || I18n.t("lucid_backoffice.action_done")
-          return redirect_to(result.redirect, allow_other_host: true, notice: notice) if result.redirect.present?
+          return lb_redirect(result.redirect, allow_other_host: true, notice: notice) if result.redirect.present?
 
           landing = landing_path(result.value)
-          return redirect_to(landing, notice: notice) if landing
+          return lb_redirect(landing, notice: notice) if landing
+          return lb_redirect(lb_back_url, notice: notice) if lb_modal?
 
           return redirect_back(fallback_location: lb_routes.root_path, notice: notice)
         end
@@ -54,6 +60,25 @@ module Lucid
       end
 
       private
+
+      def lb_action_layout
+        return false if lb_modal?
+
+        Lucid::Backoffice.configuration.layout || "lucid/backoffice/application"
+      end
+
+      def lb_modal?
+        request.headers[MODAL_HEADER] == "1"
+      end
+
+      def lb_redirect(url, notice: nil, alert: nil, allow_other_host: false)
+        return redirect_to(url, allow_other_host: allow_other_host, notice: notice, alert: alert) unless lb_modal?
+
+        flash[:notice] = notice if notice
+        flash[:alert] = alert if alert
+        response.headers[LOCATION_HEADER] = url.to_s
+        head :no_content
+      end
 
       def show_form
         authorize!(@action_class.permission, context)
