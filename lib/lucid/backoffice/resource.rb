@@ -159,6 +159,7 @@ module Lucid
           reject_hidden!(:editable, fields)
           types = editable_types(resource_table, fields)
           @editable_columns = fields.map(&:to_s)
+          @editable_through_command = !with.nil?
           klass = action_class("edit_#{resource_table}", "Edit")
           klass.on(resource_table)
           klass.label(-> { I18n.t("lucid_backoffice.edit") })
@@ -181,6 +182,16 @@ module Lucid
           @creatable_columns || []
         end
 
+        # The fields of an +editable+ or +creatable+ declared with +with:+ are attributes of the Command, which
+        # need not be columns of the table, so they are not checked against it.
+        def editable_through_command?
+          @editable_through_command == true
+        end
+
+        def creatable_through_command?
+          @creatable_through_command == true
+        end
+
         def editable_action
           @editable
         end
@@ -194,6 +205,7 @@ module Lucid
           reject_hidden!(:creatable, fields)
           types = editable_types(resource_table, fields)
           @creatable_columns = fields.map(&:to_s)
+          @creatable_through_command = !with.nil?
           klass = action_class("create_#{resource_table}", "Create")
           klass.on(resource_table, collection: true)
           klass.label(-> { I18n.t("lucid_backoffice.new_record") })

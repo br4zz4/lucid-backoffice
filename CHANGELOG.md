@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fix:** `lucid:backoffice:check` no longer reports the fields of an `editable` or `creatable` declared with `with:` as missing columns; they are attributes of the Command and need not exist in the table.
+
 ## 0.11.0
 
 - **Feature:** App links. `app_link "/schools/{id}"` in a Resource (`tenant:` names the column holding the tenant, a block with `from:` covers odd cases) puts an "Open in app" icon on the record and at the end of each row of its list; the table of the tenants (the adapter's `tenant_table`) and the tenant overview lead to the home of the tenant with no declaration. The base comes from `config.tenant_app_link` (default `impersonation.entry_url`) and `config.shared_app_link`. Needs the permission `:open_app_link` (denied by default), is not offered while a column it reads is masked, never puts the URL in the page (the icon goes through `GET .../app`, which records `backoffice.app_link.open` without the URL and redirects with `no-referrer`) and refuses a non-http(s) scheme or a host outside `config.app_link_hosts`. See `docs/app-links.md`.
