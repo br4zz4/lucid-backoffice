@@ -14,6 +14,7 @@
       <% if alert %><p class="lb-flash lb-flash-error"><%= alert %></p><% end %>
       <%= yield %>
     </main>
+    <dialog class="lb-action-dialog" data-lb-action-dialog data-lb-failed="<%= t("lucid_backoffice.modal_failed") %>" aria-modal="true"><div class="lb-action-dialog-body" data-lb-action-dialog-body></div></dialog>
     <%= render "lucid/backoffice/ui/diagnostics" if lb_diagnostics_visible? %>
   </body>
 </html>

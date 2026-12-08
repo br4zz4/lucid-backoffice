@@ -17,7 +17,7 @@
       <span class="lb-action">
         <% icon = a.icon ? Lucid::Backoffice::Icons.svg(a.icon) : "".html_safe %>
         <% if reason %><span class="<%= css %>" aria-disabled="true" title="<%= reason %>"><%= icon %><%= a.label %></span><small><%= reason %></small>
-        <% else %><a class="<%= css %>" href="<%= path %>"><%= icon %><%= a.label %></a><% end %>
+        <% else %><a class="<%= css %>" href="<%= path %>" data-lb-modal><%= icon %><%= a.label %></a><% end %>
       </span>
     <% end %>
     <% if menu.any? %>
@@ -28,7 +28,7 @@
             <% path = lb_routes.new_action_path(action_key: a.key, record_id: record&.id, tenant_id: tenant && tenancy.identifier(tenant)) %>
             <% icon = a.icon ? Lucid::Backoffice::Icons.svg(a.icon) : "".html_safe %>
             <% if reason %><span class="lb-menu-item" aria-disabled="true"><%= icon %><%= a.label %><small><%= reason %></small></span>
-            <% else %><a class="lb-menu-item<%= " lb-menu-danger" if a.danger == :high %>" href="<%= path %>"><%= icon %><%= a.label %></a><% end %>
+            <% else %><a class="lb-menu-item<%= " lb-menu-danger" if a.danger == :high %>" href="<%= path %>" data-lb-modal><%= icon %><%= a.label %></a><% end %>
           <% end %>
         </div>
       </details>

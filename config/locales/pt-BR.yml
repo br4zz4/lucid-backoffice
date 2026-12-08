@@ -90,6 +90,7 @@ pt-BR:
     unlock_field: "Liberar edição"
     set_new_value: "Definir novo valor"
     unlock_failed: "Não foi possível liberar o campo"
+    modal_failed: "A requisição falhou. Tente de novo."
     show_value: "Mostrar valor"
     hide_value: "Ocultar valor"
     remove_filter: "Remover filtro %{name}"

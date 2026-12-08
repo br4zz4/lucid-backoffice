@@ -82,6 +82,7 @@ en:
     unlock_field: "Unlock"
     set_new_value: "Set new value"
     unlock_failed: "Could not unlock the field"
+    modal_failed: "The request failed. Try again."
     show_value: "Show value"
     hide_value: "Hide value"
     remove_filter: "Remove filter %{name}"

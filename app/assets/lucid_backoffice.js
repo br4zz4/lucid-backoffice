@@ -11,8 +11,8 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 
-document.addEventListener("DOMContentLoaded", function () {
-  document.querySelectorAll("[data-lb-action-form]").forEach(function (form) {
+function lbBindActionForms(root) {
+  root.querySelectorAll("[data-lb-action-form]").forEach(function (form) {
     var reason = form.querySelector("[data-lb-reason]");
     var submits = form.querySelectorAll("[data-lb-submit]");
     var confirmation = form.querySelector("[data-lb-confirmation]");
@@ -28,10 +28,12 @@ document.addEventListener("DOMContentLoaded", function () {
     if (confirmation) { confirmation.addEventListener("input", sync); }
     sync();
   });
-});
+}
 
-document.addEventListener("DOMContentLoaded", function () {
-  document.querySelectorAll("[data-lb-confirm-dialog]").forEach(function (dialog) {
+document.addEventListener("DOMContentLoaded", function () { lbBindActionForms(document); });
+
+function lbBindConfirmDialogs(root) {
+  root.querySelectorAll("[data-lb-confirm-dialog]").forEach(function (dialog) {
     var form = dialog.closest("form");
     var submit = dialog.querySelector("[data-lb-submit]");
     var fields = dialog.querySelectorAll("[data-lb-reason], [data-lb-confirmation]");
@@ -62,15 +64,17 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     });
   });
-});
+}
+
+document.addEventListener("DOMContentLoaded", function () { lbBindConfirmDialogs(document); });
 
 document.addEventListener("DOMContentLoaded", function () {
   var toggle = document.querySelector(".lb-sidebar-toggle");
   if (toggle && window.matchMedia("(min-width: 40.01rem)").matches) { toggle.setAttribute("open", ""); }
 });
 
-document.addEventListener("DOMContentLoaded", function () {
-  document.querySelectorAll("[data-lb-copy]").forEach(function (button) {
+function lbBindCopy(root) {
+  root.querySelectorAll("[data-lb-copy]").forEach(function (button) {
     button.addEventListener("click", function () {
       var input = document.getElementById(button.getAttribute("data-lb-copy"));
       if (!input) { return; }
@@ -79,7 +83,9 @@ document.addEventListener("DOMContentLoaded", function () {
       button.textContent = button.getAttribute("data-lb-copied");
     });
   });
-});
+}
+
+document.addEventListener("DOMContentLoaded", function () { lbBindCopy(document); });
 
 function lbDirty(root) {
   var fields = root.querySelectorAll("form:not(.lb-reveal-form) input, form:not(.lb-reveal-form) textarea, form:not(.lb-reveal-form) select");
@@ -130,9 +136,9 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 
-document.addEventListener("DOMContentLoaded", function () {
+function lbBindLockedFields(root) {
   var eye = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
-  document.querySelectorAll(".lb-locked-field").forEach(function (box) {
+  root.querySelectorAll(".lb-locked-field").forEach(function (box) {
     var button = box.querySelector("[data-lb-unlock-button]");
     if (!button) { return; }
     var template = box.querySelector("template[data-lb-control]");
@@ -201,6 +207,94 @@ document.addEventListener("DOMContentLoaded", function () {
         .finally(function () { button.disabled = false; });
     };
   });
+}
+
+document.addEventListener("DOMContentLoaded", function () { lbBindLockedFields(document); });
+
+function lbActionDialog() {
+  var dialog = document.querySelector("[data-lb-action-dialog]");
+  return dialog && typeof dialog.showModal === "function" ? dialog : null;
+}
+
+function lbModalFailure(body, message) {
+  var old = body.querySelector("[data-lb-modal-failure]");
+  if (old) { old.remove(); }
+  var note = document.createElement("p");
+  note.className = "lb-flash lb-flash-error";
+  note.setAttribute("data-lb-modal-failure", "");
+  note.setAttribute("role", "alert");
+  note.textContent = message;
+  body.insertBefore(note, body.firstChild);
+}
+
+function lbModalFetch(url, options) {
+  var dialog = lbActionDialog();
+  var body = dialog.querySelector("[data-lb-action-dialog-body]");
+  var token = document.querySelector('meta[name="csrf-token"]');
+  var settings = Object.assign({
+    credentials: "same-origin",
+    headers: { "X-Lucid-Modal": "1", "Accept": "text/html", "X-CSRF-Token": token ? token.content : "" }
+  }, options || {});
+  return fetch(url, settings).then(function (response) {
+    var location = response.headers.get("X-Lucid-Location");
+    if (location) { window.location.assign(location); return; }
+    if (response.redirected) { window.location.assign(response.url); return; }
+    return response.text().then(function (html) {
+      body.innerHTML = html;
+      lbBindActionForms(body);
+      lbBindCopy(body);
+      lbBindLockedFields(body);
+      lbBindConfirmDialogs(body);
+      if (!dialog.open) { dialog.showModal(); }
+      var first = body.querySelector("input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled])");
+      if (first) { first.focus(); }
+    });
+  });
+}
+
+function lbOpenActionModal(url) {
+  lbModalFetch(url).catch(function () { window.location.assign(url); });
+}
+
+document.addEventListener("click", function (event) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { return; }
+  var link = event.target.closest && event.target.closest("a[data-lb-modal]");
+  if (!link || !lbActionDialog()) { return; }
+  event.preventDefault();
+  lbOpenActionModal(link.href);
+});
+
+document.addEventListener("DOMContentLoaded", function () {
+  var dialog = lbActionDialog();
+  if (!dialog) { return; }
+  var body = dialog.querySelector("[data-lb-action-dialog-body]");
+
+  dialog.addEventListener("submit", function (event) {
+    var form = event.target;
+    event.preventDefault();
+    var submitter = event.submitter;
+    var url = submitter && submitter.hasAttribute("formaction") ? submitter.formAction : form.action;
+    var data;
+    try {
+      data = new FormData(form, submitter);
+    } catch (error) {
+      data = new FormData(form);
+      if (submitter && submitter.name) { data.append(submitter.name, submitter.value); }
+    }
+    if (submitter) { submitter.disabled = true; }
+    lbModalFetch(url, { method: "POST", body: data }).catch(function () {
+      if (submitter) { submitter.disabled = false; }
+      lbModalFailure(body, dialog.getAttribute("data-lb-failed") || "");
+    });
+  });
+
+  dialog.addEventListener("click", function (event) {
+    var closer = event.target.closest && event.target.closest("[data-lb-modal-close]");
+    if (closer) { event.preventDefault(); dialog.close(); return; }
+    if (event.target === dialog) { dialog.close(); }
+  });
+
+  dialog.addEventListener("close", function () { body.replaceChildren(); });
 });
 
 document.addEventListener("DOMContentLoaded", function () {

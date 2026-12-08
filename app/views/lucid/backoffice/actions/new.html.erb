@@ -1,3 +1,4 @@
+<% if lb_modal? && flash[:alert] %><p class="lb-flash lb-flash-error"><%= flash[:alert] %></p><% end %>
 <h1><%= @action_class.label %></h1>
 <% if @reason %>
   <p class="lb-flash lb-flash-warn"><%= @reason %></p>
@@ -8,7 +9,7 @@
     <%= hidden_field_tag :tenant_id, params[:tenant_id] %>
     <% @action_class.fields.each_value do |field| %><%= render "lucid/backoffice/actions/field", field: field, action: @action, initial: @initial, locked: @locked, unlocked: @unlocked || [] %><% end %>
     <%= submit_tag t("lucid_backoffice.preview"), class: "lb-button lb-button-primary", name: nil %>
-    <%= link_to t("lucid_backoffice.cancel"), lb_back_url, class: "lb-button lb-button-ghost" %>
+    <%= link_to t("lucid_backoffice.cancel"), lb_back_url, class: "lb-button lb-button-ghost", data: { lb_modal_close: true } %>
     <% if @invalid %><p class="lb-flash lb-flash-error"><%= @invalid %></p><% end %>
     <% if @snapshot %>
       <%= render "lucid/backoffice/actions/preview", changes: @changes, listings: @listings %>
