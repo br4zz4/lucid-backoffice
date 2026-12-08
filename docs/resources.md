@@ -22,6 +22,10 @@ end
 
 `column :plan, :badge, tones: { pro: :indigo, team: :orange }` shows the value as a badge. `tones` is optional; a value without a tone gets a palette tone derived from the value, always the same. The keys come from the model's enum, or `values: { 0 => "free" }`; without either the stored value is the key. Tones: `ok warn danger neutral indigo orange yellow lime magenta`. `group :billing, color: :orange` puts the table under a sidebar group with a colored marker (the title is the I18n key `lucid_backoffice.groups.billing`); a group declared with two colors fails the boot.
 
+## References
+
+`column :account_id, :reference, table: :accounts, show: :email` shows, in place of the foreign key, the `show` column of the record it points to, as a link to that record. `shared: true` looks the target up in the shared schema, for a tenant table pointing at a shared one (the link then leads to the shared record). The value is masked by the category of `show` in the target table, so it needs the same reveal as the column itself, and the records come in one query per page. A missing target shows the stored id; `lucid:backoffice:check` reports a target table or `show` column that does not exist.
+
 ## Status as a signal
 
 `column :status, :signal` shows a status as a colored dot and a label (green, amber, red, gray or any palette tone), blinking while work is in progress:

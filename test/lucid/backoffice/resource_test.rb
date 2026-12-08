@@ -30,6 +30,64 @@ class ResourceTest < DataTest
     end
   end
 
+  def reference_resource(**options)
+    build { column :guardian_id, :reference, table: :guardians, show: :email, **options }
+  end
+
+  def test_reference_column_stores_its_declaration_in_display
+    # arrange
+    # act
+    resource = reference_resource
+
+    # assert
+    expected = { type: :reference, render: nil, from: nil, table: "guardians", show: "email", shared: false }
+    assert_equal expected, resource.display["guardian_id"]
+  end
+
+  def test_reference_column_stores_shared_as_a_boolean
+    # arrange
+    # act
+    resource = reference_resource(shared: true)
+
+    # assert
+    assert_equal true, resource.reference("guardian_id")[:shared]
+  end
+
+  def test_reference_returns_nil_for_a_column_that_is_not_a_reference
+    # arrange
+    resource = build { column :status, :badge }
+
+    # act
+    declaration = resource.reference("status")
+
+    # assert
+    assert_nil declaration
+    assert_nil resource.reference("missing")
+  end
+
+  def test_references_lists_only_the_reference_columns
+    # arrange
+    resource = build do
+      column :status, :badge
+      column :guardian_id, :reference, table: :guardians, show: :email
+    end
+
+    # act
+    references = resource.references
+
+    # assert
+    assert_equal %w[guardian_id], references.keys
+    assert_equal "guardians", references["guardian_id"][:table]
+  end
+
+  def test_reference_column_requires_table_and_show
+    # arrange
+    # act
+    # assert
+    assert_raises(ArgumentError) { build { column :guardian_id, :reference, table: :guardians } }
+    assert_raises(ArgumentError) { build { column :guardian_id, :reference, show: :email } }
+  end
+
   def test_group_is_stored_as_a_symbol
     # arrange
     resource = build { group "customers" }

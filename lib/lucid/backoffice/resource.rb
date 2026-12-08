@@ -71,6 +71,7 @@ module Lucid
         def column(name, type = nil, render: nil, from: nil, **options)
           return signal_column(name, **options) if type == :signal
           return badge_column(name, **options) if type == :badge
+          return reference_column(name, **options) if type == :reference
 
           raise ArgumentError, "unknown keywords: #{options.keys.map(&:inspect).join(", ")}" if options.any?
 
@@ -107,6 +108,22 @@ module Lucid
           raise Error::ConfigurationConflict, "#{where} cites #{unknown.first.inspect}, which is not a value" if mapping.any? && unknown.any?
 
           display[name.to_s] = { type: :badge, render: nil, from: nil, values: mapping, tones: tones, label: label }
+        end
+
+        # A foreign key shown as a column of the record it points to, linking to that record. +table+ is the target
+        # table and +show+ its column; +shared: true+ looks the target up in the shared schema (the record of a tenant
+        # pointing at a shared table). The shown value is masked by the category of +show+ in the target table.
+        def reference_column(name, table:, show:, shared: false)
+          display[name.to_s] = { type: :reference, render: nil, from: nil, table: table.to_s, show: show.to_s, shared: shared ? true : false }
+        end
+
+        def reference(name)
+          declaration = display[name.to_s]
+          declaration if declaration && declaration[:type] == :reference
+        end
+
+        def references
+          display.select { |_name, declaration| declaration[:type] == :reference }
         end
 
         def badge(name)
