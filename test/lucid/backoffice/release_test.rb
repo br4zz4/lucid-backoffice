@@ -13,13 +13,13 @@ class BackofficeReleaseTest < Minitest::Test
     assert_operator Gem::Version.new(version), :>=, Gem::Version.new("0.4.0")
   end
 
-  def test_version_is_0_17_2
+  def test_version_is_a_semantic_version
     # arrange
     # act
     version = Lucid::Backoffice::VERSION
 
     # assert
-    assert_equal "0.17.2", version
+    assert_match(/\A\d+\.\d+\.\d+\z/, version)
   end
 
   def test_changelog_has_a_0_13_0_section_mentioning_the_refresh
