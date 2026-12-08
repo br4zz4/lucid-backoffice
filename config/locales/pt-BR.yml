@@ -111,7 +111,7 @@ pt-BR:
     locked_value: "•••••"
     locked_field: Revele os dados para editar
     execute: Executar
-    type_to_confirm: "Digite %{expected} para confirmar"
+    type_to_confirm_html: 'Digite <strong class="lb-confirm-word">%{expected}</strong> para confirmar'
     action_done: Feito
     action_stale: "O estado mudou, revise a prévia"
     impersonating: "Impersonando %{user} em %{tenant}, somente leitura"

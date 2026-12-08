@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0
+
+- **Feature:** the confirmation of a `danger :high` Action (the reason and typing the tenant identifier or record id) happens in a modal opened by the danger button, with the identifier highlighted in the theme's `danger` color. The modal's submit stays disabled until the reason and the typed value are valid; Cancel, Esc or a click outside close it and clear the fields. The server still checks both.
+- **Note:** the I18n key `lucid_backoffice.type_to_confirm` is now `type_to_confirm_html` and wraps `%{expected}` in `<strong class="lb-confirm-word">`. Apps that overrode the old key must rename it.
+
 ## 0.11.0
 
 - **Feature:** App links. `app_link "/schools/{id}"` in a Resource (`tenant:` names the column holding the tenant, a block with `from:` covers odd cases) puts an "Open in app" icon on the record and at the end of each row of its list; the table of the tenants (the adapter's `tenant_table`) and the tenant overview lead to the home of the tenant with no declaration. The base comes from `config.tenant_app_link` (default `impersonation.entry_url`) and `config.shared_app_link`. Needs the permission `:open_app_link` (denied by default), is not offered while a column it reads is masked, never puts the URL in the page (the icon goes through `GET .../app`, which records `backoffice.app_link.open` without the URL and redirects with `no-referrer`) and refuses a non-http(s) scheme or a host outside `config.app_link_hosts`. See `docs/app-links.md`.

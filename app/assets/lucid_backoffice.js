@@ -31,6 +31,33 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll("[data-lb-confirm-dialog]").forEach(function (dialog) {
+    var form = dialog.closest("form");
+    var submit = dialog.querySelector("[data-lb-submit]");
+    var fields = dialog.querySelectorAll("[data-lb-reason], [data-lb-confirmation]");
+    var cancel = dialog.querySelector("[data-lb-confirm-cancel]");
+    form.querySelectorAll("[data-lb-confirm-open]").forEach(function (opener) {
+      opener.addEventListener("click", function () {
+        if (submit) {
+          var value = opener.getAttribute("data-lb-submit-value");
+          if (value !== null) { submit.value = value; submit.textContent = opener.textContent; }
+        }
+        dialog.showModal();
+        if (fields.length > 0) { fields[0].focus(); }
+      });
+    });
+    if (cancel) { cancel.addEventListener("click", function () { dialog.close(); }); }
+    dialog.addEventListener("click", function (event) { if (event.target === dialog) { dialog.close(); } });
+    dialog.addEventListener("close", function () {
+      fields.forEach(function (field) {
+        field.value = "";
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    });
+  });
+});
+
+document.addEventListener("DOMContentLoaded", function () {
   var toggle = document.querySelector(".lb-sidebar-toggle");
   if (toggle && window.matchMedia("(min-width: 40.01rem)").matches) { toggle.setAttribute("open", ""); }
 });
