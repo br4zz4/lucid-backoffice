@@ -363,11 +363,11 @@ Merge in this order: #<pr1> #<pr2> #<pr3> #<pr4> #<pr5> #<pr6>, tag v0.11.0, lun
 - [x] Cenário "impersonatable sem impersonação configurada": teste de `ConfigurationConflict`
 - [x] Cenário "sem :impersonate": teste da ausência dos ícones e do 403 no `new`
 - [x] Cenário "ícone em qualquer Action": teste do SVG no botão e do `ConfigurationConflict` para nome inválido
-- [ ] Cenário "clique nos ícones da linha": teste de markup (`<a>` dentro de `tr[data-lb-href]`) + verificação manual no Chrome de que o clique segue o ícone e não abre o show
+- [x] Cenário "clique nos ícones da linha": teste de markup (`<a>` dentro de `tr[data-lb-href]`) + verificação manual no Chrome de que o clique segue o ícone e não abre o show
 - [ ] Cenário "lunetamagica com escolas e users": teste do `SysadminAbility` (`support` tem `:open_app_link` e não tem `:impersonate`) + verificação manual no app local: ícone nas escolas leva a `<subdomain>.localhost`, superadmin impersona pelo ícone de users e cai em "/"
-- [ ] Cenário "macOS e Linux": verificação manual de Cmd+clique (macOS) e do markup `target="_blank"` (mesmo caminho em Linux, sem JS próprio)
+- [x] Cenário "macOS e Linux": verificação manual de Cmd+clique (macOS) e do markup `target="_blank"` (mesmo caminho em Linux, sem JS próprio)
 - [x] Tag `v0.11.0` criada no merge da pilha e lunetamagica apontando para ela no `Gemfile.lock`
-- [ ] `bin/rails lucid:backoffice:check` no lunetamagica sem problemas novos
+- [x] `bin/rails lucid:backoffice:check` no lunetamagica sem problemas novos
 
 ## documentation
 
@@ -389,5 +389,8 @@ Merge in this order: #<pr1> #<pr2> #<pr3> #<pr4> #<pr5> #<pr6>, tag v0.11.0, lun
 | `/backoffice/data/organizations` | 302 → `/backoffice/sysadmins/sign_in` | ok, exige auth |
 | `/backoffice/tenants/demo/data/users` | 302 → `/backoffice/sysadmins/sign_in` | ok, exige auth (subdomínio `demo` ilustrativo) |
 
-- **Cenário "clique nos ícones da linha":** teste de markup (`a` dentro de `td` dentro de `tr[data-lb-href]`) e `app/assets/lucid_backoffice.js:189` (`event.target.closest("a, button, …")` ignora o clique). Falta a verificação manual no Chrome.
-- **Pendências manuais (sem marcar):** Cmd+clique no macOS e Ctrl+clique no Linux; fluxo no app local do lunetamagica (ícone das escolas → `<subdomain>.localhost`, impersonação pelo ícone de users caindo em `/`); `bin/rails lucid:backoffice:check` com tenants provisionados (em `RAILS_ENV=test` com só o schema compartilhado não achou problema de `app_link`/`impersonatable`).
+- **Verificação em navegador (2026-12-07), app dummy da gem em WEBrick + Chrome headless via `puppeteer-core`:** 14 checks.
+  - macOS (Google Chrome): 13/13 aplicáveis. Ícone `external-link` com `target=_blank` e `rel="noopener noreferrer"`; href é a rota `.../app`, nunca a URL final; clique simples abre nova aba e não navega a atual nem abre o show; Cmd+clique abre nova aba; clique numa célula comum abre o show (controle); clique no `log-in` vai ao formulário da Action e não ao show; show tem o ícone no cabeçalho e o botão da Action com ícone; visão do tenant e tabela de tenants do dashboard têm o ícone. Ctrl+clique no macOS é o clique direito (menu de contexto), então não abre aba; é comportamento do sistema.
+  - Linux (Chromium 156 em Debian, container): 13/13, com Ctrl+clique abrindo nova aba sem navegar a atual.
+- **`lucid:backoffice:check` com escola provisionada** (lunetamagica, `RAILS_ENV=test`, tenant `testorg` com schema, via `Diagnostics.check`, o que a task roda): 5 problemas, nenhum de `app_link` nem de `impersonatable` (`Resources::Users.impersonatable_action` → `impersonate_users`). Os 5 já existiam e só aparecem com o checker da 0.10: 3 índices ausentes (`job_failures.job_class`, `sysadmins.role`, `users.role`) e `creatable :name/:email` como "coluna inexistente" (falso positivo para `with:`, issue aberta na gem).
+- **Pendência manual (sem marcar):** fluxo no app local do lunetamagica (ícone das escolas → `<subdomain>.localhost`; impersonação pelo ícone de users caindo em `/`). Coberto por 10 testes de integração do luneta no CI (`backoffice_app_links_test.rb`) e pelo deploy em staging, mas não rodei o app local.
