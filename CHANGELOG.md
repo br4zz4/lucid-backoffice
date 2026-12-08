@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.2
+
+- **Fix:** buttons no longer lift on hover, so a hovered button stays aligned with its neighbours.
+
 ## 0.18.1
 
 - **Improvement:** the Actions menu button shows only the hamburger icon (the label stays as `aria-label` and `title`), and a disabled action (button or menu item) has a distinct background.

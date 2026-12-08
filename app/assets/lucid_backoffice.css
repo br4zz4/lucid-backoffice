@@ -195,9 +195,9 @@
 .lb-flash-error { --lb-tone: var(--lb-danger); border-color: var(--lb-tone); background: color-mix(in srgb, var(--lb-tone) 10%, var(--lb-surface)); }
 .lb-flash-warn { --lb-tone: var(--lb-warn); border-color: var(--lb-tone); background: color-mix(in srgb, var(--lb-tone) 10%, var(--lb-surface)); }
 
-.lb-button { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid var(--lb-accent); border-radius: 10px; padding: .55rem 1.1rem; background: var(--lb-accent); color: var(--lb-on-accent); font: inherit; font-size: .87rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: background .15s, border-color .15s, transform .2s cubic-bezier(.22, 1, .36, 1), filter .15s; }
+.lb-button { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid var(--lb-accent); border-radius: 10px; padding: .55rem 1.1rem; background: var(--lb-accent); color: var(--lb-on-accent); font: inherit; font-size: .87rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: background .15s, border-color .15s, filter .15s; }
 .lb a.lb-button { color: var(--lb-on-accent); text-decoration: none; }
-.lb-button:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.lb-button:hover { filter: brightness(1.08); }
 .lb-button-primary { box-shadow: 0 6px 18px -8px var(--lb-accent); }
 .lb .lb-button-secondary, .lb .lb-button-quiet, .lb a.lb-button-secondary, .lb a.lb-button-quiet { background: color-mix(in srgb, var(--lb-accent) 12%, var(--lb-surface)); border-color: color-mix(in srgb, var(--lb-accent) 35%, transparent); color: var(--lb-text); box-shadow: none; }
 .lb .lb-button-secondary:hover, .lb .lb-button-quiet:hover { border-color: color-mix(in srgb, var(--lb-accent) 60%, transparent); filter: none; }
@@ -287,7 +287,6 @@
 .lb-muted { color: var(--lb-muted); font-weight: 400; }
 .lb-page-actions { display: flex; align-items: center; gap: .5rem; }
 .lb-page-actions .lb-button, .lb-row-links .lb-button { box-sizing: border-box; min-height: 38px; justify-content: center; }
-.lb-page-actions .lb-button:hover, .lb-row-links .lb-button:hover { transform: none; }
 .lb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .lb-action { display: inline-flex; flex-direction: column; align-items: flex-end; gap: .2rem; }
 .lb-action small { font-size: .62rem; }
