@@ -180,6 +180,9 @@
 .lb-signal { display: inline-flex; align-items: center; gap: .5rem; }
 .lb-signal-dot { width: .5rem; height: .5rem; border-radius: 999px; background: var(--lb-tone); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lb-tone) 25%, transparent); }
 .lb-signal-pulse .lb-signal-dot { animation: lb-signal-pulse 1.4s ease-in-out infinite; }
+.lb-steps { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .45rem; font-size: .85rem; }
+.lb-steps .lb-signal { display: flex; }
+.lb-steps .lb-signal-dot { flex: none; }
 @keyframes lb-signal-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 
 .lb-pager { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.25rem 0; align-items: center; }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.4
+
+- **Fix:** new `.lb-steps` list (no bullets, no indent, compact text, fixed-size dot) for step lists inside a card.
+
 ## 0.17.3
 
 - **Improvement:** the "Actions" menu button shows a hamburger icon (new `menu` icon) before its label.
