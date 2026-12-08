@@ -227,4 +227,27 @@ class VisibilityTest < BackofficeTest
     assert_equal 0, Reveal.count
     assert_equal 0, Lucid::Backoffice::Activity::Event.unscoped.count
   end
+
+  def test_readable_never_includes_secret_even_if_everything_is_allowed
+    # arrange
+    configure_read { |*| true }
+
+    # act
+    readable = Visibility.readable(operator: Operator.new(1))
+
+    # assert
+    assert_equal %w[staff contact], readable
+    assert_empty readable & %w[secret public unclassified]
+  end
+
+  def test_visible_never_includes_secret_through_readable
+    # arrange
+    configure_read { |_operator, permission, _context| permission == :read }
+
+    # act
+    visible = Visibility.visible(operator: Operator.new(1))
+
+    # assert
+    refute_includes visible, "secret"
+  end
 end

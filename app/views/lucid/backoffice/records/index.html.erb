@@ -3,7 +3,7 @@
       crumbs: lb_context_crumbs + [[t("lucid_backoffice.data"), (current_tenant ? tenant_data_path(tenant_id: tenancy.identifier(current_tenant)) : data_path)], [params[:table], nil]],
       target: params[:table], record: nil, tenant: current_tenant, collection: true %>
 <%= render "lucid/backoffice/ui/cards", results: @cards, ctx: @ctx, period: @period %>
-<%= render "lucid/backoffice/ui/query_bar", columns: @page.columns, query: @query, revealed: @revealed, query_path: @query_path %>
+<%= render "lucid/backoffice/ui/query_bar", columns: @page.columns, query: @query, revealed: @revealed, shown: @shown, query_path: @query_path %>
 <% if @ignored.any? %><p class="lb-flash lb-flash-warn"><%= t("lucid_backoffice.ignored_filters", filters: @ignored.join(", ")) %></p><% end %>
 <% if @page.total.zero? %>
   <%= render "lucid/backoffice/ui/empty", message: t("lucid_backoffice.no_records", table: params[:table]) %>

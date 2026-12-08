@@ -16,6 +16,7 @@ module Lucid
         @page = Records.list(schema: @schema, table: params[:table], query: @query, page: params[:page], revealed: revealed, readable: readable, resource: resource)
         @ignored = (@page.ignored_filters + url_ignored).uniq
         @revealed = visible_categories
+        @shown = revealed
         @query_path = query_path
         @label_column = label_column(@page.columns)
         @period = Registry::Period.for(params[:period])
