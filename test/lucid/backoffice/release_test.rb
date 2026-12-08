@@ -13,13 +13,26 @@ class BackofficeReleaseTest < Minitest::Test
     assert_operator Gem::Version.new(version), :>=, Gem::Version.new("0.4.0")
   end
 
-  def test_version_is_0_11_0
+  def test_version_is_0_12_0
     # arrange
     # act
     version = Lucid::Backoffice::VERSION
 
     # assert
-    assert_equal "0.11.0", version
+    assert_equal "0.12.0", version
+  end
+
+  def test_changelog_has_a_0_12_0_section_mentioning_the_modal_and_the_renamed_i18n_key
+    # arrange
+    changelog = File.read(File.join(ROOT, "CHANGELOG.md"))
+
+    # act
+    section = changelog[/^## 0\.12\.0\n(.*?)(?=^## |\z)/m, 1]
+    missing = %w[modal type_to_confirm_html].reject { |term| section.to_s.include?(term) }
+
+    # assert
+    assert section, "CHANGELOG.md has no section for 0.12.0"
+    assert_empty missing
   end
 
   def test_changelog_has_a_0_10_1_section_mentioning_reason_disabled
@@ -348,11 +361,13 @@ class BackofficeReleaseTest < Minitest::Test
     leftovers = %w[data-lb-reveal-open].select { |token| source.include?(token) }
     reveal_modals = source.lines.select { |line| line.include?("showModal") && line.match?(/reveal/i) }
     diagnostics_block = source[/querySelectorAll\("\[data-lb-diagnostics\]"\).*?\n  \}\);/m].to_s
+    confirm_block = source[/querySelectorAll\("\[data-lb-confirm-dialog\]"\).*?\n  \}\);/m].to_s
 
     # assert
     assert_empty leftovers
     assert_empty reveal_modals
-    assert_equal source.scan("showModal").size, diagnostics_block.scan("showModal").size
+    assert_equal source.scan("showModal").size - confirm_block.scan("showModal").size, diagnostics_block.scan("showModal").size
+    assert_equal 1, confirm_block.scan("showModal").size
     assert_includes source, "data-lb-reason-form"
   end
 

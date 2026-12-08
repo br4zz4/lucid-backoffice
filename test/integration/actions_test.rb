@@ -79,6 +79,15 @@ class ActionsIntegrationTest < PanelTest
   def direct_buttons = dom.css(".lb-actions a.lb-button").reject { |node| node.ancestors("details").any? }
   def menu_items = dom.css("details.lb-menu .lb-menu-list > *")
   def execute_button = dom.at_css("input[type=submit][data-lb-submit]")
+  def confirm_dialog = dom.at_css("form[data-lb-action-form] dialog[data-lb-confirm-dialog]")
+  def dialog_submit = confirm_dialog&.at_css("[data-lb-submit].lb-button-danger")
+  def danger_role_preview
+    configure_actions
+    role_action { danger :high }
+    account = create_account
+    open_preview("change_user_role", { record_id: account.id, fields: { role: "coordinator" } })
+    account
+  end
 
   def open_preview(key, params, operator: 1)
     get "#{ACTIONS}/#{key}/new", params: params, headers: as(operator)
@@ -417,8 +426,8 @@ class ActionsIntegrationTest < PanelTest
 
     # assert
     assert_empty dom.css("input[name=reason]")
-    assert dom.at_css("input[name=confirmation][data-lb-confirmation]")
-    assert_equal "disabled", execute_button["disabled"]
+    assert dom.at_css("dialog[data-lb-confirm-dialog] input[name=confirmation][data-lb-confirmation]")
+    assert_equal "disabled", dialog_submit["disabled"]
   end
 
   def test_post_without_the_reason_param_runs_and_records_reason_disabled
@@ -748,7 +757,7 @@ class ActionsIntegrationTest < PanelTest
 
     # assert
     assert_equal account.id.to_s, dom.at_css("form[data-lb-action-form]")["data-lb-expected"]
-    assert dom.at_css("input[name=confirmation][data-lb-confirmation]")
+    assert dom.at_css("dialog[data-lb-confirm-dialog] input[name=confirmation][data-lb-confirmation]")
   end
 
   def test_danger_normal_has_no_confirmation_field
@@ -822,6 +831,166 @@ class ActionsIntegrationTest < PanelTest
 
     # assert
     assert_equal "alfa", dom.at_css("form[data-lb-action-form]")["data-lb-expected"]
+  end
+
+  def test_danger_high_preview_opens_the_confirmation_in_a_closed_modal
+    # arrange
+    # act
+    danger_role_preview
+
+    # assert
+    opener = dom.at_css("button[type=button][data-lb-confirm-open].lb-button-danger")
+    assert opener
+    refute opener.key?("disabled")
+    assert_empty dom.css("input[name=reason], input[name=confirmation]").reject { |node| node.ancestors("dialog").any? }
+    assert confirm_dialog
+    refute confirm_dialog.key?("open")
+    assert_equal "Corrigir papel", confirm_dialog.at_css("h2").text.strip
+  end
+
+  def test_danger_high_modal_puts_the_reason_before_the_confirmation_and_a_disabled_submit_to_the_run_route
+    # arrange
+    # act
+    danger_role_preview
+
+    # assert
+    fields = confirm_dialog.css("input[name=reason], input[name=confirmation][data-lb-confirmation]").map { |node| node["name"] }
+    assert_equal %w[reason confirmation], fields
+    assert_equal "disabled", dialog_submit["disabled"]
+    assert_equal "/backoffice/actions/change_user_role", dialog_submit["formaction"]
+    assert confirm_dialog.at_css("[data-lb-confirm-cancel]")
+  end
+
+  def test_danger_high_modal_highlights_the_record_identifier
+    # arrange
+    # act
+    account = danger_role_preview
+
+    # assert
+    word = confirm_dialog.at_css("strong.lb-confirm-word")
+    assert word
+    assert_equal account.id.to_s, word.text
+  end
+
+  def test_danger_high_modal_highlights_the_tenant_identifier_inside_a_tenant
+    # arrange
+    configure_actions(tenancy: ActionTenancy.new)
+    define_action("RebuildIndex") { on :tenant; danger :high; perform { nil } }
+
+    # act
+    open_preview("rebuild_index", { tenant_id: "alfa" })
+
+    # assert
+    assert_equal "alfa", confirm_dialog.at_css("strong.lb-confirm-word").text
+  end
+
+  def test_type_to_confirm_html_escapes_the_expected_identifier
+    # arrange
+    view = ActionView::Base.empty
+
+    # act
+    html = view.t("lucid_backoffice.type_to_confirm_html", expected: "<i>x</i>")
+    word = Nokogiri::HTML.fragment(html).at_css("strong.lb-confirm-word")
+
+    # assert
+    assert word
+    assert_equal "&lt;i&gt;x&lt;/i&gt;", word.inner_html
+  end
+
+  def test_danger_high_modal_without_reason_has_only_the_confirmation_and_a_disabled_submit
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.require_reason = false
+    role_action { danger :high }
+    account = create_account
+
+    # act
+    open_preview("change_user_role", { record_id: account.id, fields: { role: "coordinator" } })
+
+    # assert
+    assert_empty confirm_dialog.css("input[name=reason], [data-lb-reason]")
+    assert confirm_dialog.at_css("input[name=confirmation][data-lb-confirmation]")
+    assert_equal "disabled", dialog_submit["disabled"]
+  end
+
+  def test_danger_high_with_submit_options_has_one_opener_per_option_and_a_named_modal_submit
+    # arrange
+    configure_actions
+    Lucid::Backoffice.configuration.email_available = -> { true }
+    role_action do
+      danger :high
+      submit :screen, label: "Mostrar na tela"
+      submit :email, label: "Enviar por e-mail"
+    end
+    account = create_account
+
+    # act
+    open_preview("change_user_role", { record_id: account.id, fields: { role: "coordinator" } })
+
+    # assert
+    openers = dom.css("form [data-lb-confirm-open].lb-button-danger").reject { |node| node.ancestors("dialog").any? }
+    assert_equal %w[screen email], openers.map { |node| node["data-lb-submit-value"] }
+    assert_equal "submit", dialog_submit["name"]
+  end
+
+  def test_danger_high_wrong_confirmation_rerenders_with_the_error_a_closed_modal_and_runs_nothing
+    # arrange
+    configure_actions
+    role_action { danger :high }
+    account = create_account(role: "teacher")
+    snapshot = role_preview(account)
+
+    # act
+    submit_action("change_user_role", role_submission(account, snapshot, confirmation: "999999"))
+
+    # assert
+    assert_response :unprocessable_entity
+    assert_includes alert_text, "confirmation"
+    assert confirm_dialog
+    refute confirm_dialog.key?("open")
+    assert_equal "teacher", account.reload.role
+    assert_empty action_events
+  end
+
+  def test_action_without_danger_high_has_no_modal_and_keeps_the_inline_reason_and_execute_button
+    # arrange
+    configure_actions
+    role_action
+    account = create_account
+
+    # act
+    open_preview("change_user_role", { record_id: account.id, fields: { role: "coordinator" } })
+
+    # assert
+    assert_nil dom.at_css("dialog[data-lb-confirm-dialog]")
+    assert_nil dom.at_css("[data-lb-confirm-open]")
+    assert dom.at_css("input[name=reason]")
+    assert_equal "disabled", execute_button["disabled"]
+  end
+
+  def test_js_asset_drives_the_danger_confirmation_modal
+    # arrange
+    source = File.read(File.expand_path("../../app/assets/lucid_backoffice.js", __dir__))
+
+    # act
+    missing = %w[data-lb-confirm-dialog data-lb-confirm-open showModal data-lb-submit-value data-lb-confirm-cancel].reject { |token| source.include?(token) }
+
+    # assert
+    assert_empty missing
+    assert_match(/addEventListener\(\s*["']close["']/, source)
+  end
+
+  def test_css_asset_styles_the_confirm_word_with_the_danger_color_and_keeps_its_case
+    # arrange
+    source = File.read(File.expand_path("../../app/assets/lucid_backoffice.css", __dir__))
+
+    # act
+    rule = source[/\.lb-confirm-word\s*\{[^}]*\}/m]
+
+    # assert
+    assert rule, "no .lb-confirm-word rule"
+    assert_includes rule, "var(--lb-danger)"
+    assert_includes rule, "text-transform: none"
   end
 
   def test_transaction_false_performs_outside_a_transaction_and_records_the_event_after
