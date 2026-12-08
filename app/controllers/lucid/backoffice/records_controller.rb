@@ -43,6 +43,7 @@ module Lucid
         @related = Records.related(schema: @schema, table: params[:table], id: params[:id])
                           .select { |item| allowed?(:browse, { tenant: current_tenant, table: item.table }) }
         @record = model && model < ActiveRecord::Base ? tenancy.with(current_tenant) { model.find_by(id: params[:id]) } : nil
+        @refresh_seconds = resource&.refresh_seconds(@record ? @record.attributes : @cells.to_h { |cell| [cell.column.name, cell.value] })
         @ctx = Card::Context.new(period: Registry::Period.for(nil), tenant: current_tenant, table: params[:table], record: @record)
         @cards = @record ? lb_card_results(resource&.record_cards || [], @ctx, { tenant: current_tenant, table: params[:table] }) : []
       end

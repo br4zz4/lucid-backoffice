@@ -73,6 +73,10 @@ Validation errors become a readable failure and nothing is written. `creatable` 
 
 `card :revenue, label: "Revenue", value: ->(ctx) { ... }` shows a card above the table's list (`ctx.table` is the table, with the period toggle in the page). `record_card :ltv, label: "LTV", value: ->(ctx) { ctx.record.user.purchases.sum(:amount) }` shows it above one record, with `ctx.record` loaded in the current context (no period toggle there; the table needs an ActiveRecord model). Both take the options of `r.card` (see [plugins](plugins.md)); `permission:` is checked in the context of the table.
 
+## Refresh
+
+`refresh every: 10.seconds, while: ->(row) { %w[queued running].include?(row["status"]) }` reloads the record page every `every` (an Integer of seconds or a Duration, at least 5) while the lambda is true for the row (raw columns, string keys); without `while:` it never stops. The reload waits while the tab is hidden or a dialog is open, and a failing `while:` stops it and reports to `Rails.error`. Without `refresh` the page is static.
+
 ## App link and impersonatable
 
 `app_link "/schools/{id}"` points a table to its screen in the app (an icon on the record and on each row); `impersonatable` adds "View as this user". See [app links](app-links.md) and [impersonation](impersonation.md).

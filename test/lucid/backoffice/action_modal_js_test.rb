@@ -56,6 +56,28 @@ class ActionModalJsTest < Minitest::Test
     assert_match(/location\.(assign|href)/, source)
   end
 
+  def test_auto_refresh_reads_the_attribute_and_waits_for_a_visible_tab_and_no_open_dialog
+    # arrange
+    # act
+    # assert
+    assert_includes source, "data-lb-refresh"
+    assert_includes source, "visibilityState"
+    assert_match(/dialog\[open\]/, source)
+    assert_match(/location\.reload\(/, source)
+  end
+
+  def test_auto_refresh_only_reloads_when_visible_and_without_an_open_dialog
+    # arrange
+    block = source[/data-lb-refresh.*?location\.reload\(.*?\n\}/m].to_s
+    before_reload = block[/\A.*?location\.reload\(/m].to_s
+
+    # act
+    # assert
+    refute_empty block
+    assert_includes before_reload, "visibilityState"
+    assert_includes before_reload, "dialog[open]"
+  end
+
   def test_the_asset_is_valid_javascript
     # arrange
     node = ENV["PATH"].to_s.split(File::PATH_SEPARATOR).map { |dir| File.join(dir, "node") }.find { |path| File.executable?(path) }
