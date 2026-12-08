@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.2
+
+- **Improvement:** the reason an Action is unavailable shows only as a hover title on its disabled button, no longer as a line under it.
+- **Fix:** the buttons of the page header share one height and one center line, and the hover no longer lifts them.
+- **Improvement:** `link_button` on a row shows its label (compact button) instead of an icon only.
+
 ## 0.15.1
 
 - **Fix:** the Action form inside the modal no longer draws its own card (border, shadow, padding) and Cancel has a visible quiet look.

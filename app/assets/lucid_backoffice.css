@@ -271,8 +271,10 @@
 .lb-page-head h1 { margin: 0; }
 .lb-page-sub { margin-top: .3rem; color: var(--lb-muted); font-size: .85rem; }
 .lb-muted { color: var(--lb-muted); font-weight: 400; }
-.lb-page-actions { display: flex; align-items: flex-start; gap: .5rem; }
-.lb-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem; }
+.lb-page-actions { display: flex; align-items: center; gap: .5rem; }
+.lb-page-actions .lb-button, .lb-row-links .lb-button { box-sizing: border-box; min-height: 38px; justify-content: center; }
+.lb-page-actions .lb-button:hover, .lb-row-links .lb-button:hover { transform: none; }
+.lb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .lb-action { display: inline-flex; flex-direction: column; align-items: flex-end; gap: .2rem; }
 .lb-action small { font-size: .62rem; }
 .lb-menu { position: relative; }
@@ -338,7 +340,8 @@
 .lb-button .lb-icon, .lb-menu-item .lb-icon { margin-right: .4rem; vertical-align: -.2em; }
 .lb-row-links { width: 1%; text-align: right; }
 .lb-row-links .lb-icon-button { vertical-align: middle; }
-.lb-page-actions .lb-icon-button { border: 1px solid var(--lb-border); height: 34px; width: 34px; }
+.lb-row-links .lb-link-button { padding: .3rem .7rem; min-height: 32px; font-size: .8rem; margin-right: .3rem; vertical-align: middle; white-space: nowrap; }
+.lb-page-actions .lb-icon-button { border: 1px solid var(--lb-border); height: 38px; width: 38px; }
 
 .lb-diagnostics-open { position: fixed; right: 1rem; bottom: 1rem; z-index: 50; padding: .5rem .9rem; border: 1px solid var(--lb-tone); border-radius: 999px; background: color-mix(in srgb, var(--lb-tone) 18%, var(--lb-surface)); color: var(--lb-text); font-size: .8rem; font-weight: 600; cursor: pointer; }
 .lb-diagnostics { width: min(60rem, 92vw); max-height: 80vh; padding: 0; border: 1px solid var(--lb-border-strong); border-radius: var(--lb-radius); background: var(--lb-surface); color: var(--lb-text); }

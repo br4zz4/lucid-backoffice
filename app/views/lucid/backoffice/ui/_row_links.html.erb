@@ -1,3 +1,3 @@
-<% local_assigns.fetch(:link_buttons, []).each do |button, path| %><a class="lb-icon-button lb-link-button" href="<%= path %>" title="<%= button.text %>" aria-label="<%= button.text %>"><%= Lucid::Backoffice::Icons.svg(button.icon || :external_link) %></a><% end %>
+<% local_assigns.fetch(:link_buttons, []).each do |button, path| %><a class="lb-button lb-button-secondary lb-link-button" href="<%= path %>" title="<%= button.text %>"><%= Lucid::Backoffice::Icons.svg(button.icon) if button.icon %><%= button.text %></a><% end %>
 <% if local_assigns[:impersonate_path] %><a class="lb-icon-button lb-impersonate" href="<%= impersonate_path %>" data-lb-modal title="<%= t("lucid_backoffice.impersonate") %>" aria-label="<%= t("lucid_backoffice.impersonate") %>"><%= Lucid::Backoffice::Icons.svg(:log_in) %></a><% end %>
 <% if local_assigns[:app_path] %><%= render "lucid/backoffice/ui/app_link", path: app_path %><% end %>

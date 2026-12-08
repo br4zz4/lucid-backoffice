@@ -75,7 +75,7 @@ class ActionsIntegrationTest < PanelTest
   def alert_text = dom.at_css(".lb-flash-error")&.text.to_s
   def preview_section = dom.at_css("section.lb-section")
   def disabled_action = dom.at_css(".lb-action span.lb-button[aria-disabled=true]")
-  def disabled_pair = [disabled_action.text.strip, disabled_action.parent.at_css("small").text.strip]
+  def disabled_pair = [disabled_action.text.strip, disabled_action["title"]]
   def direct_buttons = dom.css(".lb-actions a.lb-button").reject { |node| node.ancestors("details").any? }
   def menu_items = dom.css("details.lb-menu .lb-menu-list > *")
   def execute_button = dom.at_css("input[type=submit][data-lb-submit]")
@@ -1203,6 +1203,7 @@ class ActionsIntegrationTest < PanelTest
 
     # assert
     assert_equal ["Corrigir papel", "Escola ficaria sem owner"], disabled_pair
+    assert_nil disabled_action.parent.at_css("small")
     assert_includes response.body, "Escola ficaria sem owner"
     assert_nil dom.at_css("a[href*='/actions/change_user_role/new']")
   end
@@ -1340,6 +1341,7 @@ class ActionsIntegrationTest < PanelTest
     assert_nil disabled_action["href"]
     assert_includes disabled_action["class"].split, "lb-button"
     assert_equal ["Corrigir papel", "Escola ficaria sem owner"], disabled_pair
+    assert_nil disabled_action.parent.at_css("small")
     assert_empty dom.css(".lb-action a[href*='/actions/change_user_role']")
   end
 
