@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.1
+
+- **Improvement:** the App link icon is the last item of the page header actions, as it already is on each row.
+
+
 ## 0.17.0
 
 - **Feature:** `archived :deactivated_at, label: "Deactivated"` in a Resource marks the records whose column is not null as archived. Lists hide them by default and offer a "Show deactivated (N)" toggle (`?archived=1`) that keeps search, filters and sort; archived rows carry a neutral badge. When the Resource of the tenant table declares it, the tenant picker, search and dashboard list hide archived tenants too (adapters take `include_archived:`, default false). See `docs/resources.md` and `docs/tenancy.md`.
@@ -12,7 +17,6 @@
 
 - **Improvement:** inside the Action modal the danger confirmation is a phase of the same modal (the previous step fades and blurs, the confirmation slides in and takes focus; Esc or Cancel go back) instead of a second modal on top.
 
-||||||| parent of cad7528 (feat: require_reason per action)
 ## 0.15.2
 
 - **Improvement:** the reason an Action is unavailable shows only as a hover title on its disabled button, no longer as a line under it.
@@ -23,8 +27,6 @@
 
 - **Fix:** the Action form inside the modal no longer draws its own card (border, shadow, padding) and Cancel has a visible quiet look.
 
-||||||| parent of c7bd116 (feat: require_reason per action)
-||||||| parent of a39eba0 (feat: archived records toggle)
 ## 0.15.0
 
 - **Feature:** `link_button :key, label:, path: "/tenants/{subdomain}", icon:, permission: :browse` in a Resource adds a button that leads to another screen of the panel, next to the actions of the record and at the end of each row. The path is relative to the panel root, takes `{column}` placeholders (escaped) and is offered only while every column it reads is public or revealed. See `docs/resources.md`.
